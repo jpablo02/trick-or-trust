@@ -6,7 +6,7 @@ Implement `packages/seal` in TypeScript (strict, Node.js 22, pnpm workspace) bot
 
 ## Tasks
 
-- [ ] 1. Scaffold the pnpm workspace and the seal package
+- [x] 1. Scaffold the pnpm workspace and the seal package
   - Create root `pnpm-workspace.yaml` (`packages/*`, `apps/*`), root `package.json` and a base `tsconfig.base.json` (strict, `noUncheckedIndexedAccess`)
   - Create `packages/seal/package.json` (`@trick-or-trust/seal`, `"type": "module"`, Node >=22, exact versions of `@sd-jwt/sd-jwt-vc`, `@sd-jwt/types`, `jose`; dev deps `vitest`, `fast-check`, `typescript`; no network, UI or LLM dependencies), `tsconfig.json` (`noEmitOnError`) and `vitest.config.ts`
   - Add scripts: `build` (`tsc --noEmitOnError`), `typecheck`, `test` (`vitest --run`)
