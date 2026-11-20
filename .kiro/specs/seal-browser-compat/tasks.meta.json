@@ -1,0 +1,128 @@
+{
+  "pbtResults": {
+    "1. Write bug condition exploration test": {
+      "status": "passed",
+      "failingExample": "Buffer stubbed to undefined: verifyBinding on a valid binding returned {\"ok\":false,\"reason\":\"invalid_input\"} (shrunk: same pool key for registry/owner/agent, claims {name:\" \"}, limits {action:\" \",counterparty:\" \",maxDurationMinutes:1,notBefore:1600000000000,notAfter:1600000000001}, nowSeconds 1700000000). Bundle: UNRESOLVED_IMPORT node:crypto in src/challenge.ts, presentation.ts, sdjwt.ts.",
+      "lastRunTimestamp": 1795216422105
+    },
+    "2. Write preservation property tests (BEFORE implementing fix)": {
+      "status": "passed",
+      "lastRunTimestamp": 1795216744867
+    },
+    "3.2 Verify bug condition exploration test now passes": {
+      "status": "passed",
+      "lastRunTimestamp": 1795217969499
+    }
+  },
+  "executionHistory": {
+    "1. Write bug condition exploration test": [
+      {
+        "executionId": "47961738-d1a0-4b51-b4fb-8b9490dfa2bb",
+        "chatSessionId": "sess_0805b483-3771-434c-af52-97485cb8924d",
+        "timestamp": 1795216179018
+      },
+      {
+        "executionId": "47961738-d1a0-4b51-b4fb-8b9490dfa2bb",
+        "chatSessionId": "sess_0805b483-3771-434c-af52-97485cb8924d",
+        "timestamp": 1795216183355
+      },
+      {
+        "executionId": "47961738-d1a0-4b51-b4fb-8b9490dfa2bb",
+        "chatSessionId": "sess_0805b483-3771-434c-af52-97485cb8924d",
+        "timestamp": 1795216433132
+      }
+    ],
+    "2. Write preservation property tests (BEFORE implementing fix)": [
+      {
+        "executionId": "47961738-d1a0-4b51-b4fb-8b9490dfa2bb",
+        "chatSessionId": "sess_0805b483-3771-434c-af52-97485cb8924d",
+        "timestamp": 1795216179203
+      },
+      {
+        "executionId": "47961738-d1a0-4b51-b4fb-8b9490dfa2bb",
+        "chatSessionId": "sess_0805b483-3771-434c-af52-97485cb8924d",
+        "timestamp": 1795216435159
+      },
+      {
+        "executionId": "47961738-d1a0-4b51-b4fb-8b9490dfa2bb",
+        "chatSessionId": "sess_0805b483-3771-434c-af52-97485cb8924d",
+        "timestamp": 1795216754831
+      }
+    ],
+    "3.1 Implement the fix": [
+      {
+        "executionId": "47961738-d1a0-4b51-b4fb-8b9490dfa2bb",
+        "chatSessionId": "sess_0805b483-3771-434c-af52-97485cb8924d",
+        "timestamp": 1795216179365
+      },
+      {
+        "executionId": "47961738-d1a0-4b51-b4fb-8b9490dfa2bb",
+        "chatSessionId": "sess_0805b483-3771-434c-af52-97485cb8924d",
+        "timestamp": 1795216756781
+      },
+      {
+        "executionId": "47961738-d1a0-4b51-b4fb-8b9490dfa2bb",
+        "chatSessionId": "sess_0805b483-3771-434c-af52-97485cb8924d",
+        "timestamp": 1795217800283
+      }
+    ],
+    "3.2 Verify bug condition exploration test now passes": [
+      {
+        "executionId": "47961738-d1a0-4b51-b4fb-8b9490dfa2bb",
+        "chatSessionId": "sess_0805b483-3771-434c-af52-97485cb8924d",
+        "timestamp": 1795216179495
+      },
+      {
+        "executionId": "47961738-d1a0-4b51-b4fb-8b9490dfa2bb",
+        "chatSessionId": "sess_0805b483-3771-434c-af52-97485cb8924d",
+        "timestamp": 1795217800806
+      },
+      {
+        "executionId": "47961738-d1a0-4b51-b4fb-8b9490dfa2bb",
+        "chatSessionId": "sess_0805b483-3771-434c-af52-97485cb8924d",
+        "timestamp": 1795217974378
+      }
+    ],
+    "3.3 Verify preservation tests still pass": [
+      {
+        "executionId": "47961738-d1a0-4b51-b4fb-8b9490dfa2bb",
+        "chatSessionId": "sess_0805b483-3771-434c-af52-97485cb8924d",
+        "timestamp": 1795216179630
+      },
+      {
+        "executionId": "47961738-d1a0-4b51-b4fb-8b9490dfa2bb",
+        "chatSessionId": "sess_0805b483-3771-434c-af52-97485cb8924d",
+        "timestamp": 1795217801351
+      },
+      {
+        "executionId": "47961738-d1a0-4b51-b4fb-8b9490dfa2bb",
+        "chatSessionId": "sess_0805b483-3771-434c-af52-97485cb8924d",
+        "timestamp": 1795217974608
+      }
+    ],
+    "4. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "47961738-d1a0-4b51-b4fb-8b9490dfa2bb",
+        "chatSessionId": "sess_0805b483-3771-434c-af52-97485cb8924d",
+        "timestamp": 1795216179802
+      },
+      {
+        "executionId": "47961738-d1a0-4b51-b4fb-8b9490dfa2bb",
+        "chatSessionId": "sess_0805b483-3771-434c-af52-97485cb8924d",
+        "timestamp": 1795217976991
+      },
+      {
+        "executionId": "47961738-d1a0-4b51-b4fb-8b9490dfa2bb",
+        "chatSessionId": "sess_0805b483-3771-434c-af52-97485cb8924d",
+        "timestamp": 1795218026599
+      }
+    ],
+    "3. Fix for Seal using Node-only APIs (`node:crypto`, `Buffer`)": [
+      {
+        "executionId": "47961738-d1a0-4b51-b4fb-8b9490dfa2bb",
+        "chatSessionId": "sess_0805b483-3771-434c-af52-97485cb8924d",
+        "timestamp": 1795217974739
+      }
+    ]
+  }
+}

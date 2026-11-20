@@ -1,7 +1,8 @@
-import { createHash } from 'node:crypto';
+import { base64url } from 'jose';
 import { didToJwk, isPublicJwk } from './did.js';
 import { guard } from './guard.js';
 import { verifyJws } from './jws.js';
+import { decodeJwtSegment, sha256 } from './platform.js';
 import { fail } from './reasons.js';
 import { isRevoked } from './revocation.js';
 import { presentCredential, verifyToken } from './sdjwt.js';
@@ -34,16 +35,6 @@ function hasClock(ctx: unknown): ctx is ClockCtx {
 
 function isReadableList(list: unknown): list is RevocationList {
   return isRecord(list) && Array.isArray(list['ids']) && list['ids'].every((id) => typeof id === 'string');
-}
-
-function decodeJson(segment: string | undefined): Record<string, unknown> | undefined {
-  if (segment === undefined) return undefined;
-  try {
-    const parsed: unknown = JSON.parse(Buffer.from(segment, 'base64url').toString('utf8'));
-    return isRecord(parsed) ? parsed : undefined;
-  } catch {
-    return undefined;
-  }
 }
 
 // ---- create ----
@@ -114,7 +105,7 @@ async function verifyImpl(
   const kb = presentation.slice(lastTilde + 1);
   if (kb.length === 0) return fail('key_binding_missing');
 
-  const issuerPayload = decodeJson(presentation.split('~')[0]?.split('.')[1]);
+  const issuerPayload = decodeJwtSegment(presentation.split('~')[0]?.split('.')[1]);
   if (issuerPayload === undefined) return fail('invalid_input');
   const cnf = issuerPayload['cnf'];
   const cnfJwk = isRecord(cnf) ? cnf['jwk'] : undefined;
@@ -125,13 +116,13 @@ async function verifyImpl(
   if (!kbVerified.ok) return fail('key_binding_mismatch');
   let kbPayload: Record<string, unknown> | undefined;
   try {
-    const parsed: unknown = JSON.parse(Buffer.from(kbVerified.value.payload).toString('utf8'));
+    const parsed: unknown = JSON.parse(new TextDecoder().decode(kbVerified.value.payload));
     kbPayload = isRecord(parsed) ? parsed : undefined;
   } catch {
     kbPayload = undefined;
   }
   if (kbPayload === undefined) return fail('key_binding_mismatch');
-  const expectedHash = createHash('sha256').update(presentation.slice(0, lastTilde + 1)).digest('base64url');
+  const expectedHash = base64url.encode(await sha256(presentation.slice(0, lastTilde + 1)));
   if (kbPayload['sd_hash'] !== expectedHash) return fail('key_binding_mismatch');
   const { aud, nonce, iat } = kbPayload;
   if (typeof aud !== 'string' || typeof nonce !== 'string' || typeof iat !== 'number') {

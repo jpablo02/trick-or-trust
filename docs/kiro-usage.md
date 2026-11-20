@@ -19,3 +19,11 @@ Running log of the Kiro features used in Trick or Trust.
 | Public API docs | `packages/seal/README.md` | Lists every exported function, its inputs, return type, failure reasons and the atomic `NonceStore` contract. | [README.md](../packages/seal/README.md) |
 
 No hooks or MCP servers were used while building the Seal. The steering files listed above guided its design.
+
+## Seal browser compatibility (bugfix spec)
+| Feature | Artifact | Description | Link |
+|---|---|---|---|
+| Bugfix spec | `.kiro/specs/seal-browser-compat` | The Seal imported `node:crypto` and used `Buffer`, so the Wallet PWA could not bundle or run it. The bugfix spec (bugfix, design, tasks) replaced both with WebCrypto and jose `base64url` behind one internal module, `platform.ts`. | [seal-browser-compat](../.kiro/specs/seal-browser-compat) |
+| Bug condition tests | `packages/seal/src/browser-bundle.test.ts`, `buffer-less.property.test.ts`, `node-free-flow.test.ts` | Written first and run on the unfixed code to show the bug: a rolldown browser bundle of `index.ts`, verification with `Buffer` stubbed away, and a full flow with `node:crypto` mocked to throw. | [src](../packages/seal/src) |
+| Property-based preservation test | `packages/seal/src/platform.property.test.ts` and the preservation tests from task 2 | fast-check properties check that the new SHA-256 and ES256 match `node:crypto` (P1363), that a flipped signature bit never verifies, and that Node.js 22 results and failure reasons did not change. | [src](../packages/seal/src) |
+| Architecture test | `packages/seal/src/architecture.test.ts` | Fails and names the file on any `node:*` import or `Buffer` use, and allows `subtle` and `getRandomValues` only in `platform.ts`. | [architecture.test.ts](../packages/seal/src/architecture.test.ts) |

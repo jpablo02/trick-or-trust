@@ -1,7 +1,7 @@
-import { randomBytes } from 'node:crypto';
 import { base64url } from 'jose';
 import { guard } from './guard.js';
 import { signJws, verifyJws } from './jws.js';
+import { randomBytes } from './platform.js';
 import { fail } from './reasons.js';
 import type {
   Challenge,

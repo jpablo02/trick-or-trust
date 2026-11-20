@@ -1,6 +1,7 @@
 import { didToJwk, isPublicJwk, jwkToDid } from './did.js';
 import { guard } from './guard.js';
 import { firstFailure } from './precedence.js';
+import { decodeJwtSegment } from './platform.js';
 import { fail } from './reasons.js';
 import { isRevoked } from './revocation.js';
 import { issueCredential, verifyToken } from './sdjwt.js';
@@ -110,8 +111,7 @@ function readPayload(token: string): Record<string, unknown> | undefined {
   try {
     const segment = token.split('~')[0]?.split('.')[1];
     if (segment === undefined) return undefined;
-    const parsed: unknown = JSON.parse(Buffer.from(segment, 'base64url').toString('utf8'));
-    return isRecord(parsed) ? parsed : undefined;
+    return decodeJwtSegment(segment);
   } catch {
     return undefined;
   }

@@ -1,6 +1,7 @@
-import { createHash, createPrivateKey, createPublicKey, randomBytes, sign, verify } from 'node:crypto';
+import { base64url } from 'jose';
 import { SdJwtVcInstance } from '@sd-jwt/sd-jwt-vc';
 import { isPublicJwk } from './did.js';
+import { decodeJwtSegment, randomBytes, sha256, signEs256, verifyEs256 } from './platform.js';
 import { fail } from './reasons.js';
 import type { Instant, PrivateJwk, PublicJwk, Result } from './types.js';
 
@@ -27,53 +28,20 @@ const KB_LIBRARY_SKEW_SECONDS = 60;
 const toSeconds = (ms: Instant): number => Math.floor(ms / 1000);
 const toMillis = (seconds: number): Instant => seconds * 1000;
 
-// ---- key material and primitives (node:crypto, no custom crypto) ----
+// ---- key material and primitives (WebCrypto via platform.ts, no custom crypto) ----
 
-function privateKeyObject(jwk: PrivateJwk) {
-  return createPrivateKey({
-    key: { kty: jwk.kty, crv: jwk.crv, x: jwk.x, y: jwk.y, d: jwk.d },
-    format: 'jwk',
-  });
+/** Builds an ES256 signer: resolves to the base64url signature (IEEE P1363 r||s) of `data`. */
+function makeSigner(key: PrivateJwk): (data: string) => Promise<string> {
+  return (data) => signEs256(data, key);
 }
 
-function publicKeyObject(jwk: PublicJwk) {
-  return createPublicKey({
-    key: { kty: jwk.kty, crv: jwk.crv, x: jwk.x, y: jwk.y },
-    format: 'jwk',
-  });
-}
-
-/** Builds an ES256 signer: returns the base64url signature (IEEE P1363 r||s) of `data`. */
-function makeSigner(key: PrivateJwk): (data: string) => string {
-  const keyObject = privateKeyObject(key);
-  return (data) =>
-    sign('sha256', Buffer.from(data), { key: keyObject, dsaEncoding: 'ieee-p1363' }).toString(
-      'base64url',
-    );
-}
-
-/** Verifies an ES256 signature (base64url, IEEE P1363) over `data`. Never throws. */
-function verifyEs256(data: string, sig: string, key: PublicJwk): boolean {
-  try {
-    return verify(
-      'sha256',
-      Buffer.from(data),
-      { key: publicKeyObject(key), dsaEncoding: 'ieee-p1363' },
-      Buffer.from(sig, 'base64url'),
-    );
-  } catch {
-    return false;
-  }
-}
-
-function hasher(data: string | ArrayBuffer, alg: string): Uint8Array {
+async function hasher(data: string | ArrayBuffer, alg: string): Promise<Uint8Array> {
   if (alg.toLowerCase() !== HASH_ALG) throw new Error('unsupported hash algorithm');
-  const input = typeof data === 'string' ? Buffer.from(data) : Buffer.from(new Uint8Array(data));
-  return new Uint8Array(createHash('sha256').update(input).digest());
+  return sha256(typeof data === 'string' ? data : new Uint8Array(data));
 }
 
 function saltGenerator(): string {
-  return randomBytes(SALT_BYTES).toString('base64url');
+  return base64url.encode(randomBytes(SALT_BYTES));
 }
 
 const noNetwork = (): never => {
@@ -89,15 +57,7 @@ interface InstanceKeys {
 }
 
 function decodeSegment(segment: string | undefined): Record<string, unknown> | undefined {
-  if (segment === undefined) return undefined;
-  try {
-    const parsed: unknown = JSON.parse(Buffer.from(segment, 'base64url').toString('utf8'));
-    return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
-      ? (parsed as Record<string, unknown>)
-      : undefined;
-  } catch {
-    return undefined;
-  }
+  return decodeJwtSegment(segment);
 }
 
 /** Builds an `SdJwtVcInstance` from injected key material. No network fetchers are usable. */
@@ -111,15 +71,15 @@ function buildInstance(keys: InstanceKeys): SdJwtVcInstance {
     kbSignAlg: SIGN_ALG,
     ...(signKey ? { signer: makeSigner(signKey) } : {}),
     ...(kbSignKey ? { kbSigner: makeSigner(kbSignKey) } : {}),
-    verifier: (data: string, sig: string) => {
+    verifier: async (data: string, sig: string) => {
       if (!resolveIssuerKey) return false;
       const issuer = decodeSegment(data.split('.')[1])?.['iss'];
       const key = resolveIssuerKey(typeof issuer === 'string' ? issuer : undefined);
-      return key !== undefined && verifyEs256(data, sig, key);
+      return key !== undefined && (await verifyEs256(data, sig, key));
     },
-    kbVerifier: (data: string, sig: string, payload: { cnf?: { jwk: unknown } }) => {
+    kbVerifier: async (data: string, sig: string, payload: { cnf?: { jwk: unknown } }) => {
       const jwk = payload.cnf?.jwk;
-      return isPublicJwk(jwk) && verifyEs256(data, sig, jwk);
+      return isPublicJwk(jwk) && (await verifyEs256(data, sig, jwk));
     },
     statusListFetcher: noNetwork,
     vctFetcher: noNetwork,
@@ -145,7 +105,7 @@ export function newCredentialId(random: () => string = randomId): string {
 }
 
 function randomId(): string {
-  return randomBytes(ID_BYTES).toString('base64url');
+  return base64url.encode(randomBytes(ID_BYTES));
 }
 
 // ---- issue ----

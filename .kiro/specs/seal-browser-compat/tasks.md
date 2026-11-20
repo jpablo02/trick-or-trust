@@ -1,6 +1,6 @@
 # Implementation Plan
 
-- [ ] 1. Write bug condition exploration test
+- [x] 1. Write bug condition exploration test
   - **Property 1: Bug Condition** - Seal runs without Node-only APIs
   - **CRITICAL**: This test MUST FAIL on unfixed code - failure confirms the bug exists
   - **DO NOT attempt to fix the test or the code when it fails**
@@ -17,7 +17,7 @@
   - Document counterexamples (e.g. bundle error naming `node:crypto`; valid tokens rejected when `Buffer` is absent; architecture test naming `challenge.ts`, `presentation.ts`, `sdjwt.ts`, `binding.ts`, `mandate.ts`, `person.ts`)
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7_
 
-- [ ] 2. Write preservation property tests (BEFORE implementing fix)
+- [x] 2. Write preservation property tests (BEFORE implementing fix)
   - **Property 2: Preservation** - Node.js 22 behaviour unchanged
   - **IMPORTANT**: Follow observation-first methodology
   - Observe on UNFIXED code with fixed keys: capture a binding, a mandate, a person credential and a presentation, plus their `sd_hash` values, and record verification results and failure reasons; commit them as test fixtures
@@ -29,9 +29,9 @@
   - **EXPECTED OUTCOME**: Tests PASS (this confirms baseline behavior to preserve)
   - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8_
 
-- [ ] 3. Fix for Seal using Node-only APIs (`node:crypto`, `Buffer`)
+- [x] 3. Fix for Seal using Node-only APIs (`node:crypto`, `Buffer`)
 
-  - [ ] 3.1 Implement the fix
+  - [x] 3.1 Implement the fix
     - Create internal `packages/seal/src/platform.ts` (not exported from `index.ts`) with `randomBytes`, `sha256`, `signEs256`, `verifyEs256` (returns `false`, never throws) and `decodeJwtSegment` (strict default `TextDecoder`, returns plain object or `undefined`)
     - `challenge.ts`: drop `node:crypto`, use `base64url.encode(randomBytes(NONCE_BYTES))`, stays sync
     - `presentation.ts`: `sd_hash` via `await sha256(...)`, replace `Buffer` decodes with `decodeJwtSegment` / `TextDecoder`
@@ -47,18 +47,18 @@
     - _Preservation: Node.js 22 results, failure reasons and precedence, public signatures, token formats, nonce shape and architecture rules unchanged (design Property 2)_
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8_
 
-  - [ ] 3.2 Verify bug condition exploration test now passes
+  - [x] 3.2 Verify bug condition exploration test now passes
     - **Property 1: Expected Behavior** - Seal runs without Node-only APIs
     - **IMPORTANT**: Re-run the SAME tests from task 1 - do NOT write new tests
     - The tests from task 1 encode the expected behavior
     - **EXPECTED OUTCOME**: Tests PASS (confirms bug is fixed)
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7_
 
-  - [ ] 3.3 Verify preservation tests still pass
+  - [x] 3.3 Verify preservation tests still pass
     - **Property 2: Preservation** - Node.js 22 behaviour unchanged
     - **IMPORTANT**: Re-run the SAME tests from task 2 - do NOT write new tests
     - **EXPECTED OUTCOME**: Tests PASS (confirms no regressions)
     - Confirm all 205 existing tests still pass
 
-- [ ] 4. Checkpoint - Ensure all tests pass
+- [x] 4. Checkpoint - Ensure all tests pass
   - Run `pnpm --filter @trick-or-trust/seal test` and `pnpm --filter @trick-or-trust/seal typecheck`; ensure all tests pass, ask the user if questions arise.
