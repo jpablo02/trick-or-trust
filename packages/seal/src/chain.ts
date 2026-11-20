@@ -120,7 +120,12 @@ async function verifyChainImpl(args: VerifyChainArgs, ctx: SealContext): Promise
   );
   if (!presented.ok) return fail(presented.reason);
 
-  // 6. Authorization against the mandate limits.
+  // 6. The action's counterparty must be the audience this presentation was made to (exact comparison).
+  if (!isRecord(args.action) || args.action.counterparty !== args.expectedAudience) {
+    return fail('counterparty_not_allowed');
+  }
+
+  // 6b. Authorization against the mandate limits.
   const authorized = authorize(args.action, mandate.value.limits);
   if (!authorized.ok) return fail(authorized.reason);
 

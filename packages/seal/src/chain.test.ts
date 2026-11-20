@@ -104,6 +104,15 @@ describe('verifyChain', () => {
     expect(store.untouched).toBe(true);
   });
 
+  it('rejects an action whose counterparty differs from the expected audience without consuming the nonce', async () => {
+    for (const counterparty of ['other', 'Clinic', 'clinic ']) {
+      const store = new SpyNonceStore();
+      const out = await verifyChain({ ...args, action: { ...args.action, counterparty } }, ctxOf(store));
+      expect(out).toEqual({ ok: false, reason: 'counterparty_not_allowed' });
+      expect(store.untouched).toBe(true);
+    }
+  });
+
   it('fails with revoked when the binding is revoked, even though the mandate is intact', async () => {
     const revocations = must(revoke(emptyRevocationList(), bindingId));
     expect(await verifyChain({ ...args, revocations }, ctxOf())).toEqual({ ok: false, reason: 'revoked' });

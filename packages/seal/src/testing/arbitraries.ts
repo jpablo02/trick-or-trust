@@ -410,7 +410,6 @@ export const arbChainSpec: fc.Arbitrary<ChainSpec> = fc
     startOffsetMinutes: fc.integer({ min: 0, max: 600 }),
     windowMinutes: fc.integer({ min: 1500, max: 7 * 1440 }),
     registryIssuer: fc.stringMatching(/^[a-z]{3,12}$/).map((s) => `https://${s}.example`),
-    audience: fc.stringMatching(/^[a-z]{3,16}$/),
     nonce: fc.uint8Array({ minLength: 16, maxLength: 32 }).map((b) => base64url.encode(b)),
     personTtlSeconds: fc.integer({ min: 3600, max: 365 * 86_400 }),
     bindingTtlSeconds: fc.integer({ min: 3600, max: MAX_BINDING_SECONDS }),
@@ -433,7 +432,8 @@ export const arbChainSpec: fc.Arbitrary<ChainSpec> = fc
       limits,
       action,
       registryIssuer: s.registryIssuer,
-      audience: s.audience,
+      // The audience is the counterparty the mandate is issued for.
+      audience: s.counterparty,
       nonce: s.nonce,
       personTtlSeconds: s.personTtlSeconds,
       bindingTtlSeconds: s.bindingTtlSeconds,

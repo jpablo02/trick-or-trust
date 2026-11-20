@@ -674,6 +674,25 @@
         "chatSessionId": "sess_5832b93e-7b6c-4185-ad2e-96f9067f845f",
         "timestamp": 1795207812129
       }
+    ],
+    "14.1 Reject mismatched counterparty in `verifyChain`": [
+      {
+        "executionId": "06e95d6c-efda-42b3-8e99-d3b594b2a31e",
+        "chatSessionId": "sess_5832b93e-7b6c-4185-ad2e-96f9067f845f",
+        "timestamp": 1795209816907
+      },
+      {
+        "executionId": "06e95d6c-efda-42b3-8e99-d3b594b2a31e",
+        "chatSessionId": "sess_5832b93e-7b6c-4185-ad2e-96f9067f845f",
+        "timestamp": 1795209982460
+      }
+    ],
+    "14. Enforce counterparty vs audience in chain verification": [
+      {
+        "executionId": "06e95d6c-efda-42b3-8e99-d3b594b2a31e",
+        "chatSessionId": "sess_5832b93e-7b6c-4185-ad2e-96f9067f845f",
+        "timestamp": 1795209982866
+      }
     ]
   }
 }

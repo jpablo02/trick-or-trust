@@ -104,7 +104,7 @@ Every async function below can additionally return `invalid_input` and `verifica
 
 | Function | Input | Returns | Failures |
 |---|---|---|---|
-| `verifyChain(args, ctx)` | `VerifyChainArgs { personPresentation; binding; agentPresentation; registryKey; registryIssuer; action: ActionRequest; revocations; expectedAudience; expectedNonce }`; `ctx: SealContext` | `Promise<ChainResult>`: `{ ownerClaims, limits }` | `chain_broken` plus the reason of the first failing stage: any person, binding, mandate, presentation or limits reason, then `nonce_reused` or `store_unavailable` |
+| `verifyChain(args, ctx)` | `VerifyChainArgs { personPresentation; binding; agentPresentation; registryKey; registryIssuer; action: ActionRequest; revocations; expectedAudience; expectedNonce }`; `ctx: SealContext` | `Promise<ChainResult>`: `{ ownerClaims, limits }` | `chain_broken` plus the reason of the first failing stage: any person, binding, mandate or presentation reason, then `counterparty_not_allowed` when `action.counterparty !== expectedAudience` (exact comparison, checked before the limits), then any limits reason, then `nonce_reused` or `store_unavailable` |
 
 A failing stage stops all dependent stages. The nonce is consumed last, only when everything else passed. Revoking a binding makes the mandate fail with `revoked`. Failures never include claims.
 

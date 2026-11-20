@@ -227,6 +227,33 @@ describe('chain verification properties', () => {
     );
   });
 
+  // Feature: seal, Property 17: A mandate never authorizes an action outside its limits (audience part)
+  // **Validates: Requirements 9.10, 9.11**
+  it('Property 17: a mandate for counterparty A presented with expectedAudience B is always rejected', async () => {
+    await fc.assert(
+      fc.asyncProperty(arbCase, fc.string({ minLength: 1, maxLength: 40 }), async (c, other) => {
+        const b = await c.build();
+        const audience = other === b.limits.counterparty ? `${other}x` : other;
+        const { result, store } = runChain({ ...b, args: { ...b.args, expectedAudience: audience } });
+        const r = await result;
+        expect(r.ok).toBe(false);
+        expect(store.untouched).toBe(true);
+        // With the audience matching the action counterparty the presentation itself is checked first.
+        const direct = runChain(
+          { ...b, args: { ...b.args, expectedAudience: audience } },
+          { action: { ...b.args.action, counterparty: audience } },
+        );
+        expect(await direct.result).toEqual({ ok: false, reason: 'audience_mismatch' });
+        expect(direct.store.untouched).toBe(true);
+        // A presentation made for the right audience but an action aimed at B is rejected by the counterparty check.
+        const aimed = runChain(b, { action: { ...b.args.action, counterparty: audience } });
+        expect(await aimed.result).toEqual({ ok: false, reason: 'counterparty_not_allowed' });
+        expect(aimed.store.untouched).toBe(true);
+      }),
+      { numRuns: RUNS },
+    );
+  });
+
   // Feature: seal, Property 18: A failing credential stops dependent checks
   // **Validates: Requirements 9.1, 9.2, 9.12, 10.3**
   it('Property 18: the first failing stage decides the reason and later stages do not run', async () => {
@@ -250,7 +277,8 @@ describe('chain verification properties', () => {
           expect(await third.result).toEqual({ ok: false, reason: 'chain_broken' });
           expect(third.store.untouched).toBe(true);
           // A limit violation is reported without consuming the nonce.
-          const fourth = runChain(b, { action: bad });
+          // The counterparty is pinned to the audience: a counterparty mismatch is checked before the limits.
+          const fourth = runChain(b, { action: { ...bad, counterparty: b.args.expectedAudience } });
           expect(await fourth.result).toEqual({ ok: false, reason: 'action_not_allowed' });
           expect(fourth.store.untouched).toBe(true);
         },

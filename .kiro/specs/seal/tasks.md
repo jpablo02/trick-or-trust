@@ -203,6 +203,15 @@ Implement `packages/seal` in TypeScript (strict, Node.js 22, pnpm workspace) bot
 - [x] 13. Final checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
+- [x] 14. Enforce counterparty vs audience in chain verification
+  - [x] 14.1 Reject mismatched counterparty in `verifyChain`
+    - In `src/chain.ts`, return `counterparty_not_allowed` when `args.action.counterparty` differs from `args.expectedAudience`, before `authorize()`
+    - Add a unit test in `chain.test.ts`
+    - Extend `chain.property.test.ts`: a mandate for one counterparty presented to another audience is always rejected
+    - Update the `verifyChain` failure reasons in `packages/seal/README.md`
+    - Run `pnpm --filter @trick-or-trust/seal test` and typecheck
+    - _Requirements: 6.2, 9.1_
+
 ## Notes
 
 - Each task references specific requirements for traceability
@@ -231,7 +240,8 @@ Implement `packages/seal` in TypeScript (strict, Node.js 22, pnpm workspace) bot
     { "id": 12, "tasks": ["9.2", "10.2", "11.1"] },
     { "id": 13, "tasks": ["11.2", "12.1"] },
     { "id": 14, "tasks": ["12.2", "12.3"] },
-    { "id": 15, "tasks": ["13"] }
+    { "id": 15, "tasks": ["13"] },
+    { "id": 16, "tasks": ["14.1"] }
   ]
 }
 ```
