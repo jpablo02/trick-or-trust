@@ -19,6 +19,8 @@ const HASH_ALG = 'sha-256';
 const SALT_BYTES = 16;
 const ID_BYTES = 16;
 const MAX_ID_ATTEMPTS = 3;
+/** Allowance handed to the library for the KB-JWT pass; must be >= the Seal's KB future skew. */
+const KB_LIBRARY_SKEW_SECONDS = 60;
 
 // ---- time conversion (confined to this module) ----
 
@@ -336,8 +338,12 @@ export async function verifyToken(args: VerifyArgs): Promise<VerifyOutcome> {
       const first = await instance.safeVerify(issuerPart, baseOptions as never);
       if (!first.success) return { ok: false, kind: classify(codesOf(first.errors), 'signature') };
     }
+    // Pass 2 gives the library a skew so a slightly-future KB `iat` is not rejected by it. The
+    // caller (presentation.ts) applies the exact KB window. Issuer time checks stay exact: pass 1
+    // already enforced them without skew, and `exp` is re-checked exactly below.
     const options = {
       ...baseOptions,
+      ...(wantKb ? { skewSeconds: KB_LIBRARY_SKEW_SECONDS } : {}),
       ...(wantKb && typeof kbNonce === 'string' ? { keyBindingNonce: kbNonce } : {}),
     };
     const result = await instance.safeVerify(args.token, options as never);

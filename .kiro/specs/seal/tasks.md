@@ -136,28 +136,28 @@ Implement `packages/seal` in TypeScript (strict, Node.js 22, pnpm workspace) bot
 - [x] 8. Checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 9. Implement owner challenges
-  - [-] 9.1 Implement `src/challenge.ts`
+- [x] 9. Implement owner challenges
+  - [x] 9.1 Implement `src/challenge.ts`
     - `createChallenge` (nonce of at least 16 random bytes from `node:crypto`, expiry = Clock + lifetime, lifetime 1 to 300 whole seconds, audience and purpose 1 to 256 characters)
     - `signChallenge` (JWS with `typ: ttt-challenge+jws`, payload `nonce, aud, purpose`)
     - `verifyChallengeResponse` (order: signature, expiry, nonce, audience and purpose, then `consume`; store unchanged on every failure; `store_unavailable` when the store rejects; the nonce is compared against the challenge held by the verifier)
     - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.7, 7.8, 7.9, 7.10, 7.11, 7.12_
 
-  - [~] 9.2 Write property tests for challenges
+  - [x] 9.2 Write property tests for challenges
     - **Property 9: Challenge creation**
     - **Property 10: Challenge response signing round trip and tamper detection**
     - **Property 11: A nonce is single-use** (challenge response part)
     - In `challenge.property.test.ts`
     - **Validates: Requirements 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.7, 7.8, 7.9, 7.10, 7.11, 12.4, 12.7**
 
-- [ ] 10. Implement key-bound presentations
-  - [-] 10.1 Implement `src/presentation.ts`
+- [x] 10. Implement key-bound presentations
+  - [x] 10.1 Implement `src/presentation.ts`
     - `createPresentation` (0 to 50 claim names, KB-JWT with nonce, audience, `iat`, `sd_hash`; `claim_not_found` with no partial output)
     - `verifyPresentation` (order: KB-JWT present, KB signature against `cnf.jwk`, audience, nonce, `iat` window of -300 s and +60 s, issuer signature, expiry, revocation, then `consume`; `nonce_reused`, `store_unavailable`)
     - Omitted claims never appear in the result
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.8, 8.9, 8.10, 8.11, 8.12_
 
-  - [~] 10.2 Write property tests for presentations
+  - [x] 10.2 Write property tests for presentations
     - **Property 4: Selective disclosure reveals only what was chosen** (`createPresentation` part)
     - **Property 11: A nonce is single-use** (presentation part)
     - **Property 12: Failed presentation checks never consume the nonce**
@@ -165,15 +165,15 @@ Implement `packages/seal` in TypeScript (strict, Node.js 22, pnpm workspace) bot
     - In `presentation.property.test.ts`, using `SpyNonceStore`
     - **Validates: Requirements 8.1, 8.3, 8.4, 8.5, 8.6, 8.7, 8.8, 8.9, 8.10, 8.12, 12.1, 12.4**
 
-- [ ] 11. Implement chain verification
-  - [~] 11.1 Implement `src/chain.ts`
+- [x] 11. Implement chain verification
+  - [x] 11.1 Implement `src/chain.ts`
     - `verifyChain` runs stages in order: input shape, person presentation, binding, mandate, link checks (`person.sub == binding.iss`, `binding.sub == mandate.sub`, both `cnf.jwk` equal each other and the key encoded in the subject, `mandate.iss == binding.iss`), agent presentation (KB key equals mandate `cnf.jwk`), `authorize`, and `consume` last
     - A failing stage stops dependent stages; failures carry no claims; exceptions become `verification_error`
     - Success returns only disclosed owner claims and the matched limits
     - Revoking a binding makes the mandate fail with `revoked`
     - _Requirements: 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 9.7, 9.8, 9.9, 9.10, 9.11, 9.12, 9.13, 9.14, 10.3, 4.11, 5.12_
 
-  - [~] 11.2 Write property tests for chain verification
+  - [x] 11.2 Write property tests for chain verification
     - **Property 14: Expired credentials are always rejected** (exact expiry instant up to 365 days after)
     - **Property 15: Revoked credentials are always rejected** (including binding revocation cascading to the mandate)
     - **Property 16: Broken links yield chain_broken**
@@ -182,25 +182,25 @@ Implement `packages/seal` in TypeScript (strict, Node.js 22, pnpm workspace) bot
     - In `chain.property.test.ts`
     - **Validates: Requirements 3.12, 3.13, 4.7, 4.8, 4.11, 5.8, 5.9, 5.12, 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 9.7, 9.8, 9.9, 9.10, 9.11, 10.3, 10.8, 12.2, 12.3, 12.8**
 
-- [ ] 12. Wire the public API, documentation and cross-cutting tests
-  - [~] 12.1 Create `src/index.ts`, `packages/seal/README.md` and finish `docs/kiro-usage.md`
+- [x] 12. Wire the public API, documentation and cross-cutting tests
+  - [x] 12.1 Create `src/index.ts`, `packages/seal/README.md` and finish `docs/kiro-usage.md`
     - `index.ts` is the only entry point and re-exports every public function and type
     - `README.md` lists each exported function with its input types, return type and the full set of failure reasons it can return, and documents the atomic `NonceStore` contract
     - Add `docs/kiro-usage.md` entries (same commit) for property-based testing with fast-check and any hooks, steering or MCP used while building the Seal
     - _Requirements: 1.5, 11.1, 13.1, 13.2, 13.3_
 
-  - [~] 12.2 Write cross-API property tests
+  - [x] 12.2 Write cross-API property tests
     - **Property 21: Closed failure set, fail closed, never throws**
     - **Property 22: Verification is deterministic**
     - **Property 23: Failures leak no secrets**
     - In `guard.property.test.ts`, calling every public function from `index.ts` with `arbGarbage` and with generated valid inputs
     - **Validates: Requirements 1.7, 9.12, 11.1, 11.2, 11.3, 11.6, 11.7, 11.8, 12.9**
 
-  - [~] 12.3 Write architecture smoke tests
+  - [x] 12.3 Write architecture smoke tests
     - `architecture.test.ts`: no network, UI or LLM dependencies in `package.json`; no such imports, `fetch(`, `Date.now`, argument-less `new Date()` or `Math.random` in non-test `src`; `@sd-jwt/*` and `jose` are used; no type from `types.ts` is declared elsewhere
     - _Requirements: 1.2, 1.3, 1.4, 1.5, 1.6, 9.14_
 
-- [~] 13. Final checkpoint - Ensure all tests pass
+- [x] 13. Final checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
 ## Notes

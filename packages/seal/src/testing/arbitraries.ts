@@ -1,8 +1,13 @@
 // fast-check generators for the Seal's tests. Test support only: never imported by production code.
 import fc from 'fast-check';
 import { base64url, exportJWK, generateKeyPair } from 'jose';
-import { jwkToDid } from '../did.js';
+import { issueBinding } from '../binding.js';
+import { didToJwk, jwkToDid } from '../did.js';
+import { MANDATE_VCT, issueMandate } from '../mandate.js';
+import { createPersonPresentation, issuePersonCredential } from '../person.js';
+import { createPresentation } from '../presentation.js';
 import { parseRevocationList } from '../revocation.js';
+import { issueCredential } from '../sdjwt.js';
 import type {
   ActionRequest,
   Instant,
@@ -289,7 +294,13 @@ interface ClockCtx {
 
 export interface ChainIssuers {
   issuePersonCredential(
-    args: { registryKey: PrivateJwk; ownerDid: string; claims: { name: string } & Record<string, unknown>; expiresAt: Instant },
+    args: {
+      registryKey: PrivateJwk;
+      ownerDid: string;
+      claims: { name: string } & Record<string, unknown>;
+      expiresAt: Instant;
+      registryIssuer?: string;
+    },
     ctx: ClockCtx,
   ): Promise<Result<IssuedCredential>>;
   createPersonPresentation(args: { credential: string }): Promise<Result<{ presentation: string }>>;
@@ -311,6 +322,30 @@ export interface ChainIssuers {
     ctx: ClockCtx,
   ): Promise<Result<IssuedCredential>>;
 }
+
+/** The real Seal issuers, plus a test-only forged mandate (signed honestly, but with a chosen `cnf`). */
+export const realChainIssuers: ChainIssuers = {
+  issuePersonCredential,
+  createPersonPresentation,
+  issueBinding,
+  issueMandate,
+  createPresentation,
+  async forgeMandateWithCnf(args, ctx) {
+    const owner = jwkToDid({ kty: args.ownerKey.kty, crv: args.ownerKey.crv, x: args.ownerKey.x, y: args.ownerKey.y });
+    if (!owner.ok || !didToJwk(args.agentDid).ok) return { ok: false, reason: 'invalid_input' };
+    const issued = await issueCredential({
+      issuerKey: args.ownerKey,
+      vct: MANDATE_VCT,
+      iss: owner.value,
+      sub: args.agentDid,
+      issuedAt: ctx.clock(),
+      expiresAt: args.expiresAt,
+      cnf: args.cnf,
+      claims: { limits: args.limits },
+    });
+    return { ok: true, value: issued };
+  },
+};
 
 /** Everything `verifyChain` needs, plus the clock instant the chain was built for. */
 export interface ChainFixtureArgs {
@@ -436,6 +471,7 @@ export async function buildChain(spec: ChainSpec, issuers: ChainIssuers): Promis
           registryKey: registry.privateJwk,
           ownerDid: didOfKey(owner),
           claims: spec.claims,
+          registryIssuer: spec.registryIssuer,
           expiresAt: now + spec.personTtlSeconds * 1000,
         },
         ctx,

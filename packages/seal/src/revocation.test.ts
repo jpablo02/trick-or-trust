@@ -39,6 +39,19 @@ describe('revocation', () => {
     expect(revoke(empty, 'a'.repeat(256)).ok).toBe(true);
   });
 
+  it('handles a malformed list without throwing', () => {
+    for (const bad of [0, null, undefined, 'x', {}, { ids: [1] }]) {
+      const l = bad as unknown as RevocationList;
+      expect(revoke(l, 'id')).toEqual({ ok: false, reason: 'invalid_input' });
+      expect(isRevoked(l, 'id')).toBe(true);
+      expect(serializeRevocationList(l)).toBe('');
+      expect(parseRevocationList(serializeRevocationList(l))).toEqual({
+        ok: false,
+        reason: 'invalid_revocation_list',
+      });
+    }
+  });
+
   it('reports membership', () => {
     const list = must(emptyRevocationList(), 'id1');
     expect(isRevoked(list, 'id1')).toBe(true);
