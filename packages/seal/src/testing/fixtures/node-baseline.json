@@ -1,0 +1,332 @@
+{
+  "NOW": 1800000000000,
+  "NONCE": "fixture-nonce",
+  "AUD": "clinic",
+  "REG_ISS": "https://registry.example",
+  "keys": {
+    "registry": {
+      "priv": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "yDbRlTK5H4WG3q4__7lx30OcdGxByUXbMdSIA-pGbrI",
+        "y": "m09HhtGGbGgdiHkbdwNn88HzdhWjP2J2MC29nTonT3s",
+        "d": "ISnMj7_yCMOc0IRX2yIJ-EJR6jffmuEAPBs1BFsrhyw"
+      },
+      "pub": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "yDbRlTK5H4WG3q4__7lx30OcdGxByUXbMdSIA-pGbrI",
+        "y": "m09HhtGGbGgdiHkbdwNn88HzdhWjP2J2MC29nTonT3s"
+      },
+      "did": "did:jwk:eyJjcnYiOiJQLTI1NiIsImt0eSI6IkVDIiwieCI6InlEYlJsVEs1SDRXRzNxNF9fN2x4MzBPY2RHeEJ5VVhiTWRTSUEtcEdickkiLCJ5IjoibTA5SGh0R0diR2dkaUhrYmR3Tm44OEh6ZGhXalAySjJNQzI5blRvblQzcyJ9"
+    },
+    "owner": {
+      "priv": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "pz71muVfY1NT8JOlukRijtQiEo7GID29l3TJOEmyMRI",
+        "y": "2_v4_cA33z8z7alP0YyVYZtX2PH-IzhgyL0PmYzaWp8",
+        "d": "DwbxwM-mBBccXbNC86TIKWgCnwbp6Z3eQXOj8YHNn_o"
+      },
+      "pub": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "pz71muVfY1NT8JOlukRijtQiEo7GID29l3TJOEmyMRI",
+        "y": "2_v4_cA33z8z7alP0YyVYZtX2PH-IzhgyL0PmYzaWp8"
+      },
+      "did": "did:jwk:eyJjcnYiOiJQLTI1NiIsImt0eSI6IkVDIiwieCI6InB6NzFtdVZmWTFOVDhKT2x1a1JpanRRaUVvN0dJRDI5bDNUSk9FbXlNUkkiLCJ5IjoiMl92NF9jQTMzejh6N2FsUDBZeVZZWnRYMlBILUl6aGd5TDBQbVl6YVdwOCJ9"
+    },
+    "agent": {
+      "priv": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "JDHu-QFpJsAo2QQXzzqqhyugyNmmxQ3i_INcF7YJJx4",
+        "y": "jIXgBsMc13Y9ojaDATltZBLaNVd4dsrMpCZCH4-KN70",
+        "d": "mS07YrH9cKj6oX74pPd8B_I_klhM8VNVIfpD1f9LoSk"
+      },
+      "pub": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "JDHu-QFpJsAo2QQXzzqqhyugyNmmxQ3i_INcF7YJJx4",
+        "y": "jIXgBsMc13Y9ojaDATltZBLaNVd4dsrMpCZCH4-KN70"
+      },
+      "did": "did:jwk:eyJjcnYiOiJQLTI1NiIsImt0eSI6IkVDIiwieCI6IkpESHUtUUZwSnNBbzJRUVh6enFxaHl1Z3lObW14UTNpX0lOY0Y3WUpKeDQiLCJ5IjoiaklYZ0JzTWMxM1k5b2phREFUbHRaQkxhTlZkNGRzck1wQ1pDSDQtS043MCJ9"
+    }
+  },
+  "limits": {
+    "action": "book",
+    "counterparty": "clinic",
+    "maxDurationMinutes": 60,
+    "notBefore": 1800000000000,
+    "notAfter": 1800007200000
+  },
+  "binding": {
+    "credential": "eyJ0eXAiOiJkYytzZC1qd3QiLCJhbGciOiJFUzI1NiJ9.eyJ2Y3QiOiJ1cm46dHJpY2tvcnRydXN0OmJpbmRpbmc6MSIsImlzcyI6ImRpZDpqd2s6ZXlKamNuWWlPaUpRTFRJMU5pSXNJbXQwZVNJNklrVkRJaXdpZUNJNkluQjZOekZ0ZFZabVdURk9WRGhLVDJ4MWExSnBhblJSYVVWdk4wZEpSREk1YkROVVNrOUZiWGxOVWtraUxDSjVJam9pTWw5Mk5GOWpRVE16ZWpoNk4yRnNVREJaZVZaWlduUllNbEJJTFVsNmFHZDVUREJRYlZsNllWZHdPQ0o5Iiwic3ViIjoiZGlkOmp3azpleUpqY25ZaU9pSlFMVEkxTmlJc0ltdDBlU0k2SWtWRElpd2llQ0k2SWtwRVNIVXRVVVp3U25OQmJ6SlJVVmg2ZW5GeGFIbDFaM2xPYlcxNFVUTnBYMGxPWTBZM1dVcEtlRFFpTENKNUlqb2lha2xZWjBKelRXTXhNMWs1YjJwaFJFRlViSFJhUWt4aFRsWmtOR1J6Y2sxd1ExcERTRFF0UzA0M01DSjkiLCJqdGkiOiIxQm5wSEFob0xIWVc4M3ctUE5mUk93IiwiaWF0IjoxODAwMDAwMDAwLCJleHAiOjE4MDAwODY0MDAsImNuZiI6eyJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJKREh1LVFGcEpzQW8yUVFYenpxcWh5dWd5Tm1teFEzaV9JTmNGN1lKSng0IiwieSI6ImpJWGdCc01jMTNZOW9qYURBVGx0WkJMYU5WZDRkc3JNcENaQ0g0LUtONzAifX19.XCaKHY6oHUmJbdnmlVcZACvtvVDJh-V8x4jL7RburyefhVuPL45icj7rjOfTHXmlDFy4a2cI174g-Kcif1yt-Q~",
+    "id": "1BnpHAhoLHYW83w-PNfROw"
+  },
+  "mandate": {
+    "credential": "eyJ0eXAiOiJkYytzZC1qd3QiLCJhbGciOiJFUzI1NiJ9.eyJsaW1pdHMiOnsiYWN0aW9uIjoiYm9vayIsImNvdW50ZXJwYXJ0eSI6ImNsaW5pYyIsIm1heER1cmF0aW9uTWludXRlcyI6NjAsIm5vdEJlZm9yZSI6MTgwMDAwMDAwMDAwMCwibm90QWZ0ZXIiOjE4MDAwMDcyMDAwMDB9LCJ2Y3QiOiJ1cm46dHJpY2tvcnRydXN0Om1hbmRhdGU6MSIsImlzcyI6ImRpZDpqd2s6ZXlKamNuWWlPaUpRTFRJMU5pSXNJbXQwZVNJNklrVkRJaXdpZUNJNkluQjZOekZ0ZFZabVdURk9WRGhLVDJ4MWExSnBhblJSYVVWdk4wZEpSREk1YkROVVNrOUZiWGxOVWtraUxDSjVJam9pTWw5Mk5GOWpRVE16ZWpoNk4yRnNVREJaZVZaWlduUllNbEJJTFVsNmFHZDVUREJRYlZsNllWZHdPQ0o5Iiwic3ViIjoiZGlkOmp3azpleUpqY25ZaU9pSlFMVEkxTmlJc0ltdDBlU0k2SWtWRElpd2llQ0k2SWtwRVNIVXRVVVp3U25OQmJ6SlJVVmg2ZW5GeGFIbDFaM2xPYlcxNFVUTnBYMGxPWTBZM1dVcEtlRFFpTENKNUlqb2lha2xZWjBKelRXTXhNMWs1YjJwaFJFRlViSFJhUWt4aFRsWmtOR1J6Y2sxd1ExcERTRFF0UzA0M01DSjkiLCJqdGkiOiJLNVRsU2ZfbTlDUHJrMjZvai1xblVBIiwiaWF0IjoxODAwMDAwMDAwLCJleHAiOjE4MDAwMDM2MDAsImNuZiI6eyJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJKREh1LVFGcEpzQW8yUVFYenpxcWh5dWd5Tm1teFEzaV9JTmNGN1lKSng0IiwieSI6ImpJWGdCc01jMTNZOW9qYURBVGx0WkJMYU5WZDRkc3JNcENaQ0g0LUtONzAifX19.zrKC5Mtf7OlwYu7S_WPrvvleO1bE5caYbo8Lv9dqfO-QCeA9_VdQJ2EIvDuFIJt1SJxE4xQlHEFIQ7sOVkubcQ~",
+    "id": "K5TlSf_m9CPrk26oj-qnUA"
+  },
+  "person": {
+    "credential": "eyJ0eXAiOiJkYytzZC1qd3QiLCJhbGciOiJFUzI1NiJ9.eyJ2Y3QiOiJ1cm46dHJpY2tvcnRydXN0OnBlcnNvbjoxIiwiaXNzIjoiaHR0cHM6Ly9yZWdpc3RyeS5leGFtcGxlIiwic3ViIjoiZGlkOmp3azpleUpqY25ZaU9pSlFMVEkxTmlJc0ltdDBlU0k2SWtWRElpd2llQ0k2SW5CNk56RnRkVlptV1RGT1ZEaEtUMngxYTFKcGFuUlJhVVZ2TjBkSlJESTViRE5VU2s5RmJYbE5Va2tpTENKNUlqb2lNbDkyTkY5alFUTXplamg2TjJGc1VEQlplVlpaV25SWU1sQklMVWw2YUdkNVREQlFiVmw2WVZkd09DSjkiLCJqdGkiOiJSTndueDJuUUJjdjkzS0hsYzNwcXFRIiwiaWF0IjoxODAwMDAwMDAwLCJleHAiOjE4MDAwODY0MDAsIl9zZCI6WyJEWFlFcW9HeDJ0N1Iyb2RhUlkwa3BmNi1aUmp2S29tcm5qbjQtUjduRkpZIiwiWXRDNlRpTnRVaTNEc19kaERuTDJNcnhnSUhBeWlqQXc5Q0RqTGh3eEFJRSJdLCJfc2RfYWxnIjoic2hhLTI1NiJ9.X7mbU_baFGbe1E-NrAnLbc3cJAu8sESAYJzO7m50Zz28luBKvuX1X5Yoh0dV8RtTw0BdM7YY2tf_CQkKbec5Fg~WyIwaTNZR3kydUhvMmlTUEFuYVJ1dHN3IiwibmFtZSIsIkFkYSBMb3ZlbGFjZSDDnOKYgyJd~WyJFZEwzaTBtVHZ0SDNwa0tFMTYxRzh3IiwiZW1haWwiLCJhZGFAZXhhbXBsZS5jb20iXQ~",
+    "id": "RNwnx2nQBcv93KHlc3pqqQ"
+  },
+  "personPresentation": "eyJ0eXAiOiJkYytzZC1qd3QiLCJhbGciOiJFUzI1NiJ9.eyJ2Y3QiOiJ1cm46dHJpY2tvcnRydXN0OnBlcnNvbjoxIiwiaXNzIjoiaHR0cHM6Ly9yZWdpc3RyeS5leGFtcGxlIiwic3ViIjoiZGlkOmp3azpleUpqY25ZaU9pSlFMVEkxTmlJc0ltdDBlU0k2SWtWRElpd2llQ0k2SW5CNk56RnRkVlptV1RGT1ZEaEtUMngxYTFKcGFuUlJhVVZ2TjBkSlJESTViRE5VU2s5RmJYbE5Va2tpTENKNUlqb2lNbDkyTkY5alFUTXplamg2TjJGc1VEQlplVlpaV25SWU1sQklMVWw2YUdkNVREQlFiVmw2WVZkd09DSjkiLCJqdGkiOiJSTndueDJuUUJjdjkzS0hsYzNwcXFRIiwiaWF0IjoxODAwMDAwMDAwLCJleHAiOjE4MDAwODY0MDAsIl9zZCI6WyJEWFlFcW9HeDJ0N1Iyb2RhUlkwa3BmNi1aUmp2S29tcm5qbjQtUjduRkpZIiwiWXRDNlRpTnRVaTNEc19kaERuTDJNcnhnSUhBeWlqQXc5Q0RqTGh3eEFJRSJdLCJfc2RfYWxnIjoic2hhLTI1NiJ9.X7mbU_baFGbe1E-NrAnLbc3cJAu8sESAYJzO7m50Zz28luBKvuX1X5Yoh0dV8RtTw0BdM7YY2tf_CQkKbec5Fg~WyIwaTNZR3kydUhvMmlTUEFuYVJ1dHN3IiwibmFtZSIsIkFkYSBMb3ZlbGFjZSDDnOKYgyJd~",
+  "agentPresentation": "eyJ0eXAiOiJkYytzZC1qd3QiLCJhbGciOiJFUzI1NiJ9.eyJsaW1pdHMiOnsiYWN0aW9uIjoiYm9vayIsImNvdW50ZXJwYXJ0eSI6ImNsaW5pYyIsIm1heER1cmF0aW9uTWludXRlcyI6NjAsIm5vdEJlZm9yZSI6MTgwMDAwMDAwMDAwMCwibm90QWZ0ZXIiOjE4MDAwMDcyMDAwMDB9LCJ2Y3QiOiJ1cm46dHJpY2tvcnRydXN0Om1hbmRhdGU6MSIsImlzcyI6ImRpZDpqd2s6ZXlKamNuWWlPaUpRTFRJMU5pSXNJbXQwZVNJNklrVkRJaXdpZUNJNkluQjZOekZ0ZFZabVdURk9WRGhLVDJ4MWExSnBhblJSYVVWdk4wZEpSREk1YkROVVNrOUZiWGxOVWtraUxDSjVJam9pTWw5Mk5GOWpRVE16ZWpoNk4yRnNVREJaZVZaWlduUllNbEJJTFVsNmFHZDVUREJRYlZsNllWZHdPQ0o5Iiwic3ViIjoiZGlkOmp3azpleUpqY25ZaU9pSlFMVEkxTmlJc0ltdDBlU0k2SWtWRElpd2llQ0k2SWtwRVNIVXRVVVp3U25OQmJ6SlJVVmg2ZW5GeGFIbDFaM2xPYlcxNFVUTnBYMGxPWTBZM1dVcEtlRFFpTENKNUlqb2lha2xZWjBKelRXTXhNMWs1YjJwaFJFRlViSFJhUWt4aFRsWmtOR1J6Y2sxd1ExcERTRFF0UzA0M01DSjkiLCJqdGkiOiJLNVRsU2ZfbTlDUHJrMjZvai1xblVBIiwiaWF0IjoxODAwMDAwMDAwLCJleHAiOjE4MDAwMDM2MDAsImNuZiI6eyJqd2siOnsia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiIsIngiOiJKREh1LVFGcEpzQW8yUVFYenpxcWh5dWd5Tm1teFEzaV9JTmNGN1lKSng0IiwieSI6ImpJWGdCc01jMTNZOW9qYURBVGx0WkJMYU5WZDRkc3JNcENaQ0g0LUtONzAifX19.zrKC5Mtf7OlwYu7S_WPrvvleO1bE5caYbo8Lv9dqfO-QCeA9_VdQJ2EIvDuFIJt1SJxE4xQlHEFIQ7sOVkubcQ~eyJ0eXAiOiJrYitqd3QiLCJhbGciOiJFUzI1NiJ9.eyJpYXQiOjE4MDAwMDAwMDAsImF1ZCI6ImNsaW5pYyIsIm5vbmNlIjoiZml4dHVyZS1ub25jZSIsInNkX2hhc2giOiJSbFJoVUFlOTVfYzV2QWZTcWNQSG1EdUZHZnNuOHFjbEpNT3pBOGFoWFVVIn0.g6By8C5q5rQT3jJsyrznyHCTYnbUN-eO3a6YB56BmxTFsgLK594PZgpd1mQaRNI_MvWgMzR4e-AI_Oeljd35ig",
+  "sdHash": "RlRhUAe95_c5vAfSqcPHmDuFGfsn8qclJMOzA8ahXUU",
+  "expected": {
+    "results": {
+      "binding": {
+        "ok": true,
+        "value": {
+          "id": "1BnpHAhoLHYW83w-PNfROw",
+          "iss": "did:jwk:eyJjcnYiOiJQLTI1NiIsImt0eSI6IkVDIiwieCI6InB6NzFtdVZmWTFOVDhKT2x1a1JpanRRaUVvN0dJRDI5bDNUSk9FbXlNUkkiLCJ5IjoiMl92NF9jQTMzejh6N2FsUDBZeVZZWnRYMlBILUl6aGd5TDBQbVl6YVdwOCJ9",
+          "sub": "did:jwk:eyJjcnYiOiJQLTI1NiIsImt0eSI6IkVDIiwieCI6IkpESHUtUUZwSnNBbzJRUVh6enFxaHl1Z3lObW14UTNpX0lOY0Y3WUpKeDQiLCJ5IjoiaklYZ0JzTWMxM1k5b2phREFUbHRaQkxhTlZkNGRzck1wQ1pDSDQtS043MCJ9",
+          "exp": 1800086400,
+          "iat": 1800000000,
+          "cnf": {
+            "jwk": {
+              "kty": "EC",
+              "crv": "P-256",
+              "x": "JDHu-QFpJsAo2QQXzzqqhyugyNmmxQ3i_INcF7YJJx4",
+              "y": "jIXgBsMc13Y9ojaDATltZBLaNVd4dsrMpCZCH4-KN70"
+            }
+          }
+        }
+      },
+      "mandate": {
+        "ok": true,
+        "value": {
+          "id": "K5TlSf_m9CPrk26oj-qnUA",
+          "iss": "did:jwk:eyJjcnYiOiJQLTI1NiIsImt0eSI6IkVDIiwieCI6InB6NzFtdVZmWTFOVDhKT2x1a1JpanRRaUVvN0dJRDI5bDNUSk9FbXlNUkkiLCJ5IjoiMl92NF9jQTMzejh6N2FsUDBZeVZZWnRYMlBILUl6aGd5TDBQbVl6YVdwOCJ9",
+          "sub": "did:jwk:eyJjcnYiOiJQLTI1NiIsImt0eSI6IkVDIiwieCI6IkpESHUtUUZwSnNBbzJRUVh6enFxaHl1Z3lObW14UTNpX0lOY0Y3WUpKeDQiLCJ5IjoiaklYZ0JzTWMxM1k5b2phREFUbHRaQkxhTlZkNGRzck1wQ1pDSDQtS043MCJ9",
+          "exp": 1800003600,
+          "iat": 1800000000,
+          "cnf": {
+            "jwk": {
+              "kty": "EC",
+              "crv": "P-256",
+              "x": "JDHu-QFpJsAo2QQXzzqqhyugyNmmxQ3i_INcF7YJJx4",
+              "y": "jIXgBsMc13Y9ojaDATltZBLaNVd4dsrMpCZCH4-KN70"
+            }
+          },
+          "limits": {
+            "action": "book",
+            "counterparty": "clinic",
+            "maxDurationMinutes": 60,
+            "notBefore": 1800000000000,
+            "notAfter": 1800007200000
+          }
+        }
+      },
+      "person": {
+        "ok": true,
+        "value": {
+          "claims": {
+            "id": "RNwnx2nQBcv93KHlc3pqqQ",
+            "iss": "https://registry.example",
+            "sub": "did:jwk:eyJjcnYiOiJQLTI1NiIsImt0eSI6IkVDIiwieCI6InB6NzFtdVZmWTFOVDhKT2x1a1JpanRRaUVvN0dJRDI5bDNUSk9FbXlNUkkiLCJ5IjoiMl92NF9jQTMzejh6N2FsUDBZeVZZWnRYMlBILUl6aGd5TDBQbVl6YVdwOCJ9",
+            "exp": 1800086400,
+            "iat": 1800000000
+          },
+          "disclosed": {
+            "name": "Ada Lovelace Ü☃"
+          }
+        }
+      },
+      "presentation": {
+        "ok": true,
+        "value": {
+          "claims": {
+            "limits": {
+              "action": "book",
+              "counterparty": "clinic",
+              "maxDurationMinutes": 60,
+              "notBefore": 1800000000000,
+              "notAfter": 1800007200000
+            },
+            "vct": "urn:trickortrust:mandate:1",
+            "iss": "did:jwk:eyJjcnYiOiJQLTI1NiIsImt0eSI6IkVDIiwieCI6InB6NzFtdVZmWTFOVDhKT2x1a1JpanRRaUVvN0dJRDI5bDNUSk9FbXlNUkkiLCJ5IjoiMl92NF9jQTMzejh6N2FsUDBZeVZZWnRYMlBILUl6aGd5TDBQbVl6YVdwOCJ9",
+            "sub": "did:jwk:eyJjcnYiOiJQLTI1NiIsImt0eSI6IkVDIiwieCI6IkpESHUtUUZwSnNBbzJRUVh6enFxaHl1Z3lObW14UTNpX0lOY0Y3WUpKeDQiLCJ5IjoiaklYZ0JzTWMxM1k5b2phREFUbHRaQkxhTlZkNGRzck1wQ1pDSDQtS043MCJ9",
+            "jti": "K5TlSf_m9CPrk26oj-qnUA",
+            "iat": 1800000000,
+            "exp": 1800003600,
+            "cnf": {
+              "jwk": {
+                "kty": "EC",
+                "crv": "P-256",
+                "x": "JDHu-QFpJsAo2QQXzzqqhyugyNmmxQ3i_INcF7YJJx4",
+                "y": "jIXgBsMc13Y9ojaDATltZBLaNVd4dsrMpCZCH4-KN70"
+              }
+            }
+          }
+        }
+      }
+    },
+    "malformed": {
+      "invalid_b64": {
+        "binding": {
+          "ok": false,
+          "reason": "invalid_input"
+        },
+        "mandate": {
+          "ok": false,
+          "reason": "invalid_input"
+        },
+        "person": {
+          "ok": false,
+          "reason": "invalid_input"
+        },
+        "presentation": {
+          "ok": false,
+          "reason": "invalid_input"
+        }
+      },
+      "invalid_json": {
+        "binding": {
+          "ok": false,
+          "reason": "invalid_input"
+        },
+        "mandate": {
+          "ok": false,
+          "reason": "invalid_input"
+        },
+        "person": {
+          "ok": false,
+          "reason": "invalid_input"
+        },
+        "presentation": {
+          "ok": false,
+          "reason": "invalid_input"
+        }
+      },
+      "array": {
+        "binding": {
+          "ok": false,
+          "reason": "invalid_input"
+        },
+        "mandate": {
+          "ok": false,
+          "reason": "invalid_input"
+        },
+        "person": {
+          "ok": false,
+          "reason": "invalid_input"
+        },
+        "presentation": {
+          "ok": false,
+          "reason": "invalid_input"
+        }
+      },
+      "string": {
+        "binding": {
+          "ok": false,
+          "reason": "invalid_input"
+        },
+        "mandate": {
+          "ok": false,
+          "reason": "invalid_input"
+        },
+        "person": {
+          "ok": false,
+          "reason": "invalid_input"
+        },
+        "presentation": {
+          "ok": false,
+          "reason": "invalid_input"
+        }
+      },
+      "null": {
+        "binding": {
+          "ok": false,
+          "reason": "invalid_input"
+        },
+        "mandate": {
+          "ok": false,
+          "reason": "invalid_input"
+        },
+        "person": {
+          "ok": false,
+          "reason": "invalid_input"
+        },
+        "presentation": {
+          "ok": false,
+          "reason": "invalid_input"
+        }
+      },
+      "number": {
+        "binding": {
+          "ok": false,
+          "reason": "invalid_input"
+        },
+        "mandate": {
+          "ok": false,
+          "reason": "invalid_input"
+        },
+        "person": {
+          "ok": false,
+          "reason": "invalid_input"
+        },
+        "presentation": {
+          "ok": false,
+          "reason": "invalid_input"
+        }
+      },
+      "nonascii": {
+        "binding": {
+          "ok": false,
+          "reason": "invalid_input"
+        },
+        "mandate": {
+          "ok": false,
+          "reason": "invalid_input"
+        },
+        "person": {
+          "ok": false,
+          "reason": "invalid_input"
+        },
+        "presentation": {
+          "ok": false,
+          "reason": "key_binding_mismatch"
+        }
+      },
+      "badutf8": {
+        "binding": {
+          "ok": false,
+          "reason": "invalid_input"
+        },
+        "mandate": {
+          "ok": false,
+          "reason": "invalid_input"
+        },
+        "person": {
+          "ok": false,
+          "reason": "invalid_input"
+        },
+        "presentation": {
+          "ok": false,
+          "reason": "invalid_input"
+        }
+      },
+      "empty": {
+        "binding": {
+          "ok": false,
+          "reason": "invalid_input"
+        },
+        "mandate": {
+          "ok": false,
+          "reason": "invalid_input"
+        },
+        "person": {
+          "ok": false,
+          "reason": "invalid_input"
+        },
+        "presentation": {
+          "ok": false,
+          "reason": "invalid_input"
+        }
+      }
+    }
+  }
+}

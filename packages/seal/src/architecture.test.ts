@@ -53,8 +53,7 @@ describe('architecture', () => {
   });
 
   it('only uses allowed external modules in src', () => {
-    const allowed = (spec: string): boolean =>
-      spec === 'node:crypto' || spec === 'jose' || spec.startsWith('@sd-jwt/');
+    const allowed = (spec: string): boolean => spec === 'jose' || spec.startsWith('@sd-jwt/');
     const offenders = sources.flatMap((s) =>
       external(s.name)
         .filter((spec) => !allowed(spec))
@@ -101,30 +100,47 @@ describe('architecture', () => {
     }
   });
 
-  it('uses node:crypto only for randomness and hashing outside sdjwt.ts', () => {
-    const allowedNames = new Set(['randomBytes', 'createHash', 'randomUUID']);
-    for (const s of sources.filter((x) => x.name !== 'sdjwt.ts')) {
-      const imported = [...s.code.matchAll(/import\s*\{([^}]*)\}\s*from\s*['"]node:crypto['"]/g)]
-        .flatMap((m) => (m[1] as string).split(','))
-        .map((n) => n.trim())
-        .filter(Boolean);
-      expect(
-        imported.filter((n) => !allowedNames.has(n)),
-        s.name,
-      ).toEqual([]);
-      expect(/\bimport\s+\*\s+as\s+\w+\s+from\s+['"]node:crypto['"]/.test(s.code), s.name).toBe(false);
-    }
+  const nodeOnlyOffenders = (files: { name: string; code: string }[]): string[] => [
+    ...files.flatMap((s) =>
+      importSpecifiers(s.code)
+        .filter((spec) => spec.startsWith('node:'))
+        .map((spec) => `${s.name}: imports ${spec}`),
+    ),
+    ...files.filter((s) => /\bBuffer\b/.test(s.code)).map((s) => `${s.name}: uses Buffer`),
+  ];
+
+  it('uses no node:* import and no Buffer in any non-test source', () => {
+    expect(nodeOnlyOffenders(sources)).toEqual([]);
+  });
+
+  it('catches a synthetic node:crypto import and a Buffer use, naming the file', () => {
+    const fake = [
+      { name: 'fake-import.ts', code: stripComments("import { randomBytes } from 'node:crypto';") },
+      { name: 'fake-buffer.ts', code: stripComments("const x = Buffer.from('a', 'base64url');") },
+      { name: 'clean.ts', code: stripComments("import { base64url } from 'jose';") },
+    ];
+    expect(nodeOnlyOffenders(fake)).toEqual([
+      'fake-import.ts: imports node:crypto',
+      'fake-buffer.ts: uses Buffer',
+    ]);
   });
 
   it('implements no custom crypto primitives', () => {
-    const custom = /\b(createCipheriv|createDecipheriv|createHmac|createSign|createVerify|pbkdf2|scrypt|hkdf|crypto\.subtle|subtle\.)/;
-    const offenders = sources.filter((s) => custom.test(s.code)).map((s) => s.name);
+    const custom = /\b(createCipheriv|createDecipheriv|createHmac|createSign|createVerify|pbkdf2|scrypt|hkdf)\b/;
+    expect(sources.filter((s) => custom.test(s.code)).map((s) => s.name)).toEqual([]);
+  });
+
+  it('touches subtle and getRandomValues only in platform.ts', () => {
+    const platformApi = /(\bsubtle\b|\bgetRandomValues\b)/;
+    const offenders = sources
+      .filter((s) => s.name !== 'platform.ts' && platformApi.test(s.code))
+      .map((s) => s.name);
     expect(offenders).toEqual([]);
   });
 
   it('index.ts exports no internal modules', () => {
     const code = sources.find((s) => s.name === 'index.ts')?.code ?? '';
-    const internal = ['jws', 'sdjwt', 'guard', 'validate', 'precedence', 'reasons'];
+    const internal = ['jws', 'sdjwt', 'guard', 'validate', 'precedence', 'reasons', 'platform'];
     const exported = [...code.matchAll(/export\s+(?:type\s+)?(?:\{[^}]*\}|\*(?:\s+as\s+\w+)?)\s+from\s+['"]\.\/([\w-]+)\.js['"]/g)].map(
       (m) => m[1] as string,
     );
