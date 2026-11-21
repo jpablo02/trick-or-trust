@@ -30,6 +30,13 @@ pnpm --filter "@trick-or-trust/registry..." --filter "@trick-or-trust/relay..." 
 
 The Wallet imports the built Guard wire code (`@trick-or-trust/guard/wire`), so the Guard must be built before the Wallet starts. Rebuild after you change code in `packages/` or `apps/registry` or `apps/relay`.
 
+Do not run a plain `pnpm -r build` once the `.env` files from step 4 exist. The Wallet production build rejects `http://localhost` hosts and fails. To build everything except the Wallet, use:
+
+```powershell
+pnpm -r --filter "!@trick-or-trust/wallet" build
+```n
+The Wallet runs with `vite` (step 5), not from a production build.
+
 ## 2. Create the Registry key
 
 ```powershell
@@ -66,6 +73,7 @@ Edit them in a text editor:
 
 - `apps\registry\.env`: paste the `REGISTRY_KEY=...` line from step 2 in place of the empty `REGISTRY_KEY=`, and fill in `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`. Keep the single quotes around the key.
 - `apps\wallet\.env.local`: set `VITE_REGISTRY_DID=` to the `did:jwk:...` value from step 2. The Registry address and `VITE_DEMO_HOSTS=http://localhost:8788` (the Relay) are already filled in.
+- `apps\registry\.env`: also keeps `REGISTRY_ALLOWED_ORIGINS=http://localhost:5173`, which lets the Wallet call the Registry from the browser. Leave it as is.
 - `apps\relay\.env`: no change. It allows CORS from `http://localhost:5173`, which is the Wallet.
 
 The Wallet reads its settings when Vite starts. After any change to `.env.local`, stop and restart the Wallet.
@@ -266,6 +274,7 @@ Crew stops a hook at 300 seconds. The Guard answers by 290 seconds, so you get a
 | Wallet says the issuer is not in your allowed hosts | Step 7 was skipped for `http://localhost:8787`. |
 | Wallet says "Host not allowed" on approve or bind | `http://localhost:8788` is not in Allowed hosts, or `VITE_DEMO_HOSTS` does not list it. |
 | Browser console shows a CORS error for the Relay | The Wallet is not on `http://localhost:5173`. Check `RELAY_ALLOWED_ORIGINS` and use `--strictPort`. |
+| Wallet says it could not reach the Registry, and the browser console shows a CORS error | `REGISTRY_ALLOWED_ORIGINS` in `apps\registry\.env` does not list `http://localhost:5173` exactly. Fix it and restart the Registry. |
 | Credential fails checks | `VITE_REGISTRY_DID` does not match the key the Registry runs with. Compare with `/registry-key`. |
 | Guard denies: settings missing or invalid | A required `TTT_*` variable is empty in `guard.env`, or `TTT_GUARD_DEV=1` is missing for a localhost Relay. |
 | Guard denies: settings file inside a Git project | `guard.env` is under a folder with `.git`. Keep it in `%USERPROFILE%\.trick-or-trust`. |

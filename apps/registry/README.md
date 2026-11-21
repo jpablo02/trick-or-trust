@@ -15,6 +15,7 @@ The service reads `process.env` only at startup. If a variable is missing or inv
 | `GITHUB_CLIENT_SECRET` | yes | none | Client secret of the same app. |
 | `PUBLIC_BASE_URL` | yes | none | Public address of this service, for example `http://localhost:8787`. Trailing slashes are removed. It becomes the `credential_issuer` and the base of the OAuth callback. With `https://` the session cookie is marked `Secure`; with `http://` it is not. |
 | `PORT` | no | `3000` | Positive integer. The local kit uses `8787`. |
+| `REGISTRY_ALLOWED_ORIGINS` | no | empty | Comma-separated exact origins (scheme, host, port; no path, no trailing slash, no `*`), for example `http://localhost:5173`. A request whose `Origin` matches an entry exactly gets `Access-Control-Allow-Origin` with that origin, and `OPTIONS` preflight is answered with `204` for `/.well-known/*`, `/registry-key`, `/nonce`, `/token` and `/credential` (methods `GET, POST, OPTIONS`; headers `Content-Type, Authorization`). No credentials are allowed. Empty means no CORS headers at all. The sign-in pages never get CORS headers. An invalid entry stops the start naming this variable. |
 | `NONCE_RATE_LIMIT` | no | `30` | Positive integer. Nonce requests per client address per 60 s. |
 | `NONCE_MAX_ENTRIES` | no | `1000` | Positive integer. Maximum live nonces. |
 | `STORE_MAX_ENTRIES` | no | `10000` | Positive integer. Maximum live sessions, offers and tokens. |

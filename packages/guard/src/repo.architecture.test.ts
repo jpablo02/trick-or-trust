@@ -1,5 +1,7 @@
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
@@ -24,6 +26,20 @@ const walk = (dir: string, accept: (name: string) => boolean): string[] =>
         return accept(name) ? [full] : [];
       })
     : [];
+
+/** Files git would commit (tracked plus untracked and not ignored), as absolute paths. No shell is used. */
+const gitFiles = (cwd: string): string[] =>
+  execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z'], { cwd, encoding: 'utf8' })
+    .split('\0')
+    .filter((f) => f !== '')
+    .map((f) => join(cwd, f))
+    .filter((f) => existsSync(f));
+
+const isEnvFile = (name: string): boolean =>
+  name === '.env' || (name.startsWith('.env.') && name !== '.env.example') || name.endsWith('.pem');
+
+const envViolations = (files: string[], root: string): string[] =>
+  files.filter((f) => isEnvFile(basename(f))).map((f) => relative(root, f).split('\\').join('/'));
 
 const read = (file: string): string => readFileSync(file, 'utf8');
 const rel = (file: string): string => relative(ROOT, file).split('\\').join('/');
@@ -328,11 +344,28 @@ describe('repository: .kiro is committed and no secrets (project rules)', () => 
     expect(existsSync(join(ROOT, '.kiro', 'specs', 'guard', 'tasks.md'))).toBe(true);
   });
 
-  it('commits no env file other than .env.example', () => {
-    const envFiles = walk(ROOT, (n) => n === '.env' || (n.startsWith('.env.') && n !== '.env.example') || n.endsWith('.pem'));
-    expect(envFiles.map(rel)).toEqual([]);
+  it('commits no env file other than .env.example (checked against what git would commit)', () => {
+    expect(envViolations(gitFiles(ROOT), ROOT)).toEqual([]);
   });
 
+  it('still fails for a .env file that is unignored, and skips one that is ignored', () => {
+    const repo = mkdtempSync(join(tmpdir(), 'ttt-env-'));
+    try {
+      const git = (...args: string[]): string => execFileSync('git', args, { cwd: repo, encoding: 'utf8' });
+      git('init', '-q');
+      mkdirSync(join(repo, 'apps', 'a'), { recursive: true });
+      writeFileSync(join(repo, 'apps', 'a', '.env'), 'X=1\n');
+      writeFileSync(join(repo, 'apps', 'a', '.env.example'), 'X=\n');
+      expect(envViolations(gitFiles(repo), repo)).toEqual(['apps/a/.env']);
+      git('add', 'apps/a/.env');
+      writeFileSync(join(repo, '.gitignore'), '.env\n');
+      expect(envViolations(gitFiles(repo), repo)).toEqual(['apps/a/.env']); // tracked stays a violation
+      git('rm', '--cached', '-q', 'apps/a/.env');
+      expect(envViolations(gitFiles(repo), repo)).toEqual([]); // ignored and untracked
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  });
   it('contains no secret-shaped values in guard, relay, docs or the guard spec', () => {
     const SECRETS: [string, RegExp][] = [
       ['Telegram bot token', /\b\d{8,10}:[A-Za-z0-9_-]{35}\b/],
@@ -342,7 +375,8 @@ describe('repository: .kiro is committed and no secrets (project rules)', () => 
       ['API key', /\bsk-[A-Za-z0-9]{32,}\b/],
     ];
     const dirs = [GUARD, RELAY, join(ROOT, 'docs'), join(ROOT, '.kiro', 'specs', 'guard')];
-    const files = dirs.flatMap((d) => walk(d, (n) => !isTest(n) && /\.(ts|md|json|env|txt|ya?ml)$/.test(n)));
+    const inDirs = (f: string): boolean => dirs.some((d) => f.startsWith(d + sep));
+    const files = gitFiles(ROOT).filter((f) => inDirs(f) && !isTest(basename(f)) && /\.(ts|md|json|env|txt|ya?ml)$/.test(basename(f)));
     expect(files.length).toBeGreaterThan(20);
     for (const file of files) {
       const text = read(file);
