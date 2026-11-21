@@ -1,6 +1,7 @@
-import { CompactSign, compactVerify, importJWK } from 'jose';
+import { CompactSign, base64url, compactVerify, importJWK } from 'jose';
 import { fail } from './reasons.js';
-import type { PrivateJwk, PublicJwk, Result } from './types.js';
+import { resolveSigningKey, signWith, signingFailure } from './signer.js';
+import type { PrivateJwk, PublicJwk, Result, SigningKey } from './types.js';
 
 /** Protected header members accepted and produced by the Seal. `alg` is always ES256. */
 export interface JwsHeader {
@@ -24,13 +25,28 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  * Returns `invalid_jwk` for an unusable key and `invalid_input` for any other failure.
  */
 export async function signJws(
-  key: PrivateJwk,
+  key: SigningKey,
   payload: Uint8Array,
   header: JwsHeader = {},
 ): Promise<Result<string>> {
+  if (isRecord(key) && typeof key['sign'] === 'function') {
+    const resolved = resolveSigningKey(key);
+    if (resolved === undefined || resolved.kind !== 'signer') return fail('invalid_jwk');
+    try {
+      const protectedB64 = base64url.encode(
+        new TextEncoder().encode(JSON.stringify({ ...header, alg: ALG })),
+      );
+      const input = `${protectedB64}.${base64url.encode(payload)}`;
+      const signature = await signWith(resolved)(input);
+      return { ok: true, value: `${input}.${signature}` };
+    } catch (e) {
+      return signingFailure(e, 'invalid_input', resolved);
+    }
+  }
   let cryptoKey;
   try {
-    cryptoKey = await importJWK(key, ALG);
+    // The Signer case returned above, so only a PrivateJwk reaches this point.
+    cryptoKey = await importJWK(key as PrivateJwk, ALG);
   } catch {
     return fail('invalid_jwk');
   }

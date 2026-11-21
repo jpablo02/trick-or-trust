@@ -108,6 +108,39 @@ Every async function below can additionally return `invalid_input` and `verifica
 
 A failing stage stops all dependent stages. The nonce is consumed last, only when everything else passed. Revoking a binding makes the mandate fail with `revoked`. Failures never include claims.
 
+## Public API: signing with a Signer
+
+- `Signer`: `{ publicJwk, sign(data) }`, a key the Seal never sees (for example a non-extractable WebCrypto key); the Seal verifies every signature it returns against `publicJwk`.
+- `SigningKey`: `PrivateJwk | Signer`, the type of `ownerKey`, `registryKey` and `holderKey` in `issueBinding`, `issueMandate`, `issuePersonCredential`, `signChallenge` and `createPresentation`, and of `signer` in `signProofJwt`.
+- `signProofJwt({ signer, audience, nonce }, { clock })`: builds and signs an OID4VCI proof JWT (`typ` `openid4vci-proof+jwt`, `kid` the `did:jwk` of the key, payload `aud`, `nonce`, `iat`). Returns `Promise<Result<{ jwt }>>`.
+
+## Signer contract
+
+```ts
+interface Signer {
+  readonly publicJwk: PublicJwk;
+  readonly sign: (data: string) => Promise<string>;
+}
+```
+
+**Signing input.** `sign` receives exactly one argument: the JWS signing input `base64url(protected header) + "." + base64url(payload)`, as an ASCII string. The Seal calls `sign` at most once per signature, and only after every other check passed. It passes nothing else (no clock, nonce store or revocation list).
+
+**Signature format.** `sign` resolves to the ES256 signature as an unpadded, canonical base64url string of exactly 64 bytes (IEEE P1363 `r || s`, 86 characters). WebCrypto `crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, data)` already returns this layout, so a Wallet only base64url-encodes the result. Padding (`=`), characters outside the base64url alphabet, non-canonical trailing bits and DER encoding are rejected.
+
+**Failure reasons.**
+
+| Situation | Reason |
+|---|---|
+| `sign` throws synchronously or rejects (with any value) | `invalid_signature` |
+| `sign` resolves to a non-string or a malformed signature (wrong alphabet, padding, length other than 64 bytes) | `invalid_signature` |
+| The signature does not verify against `publicJwk` over the signing input (wrong key, other data, flipped bit) | `invalid_signature` |
+| The key is not a usable `PrivateJwk` or Signer (invalid `publicJwk`, or an object with both `d` and `sign`) | The reason the function returns today for an unusable `PrivateJwk`: `invalid_did` (`issueBinding`), `invalid_input` (`issueMandate`, `issuePersonCredential`, `createPresentation`), `invalid_jwk` (`signChallenge`, `signProofJwt`). `sign` is not called. |
+| Any other validation fails (expiry, limits, DID, input shape, size) | Same reason as with a `PrivateJwk`. `sign` is not called. |
+
+A failure carries only the reason: never the thrown value, its message or the signature.
+
+**No timeout.** The Seal imposes no time limit on `sign`, because a Signer may wait for a biometric prompt. If `sign` never settles, the Seal promise stays pending. The caller owns cancellation (for example `Promise.race` with a timer, or an `AbortSignal` inside its own `sign`).
+
 ## Development
 
 ```

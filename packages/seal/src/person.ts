@@ -5,16 +5,17 @@ import { decodeJwtSegment } from './platform.js';
 import { fail } from './reasons.js';
 import { isRevoked } from './revocation.js';
 import { issueCredential, presentCredential, verifyToken } from './sdjwt.js';
+import { publicPartOf, resolveSigningKey, signingFailure } from './signer.js';
 import type {
   Clock,
   CredentialClaims,
   Did,
   FailureReason,
   Instant,
-  PrivateJwk,
   PublicJwk,
   Result,
   RevocationList,
+  SigningKey,
 } from './types.js';
 import { isBoundedString, isInstant } from './validate.js';
 
@@ -31,12 +32,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function isPrivateJwk(value: unknown): value is PrivateJwk {
-  if (!isRecord(value) || typeof value['d'] !== 'string' || value['d'].length === 0) return false;
-  const { d: _d, ...publicPart } = value;
-  return isPublicJwk(publicPart);
-}
-
 function hasClock(ctx: unknown): ctx is ClockCtx {
   return isRecord(ctx) && typeof ctx['clock'] === 'function';
 }
@@ -49,7 +44,7 @@ function isReadableList(list: unknown): list is RevocationList {
 // ---- issue ----
 
 export interface IssuePersonArgs {
-  registryKey: PrivateJwk;
+  registryKey: SigningKey;
   ownerDid: string;
   claims: { name: string } & Record<string, unknown>;
   expiresAt: Instant;
@@ -63,7 +58,8 @@ async function issuePerson(
 ): Promise<Result<{ credential: string; id: string }>> {
   if (!isRecord(args) || !hasClock(ctx)) return fail('invalid_input');
   const { registryKey, ownerDid, claims, expiresAt, registryIssuer } = args;
-  if (!isPrivateJwk(registryKey)) return fail('invalid_input');
+  const key = resolveSigningKey(registryKey);
+  if (key === undefined) return fail('invalid_input');
   if (!didToJwk(ownerDid).ok) return fail('invalid_input');
   if (!isRecord(claims) || !isBoundedString(claims['name'], 1, 256)) return fail('invalid_input');
   if (!isInstant(expiresAt)) return fail('invalid_input');
@@ -73,7 +69,7 @@ async function issuePerson(
   if (registryIssuer !== undefined) {
     issuer = registryIssuer;
   } else {
-    const did = jwkToDid({ kty: registryKey.kty, crv: registryKey.crv, x: registryKey.x, y: registryKey.y });
+    const did = jwkToDid(publicPartOf(key));
     if (!did.ok) return fail('invalid_input');
     issuer = did.value;
   }
@@ -84,7 +80,7 @@ async function issuePerson(
 
   try {
     const issued = await issueCredential({
-      issuerKey: registryKey,
+      issuerKey: key,
       vct: PERSON_VCT,
       iss: issuer,
       sub: ownerDid,
@@ -94,9 +90,9 @@ async function issuePerson(
       disclosable: Object.keys(claims),
     });
     return { ok: true, value: issued };
-  } catch {
-    // An unusable signing key is the only expected cause.
-    return fail('invalid_input');
+  } catch (e) {
+    // A Signer fault maps to invalid_signature; otherwise an unusable key is the expected cause.
+    return signingFailure(e, 'invalid_input', key);
   }
 }
 
