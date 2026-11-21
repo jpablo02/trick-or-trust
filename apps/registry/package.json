@@ -1,0 +1,30 @@
+{
+  "name": "@trick-or-trust/registry",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc --noEmitOnError && node -e \"require('fs').cpSync('src/static','dist/static',{recursive:true})\"",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest --run",
+    "start": "node dist/server.js"
+  },
+  "dependencies": {
+    "@hono/node-server": "2.1.11",
+    "@trick-or-trust/seal": "workspace:*",
+    "hono": "4.13.19",
+    "jose": "6.2.18",
+    "qrcode": "1.5.4"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.5",
+    "@types/qrcode": "1.5.6",
+    "fast-check": "4.10.3",
+    "typescript": "7.0.2",
+    "vitest": "5.1.1"
+  }
+}

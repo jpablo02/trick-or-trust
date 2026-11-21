@@ -1,0 +1,77 @@
+/* Trick or Trust: friendly Halloween theme, mobile first (works at 360 px). */
+:root {
+  --night: #1b1033;
+  --plum: #2d1b4e;
+  --pumpkin: #ff8c1a;
+  --ghost: #f6f3ff;
+  --mist: #c9bfe6;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+  color: var(--ghost);
+  background: radial-gradient(circle at 50% 0, var(--plum), var(--night) 70%);
+}
+
+.card {
+  width: 100%;
+  max-width: 420px;
+  padding: 24px 20px;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.07);
+  border: 2px solid var(--pumpkin);
+  border-radius: 20px;
+  overflow-wrap: anywhere;
+}
+
+.mascots { font-size: 2.5rem; letter-spacing: 0.25em; }
+
+h1 { margin: 8px 0 12px; font-size: 1.6rem; color: var(--pumpkin); }
+
+p { margin: 10px 0; }
+
+a { color: var(--pumpkin); }
+
+.button {
+  display: inline-block;
+  padding: 12px 22px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--night);
+  background: var(--pumpkin);
+  border: 0;
+  border-radius: 999px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:focus-visible, a:focus-visible { outline: 3px solid var(--ghost); outline-offset: 3px; }
+
+.qr {
+  width: 100%;
+  max-width: 260px;
+  margin: 12px auto;
+  padding: 8px;
+  background: #fff;
+  border-radius: 12px;
+}
+
+.qr svg { display: block; width: 100%; height: auto; }
+
+.small { font-size: 0.8rem; color: var(--mist); }
+
+.raw { word-break: break-all; }
+
+.timer { font-weight: 700; }
+
+.foot { margin-top: 16px; font-size: 0.85rem; color: var(--mist); }
