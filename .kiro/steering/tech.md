@@ -42,3 +42,4 @@ inclusion: always
 - English for code, comments, docs and UI.
 - Small, pure functions in the Seal; side effects at the edges.
 - Secrets only via environment variables; never committed.
+- Run tools with `pnpm exec <tool>` or the package scripts (`pnpm --filter <pkg> test|typecheck|build`). **Never use `npx`**: it can download and run packages from the internet.

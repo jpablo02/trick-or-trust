@@ -27,3 +27,42 @@ No hooks or MCP servers were used while building the Seal. The steering files li
 | Bug condition tests | `packages/seal/src/browser-bundle.test.ts`, `buffer-less.property.test.ts`, `node-free-flow.test.ts` | Written first and run on the unfixed code to show the bug: a rolldown browser bundle of `index.ts`, verification with `Buffer` stubbed away, and a full flow with `node:crypto` mocked to throw. | [src](../packages/seal/src) |
 | Property-based preservation test | `packages/seal/src/platform.property.test.ts` and the preservation tests from task 2 | fast-check properties check that the new SHA-256 and ES256 match `node:crypto` (P1363), that a flipped signature bit never verifies, and that Node.js 22 results and failure reasons did not change. | [src](../packages/seal/src) |
 | Architecture test | `packages/seal/src/architecture.test.ts` | Fails and names the file on any `node:*` import or `Buffer` use, and allows `subtle` and `getRandomValues` only in `platform.ts`. | [architecture.test.ts](../packages/seal/src/architecture.test.ts) |
+
+## Registry
+
+| Feature | Artifact | Description | Link |
+|---|---|---|---|
+| Spec | `.kiro/specs/registry` | Requirements, design and tasks for the Registry, the Hono service that signs in a person with GitHub and issues a person credential over OID4VCI (pre-authorized code, token, nonce and credential endpoints). Tasks were executed one at a time from `tasks.md`, each traced to requirements. | [registry](../.kiro/specs/registry) |
+| Requirements | `.kiro/specs/registry/requirements.md` | Acceptance criteria for configuration, sign-in, offers, metadata, token, nonce and credential endpoints, error shapes, the Halloween pages and offline testing. | [requirements.md](../.kiro/specs/registry/requirements.md) |
+| Design | `.kiro/specs/registry/design.md` | Architecture, interfaces, the single-use stores and the 22 correctness properties derived from the requirements. | [design.md](../.kiro/specs/registry/design.md) |
+| Tasks | `.kiro/specs/registry/tasks.md` | Bottom-up plan: scaffolding, pure logic, Hono app and routes, server entry point, cross-cutting tests, end-to-end test, docs. Property tests are sub-tasks next to the code they test. | [tasks.md](../.kiro/specs/registry/tasks.md) |
+| Property-based testing | `apps/registry/src/*.property.test.ts` | The security rules are fast-check properties, at least 100 runs each, tagged `Feature: registry, Property N: <title>` with their requirements. They run offline with fake clocks and a stubbed GitHub client. | [apps/registry/src](../apps/registry/src) |
+| End-to-end test | `apps/registry/src/e2e.test.ts` | Sign-in, offer link, token, nonce and credential, then verification with the Seal against the Registry DID. | [e2e.test.ts](../apps/registry/src/e2e.test.ts) |
+| Steering | `.kiro/steering/*.md` | `product.md`, `tech.md` and `structure.md` shaped the Registry: fail closed, single-use time-limited challenges, no custom crypto (Seal and `jose` only), tests next to code. | [steering](../.kiro/steering) |
+
+### Registry properties (fast-check)
+
+1. Configuration failures name only the variable.
+2. Verified name derivation (display name, else login, else failure).
+3. OAuth state is single-use, session-bound and time-limited.
+4. Offer link round trip.
+5. Reissued offers invalidate the previous code.
+6. Metadata derives from the base URL and never leaks private keys.
+7. A pre-authorized code is accepted at most once, including concurrent redemption.
+8. Entries expire exactly at their lifetime.
+9. Token endpoint rejects malformed requests with the right OAuth error.
+10. A proof signed by a foreign key is rejected.
+11. Malformed proof headers and keys are rejected.
+12. Proof claims (`aud`, `iat`) are checked.
+13. Reused, expired and unissued nonces are rejected.
+14. A fresh nonce from either source is accepted exactly once.
+15. Nonce endpoint responses are fresh, unauthenticated and uncacheable.
+16. Nonce endpoint limits fail closed (429 over the rate limit, 503 when the store is full or fails).
+17. Credential subject, name and expiry are correct.
+18. Invalid or consumed access tokens are rejected.
+19. Every failure is a JSON error with no credential.
+20. Store capacity is bounded.
+21. HTML output is escaped.
+22. Secrets never appear in responses or logs.
+
+No hooks (`.kiro/hooks` is empty) or MCP servers were used while building the Registry.
