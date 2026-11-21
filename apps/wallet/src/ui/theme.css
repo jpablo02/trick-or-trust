@@ -1,0 +1,194 @@
+/*
+ * Halloween theme tokens and shared component styles (Requirements 14.1, 14.2, 14.3, 14.7).
+ * Same-origin only: no web fonts, no remote images, no @import.
+ * `theme.test.tsx` computes the contrast ratios of these tokens and checks the target sizes.
+ */
+:root {
+  /* Surfaces */
+  --color-bg: #1b1026;
+  --color-surface: #2a1a3a;
+  --color-surface-raised: #3b2653;
+
+  /* Text. Body text must reach 4.5:1, large text 3:1, on the surface it is drawn on. */
+  --color-text: #f6efe7;
+  --color-text-muted: #cdbfdc;
+
+  /* Accents */
+  --color-pumpkin: #ff9a3c;
+  --color-on-pumpkin: #1b1026;
+  --color-ghost: #ece7f7;
+  --color-on-ghost: #1b1026;
+  --color-slime: #8fe388;
+  --color-error: #ff9c9c;
+  --color-warning-bg: #3d2a0e;
+  --color-warning-text: #ffd9a0;
+  --color-focus: #ffd24d;
+
+  /* Sizing */
+  --target-min: 48px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --radius: 14px;
+
+  /* System font stack only. */
+  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-size-body: 1rem;
+  --font-size-large: 1.5rem;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  max-width: 100%;
+  overflow-x: hidden;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: var(--font-size-body);
+  line-height: 1.5;
+}
+
+img,
+svg {
+  max-width: 100%;
+}
+
+h1,
+h2 {
+  font-size: var(--font-size-large);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+p,
+li,
+span,
+label {
+  overflow-wrap: anywhere;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Interactive controls: every one is at least 48 x 48 CSS pixels. */
+button,
+.btn,
+a.btn,
+input,
+select,
+textarea,
+[role='button'],
+[role='tab'] {
+  min-width: var(--target-min);
+  min-height: var(--target-min);
+  font: inherit;
+}
+
+input,
+select,
+textarea {
+  padding: var(--space-2) var(--space-3);
+  border: 2px solid var(--color-ghost);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
+  max-width: 100%;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border: 2px solid transparent;
+  border-radius: var(--radius);
+  cursor: pointer;
+  font-weight: 700;
+  max-width: 100%;
+}
+
+.btn-primary {
+  background: var(--color-pumpkin);
+  color: var(--color-on-pumpkin);
+}
+
+.btn-secondary {
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  border-color: var(--color-ghost);
+}
+
+.btn[disabled],
+.btn[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.85;
+}
+
+.spinner {
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 3px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}
+
+.notice {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
+  border: 2px solid var(--color-pumpkin);
+}
+
+.notice p {
+  margin: 0;
+}
+
+.banner {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  padding: var(--space-3) var(--space-4);
+  text-align: center;
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  border-bottom: 2px solid var(--color-pumpkin);
+}
+
+.banner-online {
+  border-bottom-color: var(--color-slime);
+}
+
+.illustration {
+  display: block;
+  width: 96px;
+  height: 96px;
+  margin-inline: auto;
+}

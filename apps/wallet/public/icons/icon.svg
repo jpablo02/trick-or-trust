@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Trick or Trust pumpkin">
+  <rect width="512" height="512" fill="#1b1026"/>
+  <rect x="233" y="97" width="46" height="72" fill="#8fe388"/>
+  <ellipse cx="256" cy="297" rx="190" ry="154" fill="#ff9a3c"/>
+  <ellipse cx="256" cy="297" rx="67" ry="154" fill="none" stroke="#e57f22" stroke-width="15"/>
+  <polygon points="164,276 236,276 200,205" fill="#1b1026"/>
+  <polygon points="276,276 348,276 312,205" fill="#1b1026"/>
+  <rect x="190" y="328" width="132" height="41" fill="#1b1026"/>
+</svg>

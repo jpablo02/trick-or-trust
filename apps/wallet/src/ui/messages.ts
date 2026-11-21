@@ -1,0 +1,385 @@
+/**
+ * Every user-facing string of the Wallet, in one module (Requirements 14.4, 14.5, 14.6).
+ *
+ * Rules enforced by `messages.test.ts`:
+ * - `labels` and `text`: at most 20 words per element.
+ * - `errors` and `explanations`: at most 30 words per element.
+ * - No banned word (see `BANNED_WORDS`).
+ * - Every string that refers to the agent step uses the word "binding"
+ *   (everything under `binding`, plus every string that mentions it).
+ */
+
+export const MAX_WORDS_TEXT = 20;
+export const MAX_WORDS_LONG = 30;
+export const BANNED_WORDS = [
+  'pact',
+  'possession',
+  'summoning',
+  'witchcraft',
+  'ritual',
+  'curse',
+  'spell',
+] as const;
+
+/** Buttons and short labels. "Bind" is the required primary label of the binding decision (14.10). */
+export const labels = {
+  approve: 'Approve',
+  deny: 'Deny',
+  cancel: 'Cancel',
+  bind: 'Bind',
+  revoke: 'Revoke',
+  retry: 'Try again',
+  continue: 'Continue',
+  back: 'Back',
+  close: 'Close',
+  reset: 'Reset the Wallet',
+  confirmReset: 'Yes, delete everything',
+  getCredential: 'Get my credential',
+  scanQr: 'Scan a QR code',
+  pasteLink: 'Paste a link',
+  signMandate: 'Sign the mandate',
+  addHost: 'Add host',
+  removeHost: 'Remove host',
+  hostField: 'Host address',
+  startSetup: 'Create my key',
+  testUnlock: 'Test unlock',
+  linkField: 'Link or code',
+  openOffer: 'Open the offer',
+  deleteCredential: 'Delete',
+  confirmDelete: 'Yes, delete it',
+  replaceCredential: 'Replace it',
+  keepCredential: 'Keep the old one',
+  copyList: 'Copy the list',
+  exportList: 'Export the list',
+  resetList: 'Reset the list',
+  confirmResetList: 'Yes, reset the list',
+  nav: {
+    identity: 'Identity',
+    approvals: 'Approvals',
+    agents: 'Bindings',
+    activity: 'Activity',
+    settings: 'Settings',
+  },
+  unlockMode: {
+    prf: 'Passkey encryption',
+    policy: 'Device check only',
+  },
+} as const;
+
+/** Short, playful screen text. */
+export const text = {
+  appName: 'Trick or Trust',
+  tagline: 'Know who is behind the mask.',
+  setup: {
+    title: 'Welcome, friendly ghost!',
+    intro: 'Let us make your key and protect it with your fingerprint or face.',
+    checking: 'Checking your device...',
+    registering: 'Waiting for your passkey...',
+    saving: 'Tucking your key away safely...',
+    done: 'All set! Your key is ready.',
+  },
+  identity: {
+    title: 'Your identity',
+    didLabel: 'Your DID',
+    noCredential: 'No credential yet. Get one from the Registry.',
+    hasCredential: 'Your person credential is ready.',
+  },
+  offer: {
+    title: 'A credential is waiting',
+    intro: 'The Registry wants to give you a person credential.',
+    issuer: 'Issuer',
+    fetching: 'Opening the offer...',
+    issuing: 'Getting your credential...',
+    done: 'Treat received! Your credential is saved.',
+  },
+  binding: {
+    title: 'New agent binding',
+    intro: 'This agent asks for a binding to you.',
+    agentKey: 'Agent key for this binding',
+    expires: 'The binding ends in 30 days.',
+    scanning: 'Reading the agent binding request...',
+    signing: 'Signing the binding with your passkey...',
+    done: 'Binding done! The agent now works for you.',
+    list: 'Your agent bindings',
+    listEmpty: 'No binding yet. Scan an agent QR code to start.',
+  },
+  challenge: {
+    title: 'Is this really you?',
+    intro: 'Someone asks to confirm that you are the owner.',
+    action: 'Requested action',
+    expires: 'This request expires soon.',
+    signing: 'Waiting for your passkey...',
+    approved: 'Approved. The agent may go ahead.',
+    denied: 'Denied. Nothing was signed.',
+  },
+  mandate: {
+    title: 'Set the limits',
+    intro: 'A mandate lets the agent act, but only within these limits.',
+    counterparty: 'Who the agent may meet',
+    maxDuration: 'Longest meeting',
+    validUntil: 'Valid until',
+    signing: 'Signing the mandate with your passkey...',
+    done: 'Mandate signed. The agent stays within these limits.',
+    list: 'Your mandates',
+    listEmpty: 'No mandates yet.',
+  },
+  revocation: {
+    title: 'Revoke access',
+    intro: 'Pick a binding or a mandate to stop.',
+    confirmBinding: 'Revoke this binding?',
+    confirmMandate: 'Revoke this mandate?',
+    signing: 'Signing the revocation with your passkey...',
+    done: 'Revoked. The Gatekeeper will refuse it from now on.',
+    listEmpty: 'Nothing to revoke.',
+    loading: 'Opening your bindings...',
+    kindBinding: 'Binding',
+    kindMandate: 'Mandate',
+    idLabel: 'Id',
+    agentLabel: 'Agent',
+    expiresLabel: 'Ends',
+    statusActive: 'active',
+    statusExpired: 'expired',
+    statusRevoked: 'revoked',
+    alsoMandates: 'Also revoke every mandate of this agent',
+    listTitle: 'Revocation list',
+    listCopied: 'List copied.',
+    listExported: 'List exported.',
+    resetTitle: 'Reset the revocation list?',
+    resetBody: 'The list is damaged. Resetting makes it empty, so earlier revocations are forgotten.',
+    resetDone: 'The list was reset.',
+  },
+  settings: {
+    title: 'Settings',
+    unlockMode: 'Unlock mode',
+    hosts: 'Allowed hosts',
+    hostsEmpty: 'No hosts yet. Add the Registry to begin.',
+    resetTitle: 'Delete all Wallet data',
+    resetConfirm: 'This deletes your key, credentials and bindings from this device.',
+    deleted: 'All Wallet data was deleted.',
+    unlockWorks: 'Unlock works.',
+  },
+  activity: {
+    title: 'Activity',
+    empty: 'Nothing here yet. It is quiet, like a haunted house.',
+  },
+  offline: {
+    banner: 'You are offline. You can still look at your credentials.',
+    back: 'Back online. Everything works again.',
+  },
+  scan: {
+    hint: 'Point the camera at the QR code.',
+    cameraDenied: 'No camera here. Paste the link below instead.',
+    pasteHelp: 'Paste the offer link you received.',
+  },
+  credentials: {
+    title: 'Your credentials',
+    name: 'Name',
+    issuer: 'Issuer',
+    expires: 'Expires',
+    expired: 'expired',
+    empty: 'No credential yet. Scan the Registry QR code to get one.',
+    loading: 'Opening your credentials...',
+    deleted: 'Credential deleted.',
+  },
+  offerReview: {
+    replaceTitle: 'Replace your credential?',
+    replaceBody: 'You already have a credential from this issuer. The new one will replace it.',
+    deleteTitle: 'Delete this credential?',
+  },
+  progress: {
+    working: 'Working on it...',
+  },
+} as const;
+
+/** Explanations and notices. Limit: 30 words each. */
+export const explanations = {
+  /** Requirement 2.14. At most 30 words. */
+  prfLossNotice:
+    'Your passkey locks this key. If you lose it, get a new device or PRF support stops, the key cannot be unlocked. Reset the Wallet and redo each binding.',
+  /** Requirement 2.11. At most 30 words. */
+  policyModeNotice:
+    'This device protects your key with a device check only, not with passkey encryption. Approve only things you recognize.',
+  unlockModePrf: 'Passkey encryption: your fingerprint or face is needed to open the key.',
+  unlockModePolicy: 'Device check only: this device asks for your fingerprint or face before each use.',
+  whyBinding: 'A binding tells others which agent works for you. Revoke it any time.',
+  whyMandate: 'A mandate limits what an agent may do: who, how long and until when.',
+  whyChallenge: 'Only you can approve with your passkey. A stolen chat account cannot.',
+  hostsHelp: 'The Wallet talks only to hosts you list here. Anything else is blocked.',
+  offlineHelp: 'Getting a credential needs a connection. Your saved credentials stay available.',
+} as const;
+
+/** Error messages. Limit: 30 words each. */
+export const errors = {
+  setup: {
+    platformMissing: 'This device is missing a feature the Wallet needs, so setup cannot start.',
+    passkeyNotRegistered: 'The passkey was not registered. No key was created. You can try again.',
+    setupFailed: 'Setup failed, and nothing was saved. Please try again.',
+    alreadySetUp: 'This Wallet already has a key. Reset it first to start over.',
+  },
+  unlock: {
+    notApproved: 'Not approved. The action was cancelled and nothing was signed.',
+    noPasskey: 'No passkey is registered, so signing is switched off.',
+    timeout: 'The passkey prompt timed out. Nothing was signed. Please try again.',
+    cannotUnlock:
+      'The key cannot be unlocked and the Wallet must be reset. Nothing is deleted until you confirm.',
+    keyMissing: 'No owner key was found on this device. Set up the Wallet first.',
+    signFailed: 'Signing failed, so nothing was approved. Please try again.',
+  },
+  offer: {
+    invalidOffer: 'This credential offer is not valid. Ask the Registry for a new one.',
+    unknownIssuer: 'This issuer is not in your allowed hosts, so the offer was refused.',
+    badConfig: 'The Registry address in settings looks wrong, so credentials are switched off.',
+    offline: 'You are offline, so a credential cannot be requested right now.',
+  },
+  issuance: {
+    nonceFailed: 'The Registry did not give a fresh nonce. Please try again.',
+    denied: 'The Registry refused the request. Check your sign-in and try again.',
+    invalidCredential: 'The credential did not pass checks, so it was not saved.',
+    network: 'Could not reach the Registry. Check your connection and try again.',
+    storeFailed: 'The credential could not be saved on this device. Please try again.',
+  },
+  binding: {
+    invalidRequest: 'This binding request is not valid, so no binding was made.',
+    expired: 'This binding request has expired. Ask the agent for a new QR code.',
+    noPerson: 'You need a person credential before you can create a binding.',
+    failed: 'The binding failed and nothing was saved. Please try again.',
+  },
+  challenge: {
+    invalid: 'This request is not valid, so it was not approved.',
+    expired: 'This request has expired. Ask for a new one.',
+    reused: 'This request was already used, so it was refused.',
+    failed: 'Approval failed and nothing was sent. Please try again.',
+  },
+  mandate: {
+    invalidLimits: 'These limits are not valid. Check the counterparty, duration and dates.',
+    failed: 'The mandate was not signed. Please try again.',
+  },
+  revocation: {
+    failed: 'The revocation failed, so nothing changed. Please try again.',
+    listDamaged:
+      'The revocation list is damaged. Revoking is switched off until you reset it and confirm.',
+    unknownTarget: 'That binding or mandate was not found, so nothing was revoked.',
+    loadFailed: 'Your bindings could not be loaded. Please try again.',
+    copyFailed: 'The list could not be copied. Select the text and copy it by hand.',
+    resetFailed: 'The list was not reset. It is unchanged.',
+  },
+  config: {
+    registry_origin_missing: 'VITE_REGISTRY_ORIGIN is missing, so credentials are switched off. Set it to the Registry address.',
+    registry_origin_invalid: 'VITE_REGISTRY_ORIGIN is not a valid https address, so credentials are switched off.',
+    registry_did_missing: 'VITE_REGISTRY_DID is missing, so credentials are switched off. Set it to the Registry identifier.',
+    registry_did_invalid: 'VITE_REGISTRY_DID is not a valid identifier, so credentials are switched off.',
+  },
+  host: {
+    notAllowed: 'That host is not allowed, so the request was blocked.',
+    invalid: 'That host address is not valid. Use an https address with no path.',
+    empty: 'Enter a host address first.',
+    tooLong: 'That host address is too long.',
+    schemeNotAllowed: 'Only https addresses are allowed.',
+    hasCredentials: 'Host addresses cannot contain a user name or password.',
+    hasPath: 'Host addresses cannot have a path. Use only the address.',
+    hasQuery: 'Host addresses cannot have a query.',
+    hasFragment: 'Host addresses cannot have a fragment.',
+  },
+  reset: {
+    nothingDeleted: 'No data was deleted. Everything is still on this device.',
+  },
+  network: {
+    timeout: 'The request took too long. Please try again.',
+    generic: 'Something went wrong. Nothing was changed. Please try again.',
+  },
+  credentials: {
+    loadFailed: 'Your credentials could not be loaded. Please try again.',
+    deleteFailed: 'The credential was not deleted. It is still on this device.',
+  },
+  offerFlow: {
+    issuerMismatch: 'The issuer does not match the offer, so nothing was saved.',
+    endpointNotAllowed: 'The Registry pointed to a host that is not allowed, so the request was stopped.',
+    retryLimit: 'Too many tries for this offer. Ask the Registry for a new one.',
+    codeSpent: 'This offer was already used. Ask the Registry for a new one.',
+    replaceDeclined: 'The old credential was kept and the new one was discarded.',
+    unlockFailed: 'The key was not unlocked, so nothing was signed or saved.',
+  },
+  storage: {
+    unavailable: 'This device cannot store data right now, so the Wallet cannot continue.',
+  },
+} as const;
+
+type Tree = string | { readonly [key: string]: Tree };
+
+/** Flattens a message tree into `[path, string]` pairs (used by the tests). */
+export function flatten(tree: Tree, prefix = ''): Array<readonly [string, string]> {
+  if (typeof tree === 'string') return [[prefix, tree]];
+  return Object.entries(tree).flatMap(([k, v]) => flatten(v, prefix === '' ? k : `${prefix}.${k}`));
+}
+
+/** Maps a Key-protection / host parse error code to its message. */
+export function hostErrorMessage(code: string): string {
+  switch (code) {
+    case 'empty':
+      return errors.host.empty;
+    case 'too_long':
+      return errors.host.tooLong;
+    case 'scheme_not_allowed':
+      return errors.host.schemeNotAllowed;
+    case 'has_credentials':
+      return errors.host.hasCredentials;
+    case 'has_path':
+      return errors.host.hasPath;
+    case 'has_query':
+      return errors.host.hasQuery;
+    case 'has_fragment':
+      return errors.host.hasFragment;
+    default:
+      return errors.host.invalid;
+  }
+}
+
+/** Binding screen strings (task 18.3). Same limits as `text`, `labels` and `errors`; every one mentions "binding" or is a plain label. */
+export const bindScreen = {
+  agentField: 'Agent DID',
+  pasteHelp: 'Paste the agent DID shown by your agent.',
+  next: 'Review the binding',
+  confirmTitle: 'Bind this agent?',
+  agent: 'Agent',
+  owner: 'Owner',
+  validity: 'Binding lasts',
+  validityOption: { 1: '1 day', 7: '7 days', 30: '30 days' },
+  copy: 'Copy',
+  share: 'Share',
+  copied: 'Copied to the clipboard.',
+  copyFailed: 'Could not copy. Select the binding text and copy it by hand.',
+  issuedHint: 'Give this binding to your agent.',
+  bindingField: 'Binding credential',
+  ownKey: 'That is your own key, so no binding was made.',
+} as const;
+
+/** Approvals screen and mandate limits form (task 18.4). Same word limits as `text`. */
+export const approvalsUi = {
+  empty: 'No requests waiting. It is quiet, like a haunted house.',
+  audience: 'From',
+  purpose: 'Purpose',
+  noAction: 'Not stated',
+  timeLeft: 'Time left',
+  seconds: 'seconds',
+  expiredNote: 'Expired. This request can no longer be approved.',
+  confirmField: 'I checked this value',
+  fieldInvalid: 'Check this field.',
+  mandateAction: 'Action',
+  mandateDuration: 'Longest duration, in minutes',
+  mandateNotBefore: 'Not before',
+  mandateNotAfter: 'Not after',
+  unboundWarning: 'This agent has no binding with you. Only continue if you trust it.',
+  unboundConfirm: 'I trust this agent even without a binding',
+  loadingBindings: 'Checking the agent binding...',
+  responseLabel: 'Response to give to the requester',
+  mandateListLabel: 'Mandate',
+  mandateValidUntil: 'valid until',
+} as const;
+
+/** PWA strings (task 19.1). Same word limits as `text` and `labels`. */
+export const pwaUi = {
+  updateAvailable: 'A new version of the Wallet is ready.',
+  updateNow: 'Update now',
+  updateLater: 'Not now',
+  install: 'Install the Wallet',
+} as const;

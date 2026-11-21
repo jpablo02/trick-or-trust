@@ -1,0 +1,318 @@
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { jwkToDid } from '@trick-or-trust/seal';
+import type { PublicJwk } from '@trick-or-trust/seal';
+import { AppProvider, type AppServices } from '../../app-context.js';
+import { loadWalletConfig } from '../../config.js';
+import { runSetup } from '../../flows/setup.js';
+import { MemoryKeyStore } from '../../store/memory-store.js';
+import { createWebAuthnDouble, deterministicPrf, type WebAuthnDouble } from '../../testing/webauthn-double.js';
+import { createUnlockGate } from '../../unlock/gate.js';
+import { GrantLedger } from '../../unlock/grant-ledger.js';
+import { addIncomingChallenge, clearIncomingChallenges } from '../challenge-inbox.js';
+import { approvalsUi, labels, text } from '../messages.js';
+import { Challenges } from './Challenges.js';
+
+vi.mock('@simplewebauthn/browser', () => ({
+  browserSupportsWebAuthn: () => true,
+  platformAuthenticatorIsAvailable: async () => true,
+}));
+
+/** Under jsdom, TextEncoder bytes fail the global instanceof check. Re-wrapping keeps the assertion check strict. */
+function realmSafe(inner: WebAuthnDouble): WebAuthnDouble {
+  const wrap = (b: Uint8Array): Uint8Array => new Uint8Array(b);
+  const originalGet = inner.get.bind(inner);
+  inner.get = async (opts) => {
+    const r = await originalGet(opts);
+    return { ...r, credentialId: wrap(r.credentialId), clientDataJSON: wrap(r.clientDataJSON), authenticatorData: wrap(r.authenticatorData) };
+  };
+  return inner;
+}
+
+interface Rig {
+  services: AppServices;
+  store: MemoryKeyStore;
+  double: WebAuthnDouble;
+  advance: (ms: number) => void;
+  now: () => number;
+}
+
+async function makeRig(prf: boolean): Promise<Rig> {
+  const store = new MemoryKeyStore();
+  const double = realmSafe(
+    createWebAuthnDouble({
+      origin: window.location.origin,
+      rpId: window.location.hostname,
+      ...(prf ? { prfOutput: deterministicPrf('challenges') } : {}),
+    }),
+  );
+  let offset = 0;
+  const base = Date.now();
+  const clock = (): number => base + offset;
+  const ledger = new GrantLedger();
+  const gate = createUnlockGate({ port: double, store, ledger, clock, origin: window.location.origin });
+  const services: AppServices = {
+    store,
+    ledger,
+    gate,
+    port: double,
+    clock,
+    fetch: globalThis.fetch,
+    config: loadWalletConfig({}),
+    refreshHosts: async () => {},
+  };
+  const setup = await runSetup({
+    port: double,
+    store,
+    clock,
+    origin: window.location.origin,
+    rpId: window.location.hostname,
+  });
+  expect(setup).toMatchObject({ ok: true });
+  return { services, store, double, advance: (ms) => (offset += ms), now: clock };
+}
+
+async function newAgentDid(): Promise<string> {
+  const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign']);
+  const jwk = (await crypto.subtle.exportKey('jwk', kp.publicKey)) as JsonWebKey;
+  const r = jwkToDid({ kty: 'EC', crv: 'P-256', x: jwk.x, y: jwk.y } as PublicJwk);
+  if (!r.ok) throw new Error('did');
+  return r.value;
+}
+
+function show(rig: Rig): void {
+  render(
+    <AppProvider services={rig.services}>
+      <Challenges />
+    </AppProvider>,
+  );
+}
+
+const challengeAt = (rig: Rig, ttlMs: number, nonce = 'nonce-1') => ({
+  nonce,
+  audience: 'Dr. Frankenstein',
+  purpose: 'Book a visit',
+  expiresAt: rig.now() + ttlMs,
+});
+
+const approveBtn = (): HTMLButtonElement => screen.getByRole('button', { name: labels.approve }) as HTMLButtonElement;
+const confirmName = (label: string): string => `${label}: ${approvalsUi.confirmField}`;
+
+beforeEach(() => clearIncomingChallenges());
+afterEach(cleanup);
+
+describe('Challenges list', () => {
+  it('shows audience, purpose, action, a live countdown, and distinct Approve and Deny labels', async () => {
+    const rig = await makeRig(true);
+    addIncomingChallenge({ challenge: challengeAt(rig, 60_000), action: 'Book Tuesday' });
+    show(rig);
+    expect((await screen.findByTestId('challenge-audience')).textContent).toBe('Dr. Frankenstein');
+    expect(screen.getByTestId('challenge-purpose').textContent).toBe('Book a visit');
+    expect(screen.getByTestId('challenge-action').textContent).toBe('Book Tuesday');
+    const first = screen.getByTestId('challenge-countdown').textContent;
+    expect(first).toBe(`60 ${approvalsUi.seconds}`);
+    rig.advance(5_000);
+    await waitFor(() => expect(screen.getByTestId('challenge-countdown').textContent).toBe(`55 ${approvalsUi.seconds}`), {
+      timeout: 1000,
+    });
+    expect(labels.approve).not.toBe(labels.deny);
+    expect(screen.getByRole('button', { name: labels.deny })).toBeTruthy();
+    expect(approveBtn().disabled).toBe(false);
+  });
+
+  it('disables Approve within 1 second of expiry and marks the challenge expired', async () => {
+    const rig = await makeRig(true);
+    const before = rig.double.getCalls.length;
+    addIncomingChallenge({ challenge: challengeAt(rig, 10_000) });
+    show(rig);
+    await screen.findByTestId('challenge-card');
+    rig.advance(10_000);
+    await waitFor(() => expect(approveBtn().disabled).toBe(true), { timeout: 1000 });
+    await waitFor(async () => expect((await rig.store.getChallenge('nonce-1'))?.state).toBe('expired'));
+    expect(rig.double.getCalls.length).toBe(before);
+  });
+
+  it('rejects an already decided challenge and does not list it', async () => {
+    const rig = await makeRig(true);
+    const c = challengeAt(rig, 60_000);
+    await rig.store.putChallenge({ ...c, state: 'denied' });
+    addIncomingChallenge({ challenge: c });
+    show(rig);
+    expect((await screen.findByRole('alert')).textContent).toMatch(/already used/);
+    expect(screen.queryByTestId('challenge-card')).toBeNull();
+  });
+
+  it('approves a plain challenge with one passkey prompt and records it', async () => {
+    const rig = await makeRig(true);
+    const before = rig.double.getCalls.length;
+    addIncomingChallenge({ challenge: challengeAt(rig, 60_000) });
+    show(rig);
+    await screen.findByTestId('challenge-card');
+    fireEvent.click(approveBtn());
+    expect((await screen.findByTestId('challenge-response')).textContent).toMatch(/nonce-1|ey/);
+    expect(rig.double.getCalls.length - before).toBe(1);
+    expect((await rig.store.getChallenge('nonce-1'))?.state).toBe('approved');
+  });
+
+  it('denies without a passkey prompt', async () => {
+    const rig = await makeRig(true);
+    const before = rig.double.getCalls.length;
+    addIncomingChallenge({ challenge: challengeAt(rig, 60_000) });
+    show(rig);
+    await screen.findByTestId('challenge-card');
+    fireEvent.click(screen.getByRole('button', { name: labels.deny }));
+    await screen.findByText(text.challenge.denied);
+    expect(rig.double.getCalls.length).toBe(before);
+    expect((await rig.store.getChallenge('nonce-1'))?.state).toBe('denied');
+  });
+
+  it('keeps the challenge pending when the passkey check is cancelled', async () => {
+    const rig = await makeRig(true);
+    addIncomingChallenge({ challenge: challengeAt(rig, 60_000) });
+    show(rig);
+    await screen.findByTestId('challenge-card');
+    rig.double.settings.outcome = 'cancel';
+    fireEvent.click(approveBtn());
+    await screen.findByTestId('challenge-error');
+    expect((await rig.store.getChallenge('nonce-1'))?.state).toBe('pending');
+    expect(approveBtn().disabled).toBe(false);
+  });
+
+  it('shows the Policy_Mode notice only in Policy_Mode', async () => {
+    const policy = await makeRig(false);
+    show(policy);
+    await screen.findByTestId('policy-notice');
+    cleanup();
+    const prf = await makeRig(true);
+    show(prf);
+    await screen.findByText(approvalsUi.empty);
+    expect(screen.queryByTestId('policy-notice')).toBeNull();
+  });
+});
+
+describe('Mandate form on the decision screen', () => {
+  const prefill = (rig: Rig) => ({
+    action: 'book',
+    counterparty: 'Dr. Frankenstein',
+    maxDurationMinutes: 60,
+    notBefore: rig.now() - 120_000,
+    notAfter: rig.now() + 3 * 3_600_000,
+  });
+
+  it('prefills what the challenge provides, leaves the rest empty and has five fields', async () => {
+    const rig = await makeRig(true);
+    const agentDid = await newAgentDid();
+    addIncomingChallenge({
+      challenge: challengeAt(rig, 60_000),
+      agentDid,
+      mandate: { counterparty: 'Dr. Frankenstein', maxDurationMinutes: 45 },
+    });
+    show(rig);
+    const fields = await screen.findByTestId('mandate-fields');
+    expect(within(fields).getAllByRole('checkbox').length).toBeGreaterThanOrEqual(5);
+    expect((screen.getByLabelText(approvalsUi.mandateAction) as HTMLInputElement).value).toBe('');
+    expect((screen.getByLabelText(text.mandate.counterparty) as HTMLInputElement).value).toBe('Dr. Frankenstein');
+    expect((screen.getByLabelText(approvalsUi.mandateDuration) as HTMLInputElement).value).toBe('45');
+    expect((screen.getByLabelText(approvalsUi.mandateNotAfter) as HTMLInputElement).value).toBe('');
+  });
+
+  it('needs five confirmations plus the unbound-agent one, then signs with one passkey prompt', async () => {
+    const rig = await makeRig(true);
+    const agentDid = await newAgentDid();
+    addIncomingChallenge({ challenge: challengeAt(rig, 60_000), agentDid, mandate: prefill(rig) });
+    show(rig);
+    await screen.findByTestId('unbound-warning');
+    expect(approveBtn().disabled).toBe(true);
+
+    const labelsOf = [
+      approvalsUi.mandateAction,
+      text.mandate.counterparty,
+      approvalsUi.mandateDuration,
+      approvalsUi.mandateNotBefore,
+      approvalsUi.mandateNotAfter,
+    ];
+    for (const [i, l] of labelsOf.entries()) {
+      fireEvent.click(screen.getByRole('checkbox', { name: confirmName(l) }));
+      if (i < 4) expect(approveBtn().disabled).toBe(true);
+    }
+    // Five confirmations are not enough for an unbound agent.
+    expect(approveBtn().disabled).toBe(true);
+    fireEvent.click(screen.getByRole('checkbox', { name: approvalsUi.unboundConfirm }));
+    expect(approveBtn().disabled).toBe(false);
+
+    const before = rig.double.getCalls.length;
+    fireEvent.click(approveBtn());
+    await screen.findByText(text.mandate.done);
+    expect(rig.double.getCalls.length - before).toBe(1);
+    const mandates = await rig.store.listMandates();
+    expect(mandates).toHaveLength(1);
+    expect(mandates[0]?.agentDid).toBe(agentDid);
+    expect((await rig.store.getChallenge('nonce-1'))?.state).toBe('approved');
+  });
+
+  it('shows no unbound warning for a bound agent and needs only the five confirmations', async () => {
+    const rig = await makeRig(true);
+    const agentDid = await newAgentDid();
+    await rig.store.putBinding({
+      id: 'b1',
+      agentDid: agentDid as never,
+      expiresAt: rig.now() + 86_400_000,
+      credential: 'x',
+      createdAt: rig.now(),
+    });
+    addIncomingChallenge({ challenge: challengeAt(rig, 60_000), agentDid, mandate: prefill(rig) });
+    show(rig);
+    await screen.findByTestId('mandate-fields');
+    await waitFor(() => expect(screen.queryByText(approvalsUi.loadingBindings)).toBeNull());
+    expect(screen.queryByTestId('unbound-warning')).toBeNull();
+    for (const l of [
+      approvalsUi.mandateAction,
+      text.mandate.counterparty,
+      approvalsUi.mandateDuration,
+      approvalsUi.mandateNotBefore,
+      approvalsUi.mandateNotAfter,
+    ]) {
+      fireEvent.click(screen.getByRole('checkbox', { name: confirmName(l) }));
+    }
+    expect(approveBtn().disabled).toBe(false);
+  });
+
+  it('names an invalid duration field and keeps the entered values', async () => {
+    const rig = await makeRig(true);
+    const agentDid = await newAgentDid();
+    await rig.store.putBinding({
+      id: 'b1',
+      agentDid: agentDid as never,
+      expiresAt: rig.now() + 86_400_000,
+      credential: 'x',
+      createdAt: rig.now(),
+    });
+    addIncomingChallenge({
+      challenge: challengeAt(rig, 60_000),
+      agentDid,
+      mandate: { ...prefill(rig), maxDurationMinutes: 5000 },
+    });
+    show(rig);
+    await screen.findByTestId('mandate-fields');
+    await waitFor(() => expect(screen.queryByText(approvalsUi.loadingBindings)).toBeNull());
+    for (const l of [
+      approvalsUi.mandateAction,
+      text.mandate.counterparty,
+      approvalsUi.mandateDuration,
+      approvalsUi.mandateNotBefore,
+      approvalsUi.mandateNotAfter,
+    ]) {
+      fireEvent.click(screen.getByRole('checkbox', { name: confirmName(l) }));
+    }
+    const before = rig.double.getCalls.length;
+    await act(async () => {
+      fireEvent.click(approveBtn());
+    });
+    await waitFor(() =>
+      expect(screen.getByLabelText(approvalsUi.mandateDuration).getAttribute('aria-invalid')).toBe('true'),
+    );
+    expect(rig.double.getCalls.length).toBe(before);
+    expect((screen.getByLabelText(approvalsUi.mandateDuration) as HTMLInputElement).value).toBe('5000');
+    expect(await rig.store.listMandates()).toEqual([]);
+  });
+});
