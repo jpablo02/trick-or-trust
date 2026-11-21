@@ -74,3 +74,18 @@ No hooks (`.kiro/hooks` is empty) or MCP servers were used while building the Re
 | Spec (feature) | `.kiro/specs/seal-signer-callback` | Seal signing functions (`issueBinding`, `issueMandate`, `issuePersonCredential`, `signChallenge`, `createPresentation`) accept a `Signer` (`{ publicJwk, sign(data) }`) instead of a `PrivateJwk`, so non-extractable WebCrypto keys can sign without exposing the private key. Adds `signProofJwt` for the OID4VCI `openid4vci-proof+jwt`. Backward compatible: `PrivateJwk` callers, failure reasons and the 244 existing tests stay unchanged. | [seal-signer-callback](../.kiro/specs/seal-signer-callback) |
 | Dependency | `.kiro/specs/wallet` (Requirement 4) | The Wallet spec depends on this spec: the Wallet signs with a non-extractable WebCrypto `CryptoKey` that cannot be exported to a JWK. Build order: this spec first, then the Wallet. | [wallet](../.kiro/specs/wallet) |
 | Property-based testing | `packages/seal/src/*.property.test.ts`, `apps/registry/src/proof.signer.property.test.ts` | fast-check property tests cover the Signer rules: signer output verifies like `PrivateJwk` output, a signer with a different key is always rejected, malformed or throwing signers are always rejected, `sign` receives only the signing input, and the Registry accepts every Proof JWT the Seal produces. | [packages/seal/src](../packages/seal/src) |
+
+The Wallet is the second consumer of this spec: it builds a `Signer` over its non-extractable WebCrypto Owner key and passes it to `issueBinding`, `issueMandate`, `signChallenge` and `signProofJwt`. Each Signer call needs a fresh single-use grant from the passkey gate, and the Wallet never holds a `PrivateJwk`.
+
+## Wallet
+
+| Feature | Artifact | Description | Link |
+|---|---|---|---|
+| Spec | `.kiro/specs/wallet` | Requirements, design and tasks for the Wallet PWA: passkey-protected Owner key, OID4VCI issuance, binding, mandate, challenge approval and revocation. Tasks were executed one at a time from `tasks.md`, each traced to requirements. | [wallet](../.kiro/specs/wallet) |
+| Spec dependency | `.kiro/specs/seal-signer-callback` | The Wallet uses the Seal `Signer` callback (Requirement 4) so the Owner key never leaves WebCrypto. | [seal-signer-callback](../.kiro/specs/seal-signer-callback) |
+| Steering | `.kiro/steering/product.md`, `tech.md`, `structure.md` | Fail closed, single-use time-limited challenges, no custom crypto, `@simplewebauthn/*` for passkeys, `apps/wallet` depends on the Seal and never the reverse. | [steering](../.kiro/steering) |
+| Property-based testing | `apps/wallet/src/**/*.property.test.ts` | The 14 properties in the design are fast-check tests (100 runs or more): non-extractable key, Proof JWT shape and wrong-key rejection, one fresh grant per signature, fail-closed signing, revocation list round trip, offer parsing, expired or used challenges never signed, binding at most 30 days, mandate never outliving `notAfter`, host allow-list, single-use codes and nonces, PRF-wrapped key binding, Assertion_Check. | [apps/wallet/src](../apps/wallet/src) |
+| Hooks | `.kiro/hooks` | No hooks were used while building the Wallet. The Guard hooks belong to the `guard` package. | [hooks](../.kiro/hooks) |
+| MCP | none | No MCP servers were used while building the Wallet. | |
+
+Threat model notes for the Wallet (Policy_Mode and PRF_Mode) are in [threat-model.md](threat-model.md).

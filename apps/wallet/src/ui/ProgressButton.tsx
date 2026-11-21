@@ -1,0 +1,39 @@
+import type { JSX, MouseEventHandler } from 'react';
+import { text } from './messages.js';
+
+export interface ProgressButtonProps {
+  /** Visible label and accessible name. */
+  label: string;
+  /** True while the request or Passkey prompt that this button started is in progress. */
+  busy?: boolean;
+  variant?: 'primary' | 'secondary';
+  disabled?: boolean;
+  type?: 'button' | 'submit';
+  onClick?: MouseEventHandler<HTMLButtonElement>;
+}
+
+/**
+ * Button that shows a progress indicator and is disabled while `busy` (Requirement 14.9).
+ * The parent clears `busy` on success, failure or cancel, which re-enables it (14.11).
+ */
+export function ProgressButton({
+  label,
+  busy = false,
+  variant = 'primary',
+  disabled = false,
+  type = 'button',
+  onClick,
+}: ProgressButtonProps): JSX.Element {
+  return (
+    <button
+      type={type}
+      className={`btn btn-${variant}`}
+      disabled={busy || disabled}
+      aria-busy={busy}
+      onClick={onClick}
+    >
+      {busy ? <span className="spinner" role="progressbar" aria-label={text.progress.working} /> : null}
+      <span>{label}</span>
+    </button>
+  );
+}

@@ -212,7 +212,7 @@ Steps, matching Requirements 6 to 8:
 5. `const signer = await createOwnerSigner({ grant, ... })`, then `signProofJwt({ signer, audience: offer.credential_issuer, nonce }, { clock })`. On `{ ok: false }` return `{ stage: 'sign', code: reason }` (Requirement 4.8).
 6. `POST credential_endpoint` with the bearer token and the JWT exactly as returned (Requirement 7.6).
 7. On `invalid_nonce` or `use_fresh_nonce`: take the `c_nonce` in the error body if present, otherwise `POST nonce_endpoint`. Repeat steps 4 to 6 once. A second error aborts. Each nonce goes into at most one proof (`usedNonces` set per run).
-8. Fetch `GET <registry>/registry-key` (10 s), check `did` equals `config.registryDid` and that the JWK derives that DID. Call `verifyPersonPresentation` with `registryKey`, `registryIssuer: config.registryDid` and `revocations: undefined`. Then check `claims.sub === ownerDid`. Any failure discards the credential and names the Seal reason (Requirement 8.4, 8.5).
+8. Fetch `GET <registry>/registry-key` (10 s), check `did` equals `config.registryDid` and that the JWK derives that DID. Call `verifyPersonPresentation` with `registryKey`, `registryIssuer: config.registryDid` and `revocations: emptyRevocationList` (an empty list, because the Seal returns `revocation_unavailable` when `revocations` is `undefined`). Then check `claims.sub === ownerDid`. Any failure discards the credential and names the Seal reason (Requirement 8.4, 8.5).
 9. If a Person_Credential for that issuer exists, call `hooks.confirmReplace()` (60 s). Then `store.replacePerson` in one transaction.
 
 The `fetch` in `IssuanceDeps` is always the host-guarded one. The 30 s request timeout applies to token, nonce and credential calls.
