@@ -35,6 +35,9 @@ export { FAILURE_REASONS } from './types.js';
 // Did_Jwk
 export { isPublicJwk, jwkToDid, didToJwk } from './did.js';
 
+// Owner fingerprint
+export { ownerFingerprint } from './fingerprint.js';
+
 // Revocation
 export {
   emptyRevocationList,

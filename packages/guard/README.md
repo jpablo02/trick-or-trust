@@ -1,0 +1,145 @@
+# Guard
+
+The Guard is a hook command that stops an AI agent from running a sensitive tool call until the Owner signs it on their phone. It is a plain program. It never calls an LLM, and it fails closed: if anything goes wrong, the call is denied.
+
+The package ships two commands:
+
+- `ttt-guard` runs on every `PreToolUse` event. It reads the call from stdin, decides whether the call is sensitive, and for a sensitive call sends the Owner an approval link on Telegram. It allows the call (exit 0) only after the Wallet returns a valid signed response through the Relay.
+- `ttt-agent` gives the agent its own key and binds it to its Owner (`init`, `bind`, `status`).
+
+Related docs: [threat model](../../docs/threat-model.md), [Kiro usage](../../docs/kiro-usage.md), [Relay](../../apps/relay/README.md) and the ready-to-copy [hook configs](./hooks/README.md).
+
+## Install in your own Kiro
+
+1. Install and build from the repository root:
+
+   ```
+   pnpm install
+   pnpm --filter @trick-or-trust/guard build
+   ```
+
+   The build writes `packages/guard/dist/bin/guard.js` (`ttt-guard`) and `packages/guard/dist/bin/agent.js` (`ttt-agent`).
+
+2. Create the Guard_Env_File and set the required variables (see [Environment variables](#environment-variables)).
+
+3. Create the agent key and bind it to the Owner:
+
+   ```
+   node packages/guard/dist/bin/agent.js init
+   node packages/guard/dist/bin/agent.js bind
+   node packages/guard/dist/bin/agent.js status
+   ```
+
+   (In a project that installs the package, `pnpm exec ttt-agent <command>` does the same.)
+
+   - `init` creates the agent key once.
+   - `bind` shows a QR code. The Owner scans it with the Wallet and signs the binding. Pass `--relay <origin>` or set `TTT_RELAY_ORIGIN`. `--owner <did:jwk>` is optional.
+   - `status` shows the agent identity and the binding state.
+
+4. Copy the hook config for your Kiro to its destination path:
+
+   | Kiro | Config file | Copy to |
+   |---|---|---|
+   | Kiro IDE | [`hooks/ide.json`](./hooks/ide.json) | `<project>/.kiro/hooks/trick-or-trust-guard.json` |
+   | Kiro CLI v3 | [`hooks/cli-v3.json`](./hooks/cli-v3.json) | `<project>/.kiro/hooks/trick-or-trust-guard.json` |
+   | Kiro CLI, legacy agent config | [`hooks/cli-agent-snippet.json`](./hooks/cli-agent-snippet.json) | merge `hooks.preToolUse` into `~/.kiro/agents/<agent>.json` |
+   | Kiro Crew | [`hooks/crew-hooks.json`](./hooks/crew-hooks.json) | `~/.kiro/crew/hooks.json` (Crew Hooks page) |
+   | Kiro Crew agent | [`agents/trick-or-trust.json`](./agents/trick-or-trust.json) | your Crew agents directory |
+
+   The IDE and CLI configs run `pnpm exec ttt-guard` from the project root, so the project must have `@trick-or-trust/guard` installed. They use the Policy and need no flag. Details for each file are in [`hooks/README.md`](./hooks/README.md).
+
+## Environment variables
+
+Put these in the Guard_Env_File (below) or in the process environment. The process environment wins over the file. Empty values count as unset.
+
+| Variable | Status | Purpose |
+|---|---|---|
+| `TTT_RELAY_ORIGIN` | required | Origin of the Relay that carries challenges and responses |
+| `TTT_WALLET_URL` | required | Wallet URL used to build the approval link |
+| `TTT_TELEGRAM_BOT_TOKEN` | required | Telegram bot token used to send the approval message |
+| `TTT_TELEGRAM_CHAT_ID` | required | Telegram chat that receives the approval link |
+| `TTT_AGENT_STORE` | optional | Folder with the agent key and binding. Default `~/.trick-or-trust/agent` |
+| `TTT_GUARD_POLICY` | optional | Path of a Policy JSON file. Ignored with `--assume-sensitive` |
+| `TTT_GUARD_REVOCATIONS` | optional | Path of the local revocation list |
+| `TTT_GUARD_LOG` | optional | Path of the Guard log. Default `<store>/guard.log` |
+| `TTT_WORKSPACE_ROOT` | optional | Absolute path of the workspace. Needed for Crew, where `cwd` is not the workspace |
+| `TTT_GUARD_DEV` | optional | Development switch for local testing |
+| `TTT_GUARD_ENV_FILE` | optional | Path of the Guard_Env_File. Only read from the process environment |
+
+"Required" applies to a sensitive call. If one arrives and a required variable is missing or empty, the Guard denies (exit 2) and names the variable on stderr. Never put secrets in a hook config.
+
+### Guard_Env_File
+
+Create `~/.trick-or-trust/guard.env` (on Windows `%USERPROFILE%\.trick-or-trust\guard.env`) with one `NAME=value` per line:
+
+```
+TTT_RELAY_ORIGIN=https://relay.example
+TTT_WALLET_URL=https://wallet.example
+TTT_TELEGRAM_BOT_TOKEN=<bot token>
+TTT_TELEGRAM_CHAT_ID=<chat id>
+TTT_WORKSPACE_ROOT=C:\dev\my-project
+```
+
+Set `TTT_GUARD_ENV_FILE` in the process environment to use another path. The file may not name itself through `TTT_GUARD_ENV_FILE`. Keep it readable only by you.
+
+## Timeout: 300 s and 290 s
+
+Kiro Crew kills a hook at 300 seconds (`HOOK_TIMEOUT_MAX`). The Guard exits within 290 seconds of starting, so it always answers before Crew would kill it and the Owner gets a clear denial instead of a killed process. Every hook config sets 300 seconds in its own unit (`timeout_ms` is `300000`).
+
+## Kiro Crew
+
+### Crew facts
+
+- Crew runs hook commands with `cmd.exe` on Windows.
+- The working directory is the Crew gateway's, for example `C:\Windows\system32`. It is not your workspace, so set `TTT_WORKSPACE_ROOT`.
+- The environment is an allow-list: `PATH`, `PATHEXT`, `COMSPEC`, `SYSTEMROOT`, `HOME`, `USERPROFILE`, `APPDATA`, `LOCALAPPDATA`, `TEMP`, `TMP`, `KIROCREW_HOME`, locale, proxy and TLS variables. The `TTT_*` variables are not on it, so the Guard reads them from the Guard_Env_File.
+- The command must be a plain `node "<path>/packages/guard/dist/bin/guard.js" --assume-sensitive`. Crew's shell deny list rejects `&`, `|`, `;`, `<`, `>`, `^`, `%`, backticks, `$(` and a `NAME=value` prefix.
+
+### Set up the Guard on Crew
+
+1. In [`hooks/crew-hooks.json`](./hooks/crew-hooks.json), replace every `{{GUARD_ROOT}}` with the absolute path of this checkout, for example `C:/dev/trick-or-trust`.
+2. Copy the result to `~/.kiro/crew/hooks.json` or import it on the Crew Hooks page. Merge by hand if the file already has hooks.
+3. Use the Hooks page only. Do not configure the Guard through `agent.kiro_hooks` or hooks inside an agent spec: those fail open, so a crash or timeout lets the tool run. A Hooks-page hook fails closed: any exit other than 0, a crash or a timeout blocks the call.
+
+### Title versus canonical id
+
+A Crew hook matcher is compared with three values: the call title, the canonical tool id and the MCP server name. The `tool_name` on stdin carries the title (for a shell call, the command text without the `Running: ` prefix), not the canonical id. The Guard therefore cannot recognize a tool by name. Crew's matcher can, so the config has one hook per canonical id: `execute_bash`, `fs_write` and `*trick-or-trust*`. Each hook passes `--assume-sensitive`, so every call that reaches the Guard needs the Owner's signature, even one whose title looks like a read-only tool.
+
+### Gate coverage
+
+A Hooks-page hook runs at the Crew permission gate:
+
+- for every backend and every turn that admits tools, including Telegram and WhatsApp turns;
+- before Crew's own approval;
+- also when `/yolo` auto-approve is on;
+- failing closed: any exit other than 0, a crash or a timeout blocks the call.
+
+The Guard does not see pre-approved tools: tools in the running agent's `allowedTools`, and tools of an MCP server with `autoApprove` while `mcp.honour_auto_approve` is on. Crew's default agent pre-approves `web_fetch`, `web_search` and `send_message`. The three coverage statements are in the threat model:
+
+- [Calls that reach the permission gate are covered](../../docs/threat-model.md#calls-that-reach-the-crew_permission_gate-are-covered)
+- [Pre-approved tools are not covered](../../docs/threat-model.md#pre_approved_tools-are-not-covered)
+- [Switching with /agent bypasses the Guard](../../docs/threat-model.md#switching-with-agent-to-a-broader-allowedtools-bypasses-the-guard)
+
+Only a Governance_Ceiling set by an administrator closes the last two gaps.
+
+### Run the Crew bot with the Agent_Spec
+
+Run the Crew bot with the Agent_Spec, [`agents/trick-or-trust.json`](./agents/trick-or-trust.json):
+
+1. Copy it to your Crew agents directory.
+2. Replace `{{TTT_MCP_SERVER_PATH}}` with the path of your Trick or Trust MCP server script.
+3. Start the Crew bot with the `trick-or-trust` agent.
+
+The spec pre-approves only `fs_read`, `grep` and `glob`, and declares the `trick-or-trust` MCP server without `autoApprove`. Every other call reaches the gate and the Guard. Do not add `web_fetch`, `web_search`, `send_message` or `@kirocrew-core` to `allowedTools`.
+
+### Approval mode: set it to `auto`
+
+Set the Crew approval mode to `auto` on the Owner's channel. Crew's own approval prompt goes to the same chat that a thief with a hijacked account controls, so a tap on it proves nothing. The signature from the Owner's device, requested by the Guard, is the real approval.
+
+## Development
+
+```
+pnpm --filter @trick-or-trust/guard test
+pnpm --filter @trick-or-trust/guard typecheck
+pnpm --filter @trick-or-trust/guard build
+```

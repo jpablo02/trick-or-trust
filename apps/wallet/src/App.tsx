@@ -4,6 +4,7 @@ import { labels, text } from './ui/messages.js';
 import { OfflineBanner } from './ui/OfflineBanner.js';
 import { OWNER_CHANGED_EVENT, useRoute, type Route } from './ui/router.js';
 import { Agents } from './ui/screens/Agents.js';
+import { Approve } from './ui/screens/Approve.js';
 import { Bind } from './ui/screens/Bind.js';
 import { Challenges } from './ui/screens/Challenges.js';
 import { Credentials } from './ui/screens/Credentials.js';
@@ -22,6 +23,7 @@ const SCREENS: Record<Route, () => JSX.Element> = {
   offer: OfferReview,
   bind: Bind,
   challenges: Challenges,
+  approve: Approve,
   mandate: MandateForm,
   agents: Agents,
   settings: Settings,

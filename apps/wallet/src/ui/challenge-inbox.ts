@@ -19,6 +19,8 @@ export interface IncomingChallenge {
   agentDid?: string;
   /** Present when the challenge requests a mandate. */
   mandate?: MandatePrefill;
+  /** Present when the challenge came from a Relay: where to fetch it from and post the response to. */
+  relay?: { origin: string; id: string };
 }
 
 let items: readonly IncomingChallenge[] = [];
@@ -37,6 +39,7 @@ export function addIncomingChallenge(raw: {
   action?: string;
   agentDid?: string;
   mandate?: MandatePrefill;
+  relay?: { origin: string; id: string };
 }): boolean {
   const challenge = parseChallenge(raw.challenge);
   if (challenge === undefined) return false;
@@ -46,6 +49,7 @@ export function addIncomingChallenge(raw: {
   if (raw.action !== undefined) item.action = raw.action;
   if (raw.agentDid !== undefined) item.agentDid = raw.agentDid;
   if (raw.mandate !== undefined) item.mandate = raw.mandate;
+  if (raw.relay !== undefined) item.relay = { origin: raw.relay.origin, id: raw.relay.id };
   items = [...items, item];
   emit();
   return true;

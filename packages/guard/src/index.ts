@@ -1,0 +1,25 @@
+// Library surface of @trick-or-trust/guard. The browser-safe wire formats live in `./wire`.
+export { runGuard, HARD_DEADLINE_MS, VERIFY_TIMEOUT_MS } from './guard.js';
+export * from './deps.js';
+export * from './config/index.js';
+export * from './core/budget.js';
+export * from './core/classify.js';
+export * from './core/deny.js';
+export * from './core/hook-input.js';
+export * from './core/poll.js';
+export * from './core/purpose.js';
+export * from './core/resolve.js';
+export * from './policy/index.js';
+export { installFatalHandlers } from './fatal.js';
+export * from './binding.js';
+export * from './keystore.js';
+export * from './log.js';
+export * from './notifier.js';
+export * from './relay-client.js';
+export * from './stdin.js';
+export * from './adapters/index.js';
+export { runAgentCli, parseBindFlags, type AgentCliRunDeps } from './agent-cli/index.js';
+export { runInit, type AgentCliDeps, type InitOptions } from './agent-cli/init.js';
+export { runStatus } from './agent-cli/status.js';
+export { runBind, type BindDeps, type BindOptions } from './agent-cli/bind.js';
+export { CLI_MESSAGES, HELP_TEXT } from './agent-cli/messages.js';

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   BANNED_WORDS,
+  MAX_CHARS_GUARD,
   MAX_WORDS_LONG,
+  guardUi,
   MAX_WORDS_TEXT,
   errors,
   explanations,
@@ -46,6 +48,19 @@ describe('messages', () => {
       if (exempt.has(path) || !aboutStep(path, s)) continue;
       expect(/\bbindings?\b/i.test(s), `${path}: ${s}`).toBe(true);
     }
+  });
+
+  it('keeps guardUi messages within 120 characters, banned-word free and with a plain outcome', () => {
+    const re = new RegExp(`\\b(${BANNED_WORDS.join('|')})(s|ed|ing)?\\b`, 'i');
+    const outcome = /not |nothing|delivered|rejected|expired|failed|approved|signed|sent/i;
+    for (const [path, s] of flatten(guardUi, 'guardUi')) {
+      expect(s.length, path).toBeLessThanOrEqual(MAX_CHARS_GUARD);
+      expect(re.test(s), path).toBe(false);
+      expect(outcome.test(s), path).toBe(true);
+      if (/\bbind(s|ing|ings)?\b|\bbound\b/i.test(s)) expect(/\bbindings?\b/i.test(s), path).toBe(true);
+    }
+    expect(guardUi.bindingDelivered).toMatch(/binding/i);
+    expect(guardUi.qrNotValid).toMatch(/QR code is not valid/);
   });
 
   it('keeps the PRF loss notice within 30 words and names the consequences', () => {
