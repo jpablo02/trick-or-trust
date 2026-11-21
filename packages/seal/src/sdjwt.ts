@@ -1,8 +1,10 @@
 import { base64url } from 'jose';
 import { SdJwtVcInstance } from '@sd-jwt/sd-jwt-vc';
 import { isPublicJwk } from './did.js';
-import { decodeJwtSegment, randomBytes, sha256, signEs256, verifyEs256 } from './platform.js';
+import { decodeJwtSegment, randomBytes, sha256, verifyEs256 } from './platform.js';
 import { fail } from './reasons.js';
+import { SignerFault, resolveSigningKey, signWith, wasFaulted } from './signer.js';
+import type { ResolvedKey } from './signer.js';
 import type { Instant, PrivateJwk, PublicJwk, Result } from './types.js';
 
 /**
@@ -31,8 +33,19 @@ const toMillis = (seconds: number): Instant => seconds * 1000;
 // ---- key material and primitives (WebCrypto via platform.ts, no custom crypto) ----
 
 /** Builds an ES256 signer: resolves to the base64url signature (IEEE P1363 r||s) of `data`. */
-function makeSigner(key: PrivateJwk): (data: string) => Promise<string> {
-  return (data) => signEs256(data, key);
+function makeSigner(key: ResolvedKey): (data: string) => Promise<string> {
+  return signWith(key);
+}
+
+function isResolved(key: PrivateJwk | ResolvedKey): key is ResolvedKey {
+  const kind = (key as { kind?: unknown }).kind;
+  return kind === 'private' || kind === 'signer';
+}
+
+/** Accepts an already resolved key or a PrivateJwk (resolved here; unusable keys fail at sign time as before). */
+function toResolved(key: PrivateJwk | ResolvedKey): ResolvedKey {
+  if (isResolved(key)) return key;
+  return resolveSigningKey(key) ?? { kind: 'private', jwk: key };
 }
 
 async function hasher(data: string | ArrayBuffer, alg: string): Promise<Uint8Array> {
@@ -51,8 +64,8 @@ const noNetwork = (): never => {
 type KeyResolver = (issuer: string | undefined) => PublicJwk | undefined;
 
 interface InstanceKeys {
-  readonly signKey?: PrivateJwk | undefined;
-  readonly kbSignKey?: PrivateJwk | undefined;
+  readonly signKey?: ResolvedKey | undefined;
+  readonly kbSignKey?: ResolvedKey | undefined;
   readonly resolveIssuerKey?: KeyResolver;
 }
 
@@ -111,7 +124,7 @@ function randomId(): string {
 // ---- issue ----
 
 export interface IssueArgs {
-  readonly issuerKey: PrivateJwk;
+  readonly issuerKey: PrivateJwk | ResolvedKey;
   readonly vct: string;
   readonly iss: string;
   readonly sub: string;
@@ -145,13 +158,20 @@ export async function issueCredential(args: IssueArgs): Promise<IssuedCredential
     exp: toSeconds(args.expiresAt),
     ...(args.cnf ? { cnf: { jwk: args.cnf } } : {}),
   };
-  const instance = buildInstance({ signKey: args.issuerKey });
+  const key = toResolved(args.issuerKey);
+  const instance = buildInstance({ signKey: key });
   const disclosable = [...(args.disclosable ?? [])];
-  const credential = await instance.issue(
-    payload as never,
-    (disclosable.length > 0 ? { _sd: disclosable } : undefined) as never,
-  );
-  return { credential, id };
+  try {
+    const credential = await instance.issue(
+      payload as never,
+      (disclosable.length > 0 ? { _sd: disclosable } : undefined) as never,
+    );
+    return { credential, id };
+  } catch (error) {
+    // The library may wrap errors thrown by the signer callback; the flag identifies a Signer fault.
+    if (error instanceof SignerFault || wasFaulted(key)) throw new SignerFault();
+    throw error;
+  }
 }
 
 // ---- present ----
@@ -162,7 +182,7 @@ export interface PresentArgs {
   readonly disclose: readonly string[];
   /** When set, a KB-JWT is appended, signed by `key`. */
   readonly keyBinding?: {
-    readonly key: PrivateJwk;
+    readonly key: PrivateJwk | ResolvedKey;
     readonly nonce: string;
     readonly audience: string;
     readonly issuedAt: Instant;
@@ -174,7 +194,8 @@ export interface PresentArgs {
  * claim is not a disclosable claim of the credential, and `invalid_input` for an unreadable credential.
  */
 export async function presentCredential(args: PresentArgs): Promise<Result<string>> {
-  const instance = buildInstance({ kbSignKey: args.keyBinding?.key });
+  const kbKey = args.keyBinding ? toResolved(args.keyBinding.key) : undefined;
+  const instance = buildInstance({ kbSignKey: kbKey });
   let available: string[];
   try {
     available = await instance.presentableKeys(args.credential);
@@ -196,7 +217,10 @@ export async function presentCredential(args: PresentArgs): Promise<Result<strin
         : {}),
     });
     return { ok: true, value: presentation };
-  } catch {
+  } catch (error) {
+    if (error instanceof SignerFault || (kbKey !== undefined && wasFaulted(kbKey))) {
+      return fail('invalid_signature');
+    }
     return fail('invalid_input');
   }
 }

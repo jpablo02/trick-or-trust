@@ -5,15 +5,16 @@ import { decodeJwtSegment } from './platform.js';
 import { fail } from './reasons.js';
 import { isRevoked } from './revocation.js';
 import { issueCredential, verifyToken } from './sdjwt.js';
+import { publicPartOf, resolveSigningKey, signingFailure } from './signer.js';
 import type {
   BindingClaims,
   Clock,
   Did,
   FailureReason,
   Instant,
-  PrivateJwk,
   Result,
   RevocationList,
+  SigningKey,
 } from './types.js';
 import { isInstant } from './validate.js';
 
@@ -28,12 +29,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function isPrivateJwk(value: unknown): value is PrivateJwk {
-  if (!isRecord(value) || typeof value['d'] !== 'string' || value['d'].length === 0) return false;
-  const { d: _d, ...publicPart } = value;
-  return isPublicJwk(publicPart);
-}
-
 function hasClock(ctx: unknown): ctx is ClockCtx {
   return isRecord(ctx) && typeof ctx['clock'] === 'function';
 }
@@ -45,7 +40,7 @@ function isReadableList(list: unknown): list is RevocationList {
 // ---- issue ----
 
 export interface IssueBindingArgs {
-  ownerKey: PrivateJwk;
+  ownerKey: SigningKey;
   agentDid: string;
   expiresAt: Instant;
 }
@@ -58,8 +53,9 @@ async function issue(
   const { ownerKey, agentDid, expiresAt } = args;
   if (!isInstant(expiresAt)) return fail('invalid_input');
 
-  if (!isPrivateJwk(ownerKey)) return fail('invalid_did');
-  const ownerDid = jwkToDid({ kty: ownerKey.kty, crv: ownerKey.crv, x: ownerKey.x, y: ownerKey.y });
+  const key = resolveSigningKey(ownerKey);
+  if (key === undefined) return fail('invalid_did');
+  const ownerDid = jwkToDid(publicPartOf(key));
   if (!ownerDid.ok) return fail('invalid_did');
   const agentJwk = didToJwk(agentDid);
   if (!agentJwk.ok) return fail('invalid_did');
@@ -70,7 +66,7 @@ async function issue(
 
   try {
     const issued = await issueCredential({
-      issuerKey: ownerKey,
+      issuerKey: key,
       vct: BINDING_VCT,
       iss: ownerDid.value,
       sub: agentDid,
@@ -79,8 +75,8 @@ async function issue(
       cnf: agentJwk.value,
     });
     return { ok: true, value: issued };
-  } catch {
-    return fail('invalid_did');
+  } catch (e) {
+    return signingFailure(e, 'invalid_did', key);
   }
 }
 

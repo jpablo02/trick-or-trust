@@ -21,6 +21,20 @@ export interface PrivateJwk extends PublicJwk {
   d: string;
 }
 
+/** Signs with a key the Seal never sees (e.g. a non-extractable WebCrypto key). */
+export interface Signer {
+  /** Public key that must verify every signature `sign` returns. */
+  readonly publicJwk: PublicJwk;
+  /**
+   * `data` is the JWS signing input: base64url(protected header) + "." + base64url(payload).
+   * Resolve to the unpadded base64url ES256 signature (IEEE P1363 r||s, 64 bytes).
+   */
+  readonly sign: (data: string) => Promise<string>;
+}
+
+/** Key accepted by the Seal signing functions: an exportable private JWK or a Signer. */
+export type SigningKey = PrivateJwk | Signer;
+
 // ---- injected dependencies ----
 export type Clock = () => Instant;
 
