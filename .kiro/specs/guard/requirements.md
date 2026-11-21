@@ -51,6 +51,7 @@ The structure steering asks for one spec per package or app. The user asked for 
 - **Binding_Offer**: A pairing record on the Relay used to deliver a Binding_Credential to the agent. It is addressed by the Agent_Did and a pairing code.
 - **Time_Budget**: The time the Guard may still spend on a Sensitive_Call, computed as the lesser of 280 seconds and (290 seconds minus the seconds elapsed since the Guard started minus a Safety_Margin of 10 seconds). Kiro Crew kills a hook at 300 seconds, so the Guard exits within 290 seconds of starting.
 - **Owner_Fingerprint**: A short text derived deterministically from an Owner `did:jwk`: the first 16 hexadecimal characters of the SHA-256 hash of the `did:jwk` string, in upper case, split into 4 groups of 4 characters separated by hyphens (for example `A1B2-C3D4-E5F6-0718`). It is computed by one function exported by the Seal and used by both the Wallet and the Agent_CLI.
+- **Person_Credential**: The person credential the Registry issues to the Owner and the Wallet stores. The Wallet must hold one that is not expired (expiresAt later than the current time of the injected clock) before it signs a Binding_Credential.
 - **Pinned_Owner**: The Owner `did:jwk` given to the Agent_CLI `bind` command with the optional `--owner <did:jwk>` flag. A Binding_Credential for any other Owner is rejected.
 - **Read_Only_Tool**: A tool of Kiro IDE, Kiro CLI or Kiro Crew that only reads or searches and changes nothing. The default Policy lists `readFile`, `readCode`, `grepSearch`, `fileSearch`, `listDirectory`, `getDiagnostics`, `fs_read`, `grep` and `glob`.
 - **Nonce_Store**: The Seal nonce store that makes each Challenge single-use.
@@ -376,6 +377,7 @@ The structure steering asks for one spec per package or app. The user asked for 
 8. WHEN the Relay accepts the Binding_Credential, THE Wallet SHALL show a message that the binding was delivered and SHALL record the binding as delivered.
 9. IF the Relay rejects the Binding_Credential, cannot be reached, or does not answer within 10 seconds, THEN THE Wallet SHALL show an error message that states whether the Relay rejected the binding or could not be reached, and SHALL NOT record the binding as delivered.
 10. IF the Wallet holds no Owner key, THEN THE Wallet SHALL NOT request the passkey unlock, SHALL NOT sign, and SHALL show a message that an Owner key must be created first.
+11. IF the Wallet holds no Person_Credential that is not expired (expiresAt later than the current time of the injected clock), THEN THE Wallet SHALL NOT request the passkey unlock, SHALL NOT sign, and SHALL show a message that the person credential must be obtained first.
 
 ### Requirement 19: Friendly Halloween wording
 

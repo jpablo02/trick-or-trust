@@ -3,6 +3,7 @@ import { ownerFingerprint, type Did } from '@trick-or-trust/seal';
 import { useApp } from '../../app-context.js';
 import {
   deliverBinding,
+  hasUnexpiredPerson,
   prepareBindOffer,
   type BindOffer,
   type BindOfferError,
@@ -10,7 +11,7 @@ import {
 } from '../../flows/bind-agent.js';
 import { openCamera, scanQr } from '../../qr/scan.js';
 import type { UnlockMode } from '../../store/types.js';
-import { bindScreen, guardUi, labels, text } from '../messages.js';
+import { bindScreen, errors, guardUi, labels, text } from '../messages.js';
 import { PolicyNotice } from '../PolicyNotice.js';
 import { ProgressButton } from '../ProgressButton.js';
 import { useFlow, type FlowOutcome } from '../useFlow.js';
@@ -24,6 +25,8 @@ function offerErrorMessage(error: BindOfferError): string {
       return guardUi.noOwnerKey;
     case 'own_key':
       return bindScreen.ownKey;
+    case 'no_person':
+      return errors.binding.noPerson;
     default:
       return guardUi.qrNotValid;
   }
@@ -33,6 +36,8 @@ function deliveryErrorMessage(error: DeliverBindingError): string {
   switch (error.code) {
     case 'host_not_allowed':
       return guardUi.host_not_allowed;
+    case 'no_person':
+      return errors.binding.noPerson;
     case 'relay_rejected':
       return guardUi.bindingRejected;
     case 'relay_unreachable':
@@ -79,7 +84,8 @@ export function Bind(): JSX.Element {
   const check = async (raw: string): Promise<boolean> => {
     const owner = await services.store.getOwner();
     const hosts = new Set(await services.store.getHosts());
-    const prepared = prepareBindOffer(raw.trim(), hosts, owner?.did as Did | undefined);
+    const hasPerson = await hasUnexpiredPerson(services.store, services.clock);
+    const prepared = prepareBindOffer(raw.trim(), hosts, owner?.did as Did | undefined, hasPerson);
     if (!prepared.ok) {
       setError(offerErrorMessage(prepared.error));
       return false;

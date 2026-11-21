@@ -2310,6 +2310,30 @@
         "chatSessionId": "sess_7f1dc37d-2c54-4e6e-af28-1acc5a97b7bd",
         "timestamp": 1795278907026
       }
+    ],
+    "15.11 Block binding when the Wallet has no Person_Credential": [
+      {
+        "executionId": "61607e40-4b78-4194-8c2b-b273d47c91ca",
+        "chatSessionId": "sess_7f1dc37d-2c54-4e6e-af28-1acc5a97b7bd",
+        "timestamp": 1795279808644
+      },
+      {
+        "executionId": "61607e40-4b78-4194-8c2b-b273d47c91ca",
+        "chatSessionId": "sess_7f1dc37d-2c54-4e6e-af28-1acc5a97b7bd",
+        "timestamp": 1795280333290
+      }
+    ],
+    "15.11 Block binding when the Wallet has no unexpired Person_Credential": [
+      {
+        "executionId": "4facb1b2-a945-4d78-9366-16255271965c",
+        "chatSessionId": "sess_7f1dc37d-2c54-4e6e-af28-1acc5a97b7bd",
+        "timestamp": 1795280771813
+      },
+      {
+        "executionId": "4facb1b2-a945-4d78-9366-16255271965c",
+        "chatSessionId": "sess_7f1dc37d-2c54-4e6e-af28-1acc5a97b7bd",
+        "timestamp": 1795280839860
+      }
     ]
   }
 }

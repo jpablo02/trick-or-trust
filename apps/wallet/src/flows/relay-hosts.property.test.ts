@@ -47,6 +47,7 @@ async function ownerSetup() {
     { mode: 'policy', privateKey: key.privateKey, publicJwk: key.publicJwk, did, createdAt: NOW },
     passkey,
   );
+  await store.replacePerson('https://registry.example', { id: 'p1', issuer: 'https://registry.example', name: 'Ada', expiresAt: NOW + 86_400_000, token: 't' });
   const ledger = new GrantLedger();
   const request = vi.fn(async (steps: Parameters<UnlockGate['request']>[0]) => ({ ok: true, grant: ledger.mint(steps, NOW) }) as const);
   const gate: UnlockGate = { mode: async () => 'policy', request };
@@ -106,7 +107,7 @@ describe('Property 43: The Wallet contacts only allow-listed hosts', () => {
     await fc.assert(
       fc.asyncProperty(scenario, async ({ allowed, other }) => {
         const payload = encodeBindPayload({ did: agent, relay: other, id: OFFER_ID });
-        expect(prepareBindOffer(payload, new Set(allowed), s.did)).toEqual({ ok: false, error: 'host_not_allowed' });
+        expect(prepareBindOffer(payload, new Set(allowed), s.did, true)).toEqual({ ok: false, error: 'host_not_allowed' });
 
         const { raw, fetchFn } = guarded(allowed);
         const offer: BindOffer = { agentDid: agent, relayOrigin: other, offerId: OFFER_ID, ownerDid: s.did, validityDays: 30 };

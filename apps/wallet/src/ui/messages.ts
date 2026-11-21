@@ -245,7 +245,7 @@ export const errors = {
   binding: {
     invalidRequest: 'This binding request is not valid, so no binding was made.',
     expired: 'This binding request has expired. Ask the agent for a new QR code.',
-    noPerson: 'You need a person credential before you can create a binding.',
+    noPerson: 'You need a valid person credential before you can create a binding. If yours expired, get a new one.',
     failed: 'The binding failed and nothing was saved. Please try again.',
   },
   challenge: {

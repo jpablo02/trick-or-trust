@@ -7,7 +7,7 @@ import { loadWalletConfig } from '../../config.js';
 import { MemoryKeyStore } from '../../store/memory-store.js';
 import type { OwnerKeyRecord } from '../../store/types.js';
 import { generateTestKey } from '../../testing/keys.js';
-import { bindScreen, guardUi, labels } from '../messages.js';
+import { bindScreen, errors, guardUi, labels } from '../messages.js';
 import { Bind } from './Bind.js';
 
 const deliver = vi.fn();
@@ -21,7 +21,10 @@ const RELAY = 'https://relay.example';
 const NOW = Date.UTC(2026, 5, 1);
 const OFFER_ID = 'A'.repeat(43);
 
-async function setup(mode: 'prf' | 'policy', opts: { withOwner?: boolean; hosts?: string[] } = {}) {
+async function setup(
+  mode: 'prf' | 'policy',
+  opts: { withOwner?: boolean; hosts?: string[]; withPerson?: boolean; personExpiresAt?: number } = {},
+) {
   const store = new MemoryKeyStore();
   const owner = await generateTestKey();
   const agent = await generateTestKey();
@@ -29,14 +32,18 @@ async function setup(mode: 'prf' | 'policy', opts: { withOwner?: boolean; hosts?
     store.getOwner = async () => ({ mode, did: owner.did, createdAt: NOW }) as unknown as OwnerKeyRecord;
   }
   await store.setHosts(opts.hosts ?? [RELAY]);
+  if (opts.withPerson !== false) {
+    await store.replacePerson(ISSUER, { id: 'p1', issuer: ISSUER, name: 'Ada', expiresAt: opts.personExpiresAt ?? NOW + 86_400_000, token: 't' });
+  }
   const key = await generateTestKey();
+  const fetchSpy = vi.fn(() => Promise.reject(new Error('no network')));
   const services: AppServices = {
     store,
     ledger: {} as AppServices['ledger'],
     gate: {} as AppServices['gate'],
     port: {} as AppServices['port'],
     clock: () => NOW,
-    fetch: (() => Promise.reject(new Error('no network'))) as typeof fetch,
+    fetch: fetchSpy as unknown as typeof fetch,
     config: loadWalletConfig({ VITE_REGISTRY_ORIGIN: ISSUER, VITE_REGISTRY_DID: key.did }),
     refreshHosts: async () => undefined,
   };
@@ -45,7 +52,7 @@ async function setup(mode: 'prf' | 'policy', opts: { withOwner?: boolean; hosts?
       <Bind />
     </AppProvider>,
   );
-  return { owner, agent };
+  return { owner, agent, fetchSpy };
 }
 
 const payloadFor = (did: string, relay = RELAY): string => encodeBindPayload({ did, relay, id: OFFER_ID });
@@ -104,6 +111,33 @@ describe('Bind screen', () => {
     await setup('prf', { withOwner: false });
     expect((await screen.findByRole('alert')).textContent).toBe(guardUi.noOwnerKey);
     expect(screen.queryByLabelText(bindScreen.agentField)).toBeNull();
+  });
+
+  it('blocks the binding when there is no person credential', async () => {
+    const { agent, fetchSpy } = await setup('prf', { withPerson: false });
+    await submit(payloadFor(agent.did));
+    expect((await screen.findByRole('alert')).textContent).toBe(errors.binding.noPerson);
+    expect(screen.queryByTestId('bind-confirm')).toBeNull();
+    expect(deliver).not.toHaveBeenCalled();
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['only an expired person credential', NOW - 1],
+    ['a person credential expiring exactly now', NOW],
+  ])('%s -> no_person message, nothing delivered', async (_n, personExpiresAt) => {
+    const { agent, fetchSpy } = await setup('prf', { personExpiresAt });
+    await submit(payloadFor(agent.did));
+    expect((await screen.findByRole('alert')).textContent).toBe(errors.binding.noPerson);
+    expect(screen.queryByTestId('bind-confirm')).toBeNull();
+    expect(deliver).not.toHaveBeenCalled();
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('still shows the confirmation when the person credential expires one millisecond from now', async () => {
+    const { agent } = await setup('prf', { personExpiresAt: NOW + 1 });
+    await submit(payloadFor(agent.did));
+    expect(await screen.findByTestId('bind-confirm')).toBeTruthy();
   });
 
   it('cancel returns to the input without delivering', async () => {

@@ -460,6 +460,12 @@ This plan builds the Guard in dependency order. It starts with workspace wiring 
     - `flows/relay.ts` and `flows/bind-agent.ts` with a fake fetch; Approve and Bind screen tests (countdown, decline, passkey cancel, Relay failure and retry, delivered record, no Owner key); extend `architecture.test.ts` so the new flows use only the injected fetch and the Wallet imports only `@trick-or-trust/guard/wire` from the Guard package.
     - _Requirements: 17.1, 17.3, 17.4, 17.5, 17.6, 17.7, 17.8, 17.9, 18.2, 18.3, 18.5, 18.6, 18.7, 18.8, 18.9, 18.10_
 
+  - [x] 15.11 Block binding when the Wallet has no unexpired Person_Credential
+    - Implement in `apps/wallet` `flows/bind-agent.ts` (return `no_person` before any unlock or signing) and in the Bind screen, reusing the existing `errors.binding.noPerson` message. A person credential counts only when `expiresAt > clock.now()` using the injected clock; an expired one gives the same `no_person` result as none.
+    - Add unit tests in `Bind.test.tsx` and `bind-agent.test.ts`: "blocks the binding when there is no person credential" and "only an expired person credential -> no_person" (no unlock requested, nothing signed).
+    - Run the wallet tests and typecheck.
+    - _Requirements: 18.11_
+
 - [x] 16. End-to-end test
   - [x] 16.1 Build the e2e harness
     - `packages/guard/src/testing/loopback-network.ts` (real `fetch` adapter that fails the test for any host other than `127.0.0.1`, `localhost` or `::1`), a Telegram double (local Hono app recording `sendMessage` bodies), and `testing/wallet-double.ts` (parse the link with `parseApprovalLink`, fetch the Challenge, sign with a chosen key through `signChallenge`, post the response, and issue bindings with `issueBinding`). The Relay under test is `createApp` from `@trick-or-trust/relay` on a loopback port and shares the virtual clock.
@@ -547,9 +553,10 @@ This plan builds the Guard in dependency order. It starts with workspace wiring 
     { "id": 22, "tasks": ["15.1", "15.2", "15.3", "15.4"] },
     { "id": 23, "tasks": ["15.5", "15.6", "15.7"] },
     { "id": 24, "tasks": ["15.8", "15.9", "15.10"] },
-    { "id": 25, "tasks": ["16.1", "17.1", "17.2", "17.3", "17.4"] },
-    { "id": 26, "tasks": ["16.2", "16.3", "16.4", "17.5", "17.6", "17.7"] },
-    { "id": 27, "tasks": ["18"] }
+    { "id": 25, "tasks": ["15.11"] },
+    { "id": 26, "tasks": ["16.1", "17.1", "17.2", "17.3", "17.4"] },
+    { "id": 27, "tasks": ["16.2", "16.3", "16.4", "17.5", "17.6", "17.7"] },
+    { "id": 28, "tasks": ["18"] }
   ]
 }
 ```

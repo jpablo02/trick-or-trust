@@ -1,7 +1,7 @@
 import { decodeBindPayload } from '@trick-or-trust/guard/wire';
 import type { Did } from '@trick-or-trust/seal';
 import { HostNotAllowedError } from '../hosts.js';
-import type { StoredBinding } from '../store/types.js';
+import type { KeyStore, StoredBinding } from '../store/types.js';
 import { issueOwnerBinding } from './binding.js';
 import type { BindingFlowError, Result } from './binding.js';
 import type { SigningDeps } from './deps.js';
@@ -18,10 +18,11 @@ export interface BindOffer {
   validityDays: typeof BIND_AGENT_VALIDITY_DAYS;
 }
 
-export type BindOfferError = 'invalid_qr' | 'host_not_allowed' | 'no_owner' | 'own_key';
+export type BindOfferError = 'invalid_qr' | 'host_not_allowed' | 'no_owner' | 'own_key' | 'no_person';
 
 export type DeliverBindingError =
   | { code: 'host_not_allowed' }
+  | { code: 'no_person' }
   | { code: 'not_signed'; cause: BindingFlowError }
   | { code: 'relay_rejected'; status: number }
   | { code: 'relay_unreachable' };
@@ -35,6 +36,18 @@ export interface DeliverBindingDeps extends SigningDeps {
 }
 
 /**
+ * True when the Wallet holds a Person_Credential with `expiresAt > clock()` (epoch milliseconds).
+ * An expired credential counts as none (Requirement 18.11).
+ */
+export async function hasUnexpiredPerson(
+  store: Pick<KeyStore, 'listPersons'>,
+  clock: () => number,
+): Promise<boolean> {
+  const now = clock();
+  return (await store.listPersons()).some((p) => p.expiresAt > now);
+}
+
+/**
  * Validates the scanned or pasted QR payload. Pure: no Relay contact and no unlock,
  * whatever the outcome (Requirements 18.1 to 18.4, 18.10).
  */
@@ -42,6 +55,7 @@ export function prepareBindOffer(
   payload: string,
   hosts: ReadonlySet<string>,
   ownerDid: Did | undefined,
+  hasPerson: boolean,
 ): Result<BindOffer, BindOfferError> {
   const decoded = decodeBindPayload(payload);
   if (!decoded.ok) return { ok: false, error: 'invalid_qr' };
@@ -49,6 +63,7 @@ export function prepareBindOffer(
   if (!hosts.has(relay)) return { ok: false, error: 'host_not_allowed' };
   if (ownerDid === undefined) return { ok: false, error: 'no_owner' };
   if (did === ownerDid) return { ok: false, error: 'own_key' };
+  if (!hasPerson) return { ok: false, error: 'no_person' };
   return {
     ok: true,
     value: {
@@ -69,6 +84,8 @@ export async function deliverBinding(
   offer: BindOffer,
   deps: DeliverBindingDeps,
 ): Promise<Result<StoredBinding, DeliverBindingError>> {
+  // Requirement 18.11: no Person_Credential, no binding. Checked before any unlock or signing.
+  if (!(await hasUnexpiredPerson(deps.store, deps.clock))) return { ok: false, error: { code: 'no_person' } };
   const issued = await issueOwnerBinding(
     { agentDid: offer.agentDid, validityDays: offer.validityDays },
     deps,

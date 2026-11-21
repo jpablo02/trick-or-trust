@@ -8,7 +8,7 @@ import { MemoryKeyStore } from '../store/memory-store.js';
 import type { PasskeyRecord } from '../store/types.js';
 import type { UnlockGate } from '../unlock/gate.js';
 import { GrantLedger } from '../unlock/grant-ledger.js';
-import { deliverBinding, prepareBindOffer } from './bind-agent.js';
+import { deliverBinding, hasUnexpiredPerson, prepareBindOffer } from './bind-agent.js';
 import type { BindOffer } from './bind-agent.js';
 
 const NOW = 1_700_000_000_000;
@@ -23,8 +23,17 @@ async function agentDid() {
   return r.value;
 }
 
-async function setup(allow = true) {
+async function setup(allow = true, withPerson = true, personExpiresAt = NOW + 86_400_000) {
   const store = new MemoryKeyStore();
+  if (withPerson) {
+    await store.replacePerson('https://registry.example', {
+      id: 'p1',
+      issuer: 'https://registry.example',
+      name: 'Ada',
+      expiresAt: personExpiresAt,
+      token: 't',
+    });
+  }
   const key = await generateProtectedKey('policy');
   const did = ownerDidFromJwk(key.publicJwk);
   const passkey: PasskeyRecord = {
@@ -52,7 +61,7 @@ describe('prepareBindOffer', () => {
     const { did } = await setup();
     const agent = await agentDid();
     const payload = encodeBindPayload({ did: agent, relay: RELAY, id: OFFER_ID });
-    expect(prepareBindOffer(payload, hosts, did)).toEqual({
+    expect(prepareBindOffer(payload, hosts, did, true)).toEqual({
       ok: true,
       value: { agentDid: agent, relayOrigin: RELAY, offerId: OFFER_ID, ownerDid: did, validityDays: 30 },
     });
@@ -70,27 +79,43 @@ describe('prepareBindOffer', () => {
       encodeBindPayload({ did: 'did:jwk:nope', relay: RELAY, id: OFFER_ID }),
     ];
     for (const payload of bad) {
-      expect(prepareBindOffer(payload, hosts, did)).toEqual({ ok: false, error: 'invalid_qr' });
+      expect(prepareBindOffer(payload, hosts, did, true)).toEqual({ ok: false, error: 'invalid_qr' });
     }
   });
 
   it('rejects a relay outside the allow-list', async () => {
     const { did } = await setup();
     const payload = encodeBindPayload({ did: await agentDid(), relay: 'https://evil.example', id: OFFER_ID });
-    expect(prepareBindOffer(payload, hosts, did)).toEqual({ ok: false, error: 'host_not_allowed' });
+    expect(prepareBindOffer(payload, hosts, did, true)).toEqual({ ok: false, error: 'host_not_allowed' });
+  });
+
+  it('rejects when the Wallet holds no person credential', async () => {
+    const { did } = await setup();
+    const payload = encodeBindPayload({ did: await agentDid(), relay: RELAY, id: OFFER_ID });
+    expect(prepareBindOffer(payload, hosts, did, false)).toEqual({ ok: false, error: 'no_person' });
   });
 
   it('requires an Owner key and rejects the Owner own key', async () => {
     const { did } = await setup();
     const agent = await agentDid();
-    expect(prepareBindOffer(encodeBindPayload({ did: agent, relay: RELAY, id: OFFER_ID }), hosts, undefined)).toEqual({
+    expect(prepareBindOffer(encodeBindPayload({ did: agent, relay: RELAY, id: OFFER_ID }), hosts, undefined, true)).toEqual({
       ok: false,
       error: 'no_owner',
     });
-    expect(prepareBindOffer(encodeBindPayload({ did, relay: RELAY, id: OFFER_ID }), hosts, did)).toEqual({
+    expect(prepareBindOffer(encodeBindPayload({ did, relay: RELAY, id: OFFER_ID }), hosts, did, true)).toEqual({
       ok: false,
       error: 'own_key',
     });
+  });
+});
+
+describe('hasUnexpiredPerson', () => {
+  it('counts only a person credential with expiresAt > now', async () => {
+    const clock = () => NOW;
+    expect(await hasUnexpiredPerson((await setup(true, false)).store, clock)).toBe(false);
+    expect(await hasUnexpiredPerson((await setup(true, true, NOW - 1)).store, clock)).toBe(false);
+    expect(await hasUnexpiredPerson((await setup(true, true, NOW)).store, clock)).toBe(false);
+    expect(await hasUnexpiredPerson((await setup(true, true, NOW + 1)).store, clock)).toBe(true);
   });
 });
 
@@ -118,6 +143,45 @@ describe('deliverBinding', () => {
     expect(JSON.parse(init.body as string)).toEqual({ credential: r.value.credential });
     expect(r.value.expiresAt).toBe(NOW + 30 * 86_400_000);
     expect(recordDelivered).toHaveBeenCalledWith(r.value);
+  });
+
+  it('returns no_person before any unlock, signing or fetch when there is no person credential', async () => {
+    const s = await setup(true, false);
+    const fetchMock = vi.fn();
+    const r = await deliverBinding(await offerFor(s.did), {
+      ...s,
+      clock: () => NOW,
+      fetch: fetchMock as unknown as typeof fetch,
+    });
+    expect(r).toEqual({ ok: false, error: { code: 'no_person' } });
+    expect(s.request).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['only an expired person credential', NOW - 1],
+    ['a person credential expiring exactly now', NOW],
+  ])('%s -> no_person, no unlock, no signing, no fetch', async (_n, personExpiresAt) => {
+    const s = await setup(true, true, personExpiresAt);
+    const fetchMock = vi.fn();
+    const r = await deliverBinding(await offerFor(s.did), {
+      ...s,
+      clock: () => NOW,
+      fetch: fetchMock as unknown as typeof fetch,
+    });
+    expect(r).toEqual({ ok: false, error: { code: 'no_person' } });
+    expect(s.request).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('still binds when the person credential expires one millisecond from now', async () => {
+    const s = await setup(true, true, NOW + 1);
+    const r = await deliverBinding(await offerFor(s.did), {
+      ...s,
+      clock: () => NOW,
+      fetch: (async () => new Response(null, { status: 202 })) as unknown as typeof fetch,
+    });
+    expect(r.ok).toBe(true);
   });
 
   it('does not contact the Relay when the unlock is cancelled', async () => {
