@@ -4,3 +4,6 @@ dist/
 .env
 .env.*
 !.env.example
+
+# Guard settings with a bot token (the example file stays)
+guard.env

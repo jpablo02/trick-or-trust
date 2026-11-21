@@ -1,0 +1,283 @@
+# Local end-to-end run on Windows
+
+This walks through the whole owner-approval flow on one PC: Registry, Relay, Wallet, the Guard and a Kiro Crew bot. Nothing here calls an LLM except the Crew bot itself (step 12).
+
+What you need:
+
+- Windows 10 or 11, Node.js 22 or newer, pnpm.
+- Chrome or Edge with Windows Hello (PIN, fingerprint or face). The Wallet uses a passkey, and `http://localhost` counts as a secure context.
+- A GitHub account (to create an OAuth app and sign in).
+- A Telegram account (to create a bot and receive approval links).
+- Kiro Crew installed, for step 12 only. Steps 1 to 11 need no Crew.
+
+Run every command from the repository root in PowerShell, unless a step says otherwise. Use `pnpm`, never `npx`.
+
+| Service | Address | Settings file |
+|---|---|---|
+| Registry | http://localhost:8787 | `apps/registry/.env` |
+| Relay | http://localhost:8788 | `apps/relay/.env` |
+| Wallet | http://localhost:5173 | `apps/wallet/.env.local` |
+| Guard | hook command run by Crew | `%USERPROFILE%\.trick-or-trust\guard.env` |
+
+The three files in the repository are ignored by git (`.env`, `.env.*` and `guard.env`). The `*.example` files next to them are the templates. The Guard refuses a `guard.env` that sits inside a Git work tree, so that file lives in your user folder.
+
+## 1. Install and build
+
+```powershell
+pnpm install
+pnpm --filter "@trick-or-trust/registry..." --filter "@trick-or-trust/relay..." --filter "@trick-or-trust/guard..." build
+```
+
+The Wallet imports the built Guard wire code (`@trick-or-trust/guard/wire`), so the Guard must be built before the Wallet starts. Rebuild after you change code in `packages/` or `apps/registry` or `apps/relay`.
+
+## 2. Create the Registry key
+
+```powershell
+node scripts/gen-registry-key.mjs
+```
+
+It prints two lines to the screen and writes no file:
+
+```
+REGISTRY_KEY='{"kty":"EC","crv":"P-256",...,"d":"..."}'
+VITE_REGISTRY_DID=did:jwk:...
+```
+
+Keep this window open until step 3 and step 4 are done. `REGISTRY_KEY` is a private key. Do not commit it, paste it into chat or redirect the output into a file inside the repository.
+
+## 3. Create the GitHub OAuth app
+
+1. GitHub, Settings, Developer settings, OAuth Apps, New OAuth App.
+2. Homepage URL: `http://localhost:8787`.
+3. Authorization callback URL: `http://localhost:8787/auth/github/callback`.
+4. Register it. Copy the Client ID, then generate and copy a client secret.
+
+More detail is in [apps/registry/README.md](../apps/registry/README.md).
+
+## 4. Write the settings files
+
+```powershell
+Copy-Item apps\registry\.env.example apps\registry\.env
+Copy-Item apps\relay\.env.example apps\relay\.env
+Copy-Item apps\wallet\.env.example apps\wallet\.env.local
+```
+
+Edit them in a text editor:
+
+- `apps\registry\.env`: paste the `REGISTRY_KEY=...` line from step 2 in place of the empty `REGISTRY_KEY=`, and fill in `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`. Keep the single quotes around the key.
+- `apps\wallet\.env.local`: set `VITE_REGISTRY_DID=` to the `did:jwk:...` value from step 2. The Registry address and `VITE_DEMO_HOSTS=http://localhost:8788` (the Relay) are already filled in.
+- `apps\relay\.env`: no change. It allows CORS from `http://localhost:5173`, which is the Wallet.
+
+The Wallet reads its settings when Vite starts. After any change to `.env.local`, stop and restart the Wallet.
+
+## 5. Start the services
+
+Open three PowerShell windows at the repository root.
+
+Registry:
+
+```powershell
+pnpm --filter @trick-or-trust/registry exec node --env-file=.env dist/server.js
+```
+
+Expected: `Registry listening on port 8787`. If it prints `Invalid or missing configuration: <NAME>`, fix that variable in `apps\registry\.env`.
+
+Relay:
+
+```powershell
+pnpm --filter @trick-or-trust/relay exec node --env-file=.env dist/server.js
+```
+
+Wallet (development server, which allows `http://localhost` hosts):
+
+```powershell
+pnpm --filter @trick-or-trust/wallet exec vite --port 5173 --strictPort
+```
+
+`--strictPort` makes Vite fail instead of moving to another port, because the Relay allows only `http://localhost:5173`.
+
+Check the Registry key: open http://localhost:8787/registry-key. Its `did` must equal `VITE_REGISTRY_DID`.
+
+Registry and Relay keep everything in memory. A restart drops pending sessions and challenges, which is safe: you simply start that step again.
+
+## 6. Create the owner key in the Wallet
+
+1. Open http://localhost:5173 in Chrome or Edge.
+2. Press **Create my key** and approve the Windows Hello prompt. The Wallet registers a passkey and creates your owner key.
+3. Open **Identity**. It shows your Owner DID (`did:jwk:...`). Keep this tab handy.
+
+## 7. Allow the hosts
+
+The Wallet talks only to hosts you list. In **Settings**, under **Allowed hosts**, add each of these with **Add host**:
+
+- `http://localhost:8787` (Registry)
+- `http://localhost:8788` (Relay)
+
+## 8. Get the person credential
+
+1. Open http://localhost:8787 and press **Sign in with GitHub**. Approve the app.
+2. The Registry shows a QR code and an **Offer link** (`openid-credential-offer://...`). Copy the offer link text. The offer lasts 5 minutes; **Get a new offer** makes another.
+3. In the Wallet open http://localhost:5173/#/scan. Camera access can be denied; paste the offer link into the field and press **Open the offer**.
+4. Review the offer and press **Get my credential**. Expected: "Treat received! Your credential is saved."
+
+**Identity** now says "Your person credential is ready."
+
+## 9. Create the agent key and bind it (`ttt-agent`)
+
+Step 1 built the agent CLI to `packages\guard\dist\bin\agent.js`.
+
+```powershell
+node packages\guard\dist\bin\agent.js init
+```
+
+It creates the agent key under `%USERPROFILE%\.trick-or-trust\agent` and prints `Agent_Did: did:jwk:...`. It refuses a folder inside a Git work tree. Windows cannot restrict the key file to your user from Node, so keep that folder private. Running `init` again leaves the existing key untouched.
+
+Start the binding. Replace the DID with the Owner DID from the Wallet **Identity** screen (the `--owner` pin is optional but recommended):
+
+```powershell
+node packages\guard\dist\bin\agent.js bind --relay http://localhost:8788 --owner did:jwk:PASTE_YOUR_OWNER_DID
+```
+
+The command prints a QR code, then the line "Cannot scan? Paste these values into the Wallet:" followed by text, and waits up to 5 minutes. Both the QR and the text are on your PC, so use the text:
+
+The Wallet needs a valid person credential from step 8 before it will create a binding. Without one it shows "You need a valid person credential before you can create a binding." Get a credential first, then continue.
+
+1. In the Wallet open http://localhost:5173/#/bind.
+2. Paste the text into **Agent binding QR text**, press **Review the binding**, check that the fingerprint matches the one in the terminal and the 30-day lifetime, and press **Bind**. Approve with Windows Hello.
+3. Expected in the Wallet: "Treat delivered! The binding reached the Relay." Expected in the terminal: `Binding stored. The agent is bound to its Owner until <date>.`
+
+Without `--owner`, the terminal asks you to compare fingerprints and type `y`.
+
+Check it:
+
+```powershell
+node packages\guard\dist\bin\agent.js status
+```
+
+Expected: `Binding status: valid`.
+
+## 10. Create the Telegram bot and `guard.env`
+
+1. In Telegram, talk to `@BotFather`, send `/newbot` and follow the prompts. Copy the bot token.
+2. Open a chat with your new bot and send it any message (a bot cannot message you first).
+3. Find your chat id. Replace the token and run:
+
+   ```powershell
+   (Invoke-RestMethod "https://api.telegram.org/botPASTE_TOKEN/getUpdates").result.message.chat.id
+   ```
+
+   The number printed is `TTT_TELEGRAM_CHAT_ID`.
+4. Create the Guard settings outside the repository:
+
+   ```powershell
+   New-Item -ItemType Directory -Force "$env:USERPROFILE\.trick-or-trust" | Out-Null
+   Copy-Item packages\guard\guard.env.example "$env:USERPROFILE\.trick-or-trust\guard.env"
+   notepad "$env:USERPROFILE\.trick-or-trust\guard.env"
+   ```
+5. In that file set:
+   - `TTT_TELEGRAM_BOT_TOKEN` and `TTT_TELEGRAM_CHAT_ID` from the steps above.
+   - `TTT_WORKSPACE_ROOT` to the absolute path of this repository, for example `D:\proyectos2026\kiroween\trick-or-trust`. It must exist.
+   - Leave `TTT_RELAY_ORIGIN=http://localhost:8788`, `TTT_WALLET_URL=http://localhost:5173` and `TTT_GUARD_DEV=1`. `TTT_GUARD_DEV=1` is what lets the Guard use an `http://localhost` Relay. Without it the Guard denies and says the Relay must use https.
+
+The file holds the bot token. Do not commit it or share it. One `NAME=value` per line; any other line makes the Guard deny.
+
+## 11. Test the approval without Crew
+
+This runs the Guard exactly as a hook would. `--assume-sensitive` treats every call as sensitive.
+
+### 11a. Approve once
+
+```powershell
+'{"tool_name":"echo hello","tool_input":{"command":"echo hello"}}' | node packages\guard\dist\bin\guard.js --assume-sensitive
+$LASTEXITCODE
+```
+
+1. Telegram shows: `Trick or treat? Your agent wants to: ... Approve or decline in your Wallet: http://localhost:5173/#/approve?...`.
+2. Click the link on this PC (Telegram Desktop or Telegram Web opens the browser). A link opened on a phone cannot reach `localhost`.
+3. In the Wallet check the request and approve with Windows Hello. Expected: "Treat delivered! Your approval reached the Relay and the agent can go on."
+4. The Guard exits and `$LASTEXITCODE` is `0`: the call is allowed.
+
+### 11b. Let a second request expire
+
+Run the same command again, and this time do nothing with the Telegram link.
+
+```powershell
+'{"tool_name":"echo hello again","tool_input":{"command":"echo hello again"}}' | node packages\guard\dist\bin\guard.js --assume-sensitive
+$LASTEXITCODE
+```
+
+After about 280 seconds the Guard stops waiting. Expected: `Denied: the owner did not answer in time, so no ghost let this action through. Ask again.` and `$LASTEXITCODE` is `2`.
+
+Then open the link from that second Telegram message. Expected in the Wallet: "Too slow, ghost! This request expired and was not approved." A challenge is single use and time limited, so a late or repeated approval cannot be replayed.
+
+Other denials to try, each with exit code `2`:
+
+- Stop the Relay and run the command: the Guard denies because it cannot reach the Relay (fail closed).
+- Move `%USERPROFILE%\.trick-or-trust\agent\binding.json` aside: "this agent is not bound to an owner yet". Move it back afterwards.
+
+The Guard log is `%USERPROFILE%\.trick-or-trust\agent\guard.log` unless you set `TTT_GUARD_LOG`.
+
+## 12. Connect Kiro Crew
+
+### 12a. hooks.json with `GUARD_ROOT`
+
+`packages\guard\hooks\crew-hooks.json` has three PreToolUse hooks (shell, file writes and Trick or Trust MCP tools). Each runs `node "{{GUARD_ROOT}}/packages/guard/dist/bin/guard.js" --assume-sensitive`. `{{GUARD_ROOT}}` is a placeholder for the absolute path of this checkout, written with forward slashes.
+
+If `%USERPROFILE%\.kiro\crew\hooks.json` already exists, merge the three hooks into it by hand instead of running the next command. Otherwise:
+
+```powershell
+$guardRoot = (Get-Location).Path -replace '\\', '/'
+$dest = "$env:USERPROFILE\.kiro\crew"
+New-Item -ItemType Directory -Force $dest | Out-Null
+$json = (Get-Content packages\guard\hooks\crew-hooks.json -Raw).Replace('{{GUARD_ROOT}}', $guardRoot)
+[System.IO.File]::WriteAllText("$dest\hooks.json", $json, (New-Object System.Text.UTF8Encoding($false)))
+Select-String -Path "$dest\hooks.json" -Pattern 'command'
+```
+
+Each `command` line must read like `node "D:/proyectos2026/kiroween/trick-or-trust/packages/guard/dist/bin/guard.js" --assume-sensitive`, with no `{{` left. Keep it a plain `node` command. Crew's shell deny list rejects `&`, `|`, `;`, `<`, `>`, `^`, `%`, backticks, `$(` and a leading `NAME=value`.
+
+Do not add secrets to `hooks.json`. Crew runs hooks with a short list of environment variables, so the Guard reads the `TTT_*` settings from `guard.env`, which is why step 10 matters. You can also import the file on the Crew Hooks page.
+
+Use the Hooks page or `~/.kiro/crew/hooks.json` only. Hooks defined in an agent spec or `agent.kiro_hooks` fail open (a crash lets the tool run).
+
+### 12b. Agent and approval mode
+
+1. Copy `packages\guard\agents\trick-or-trust.json` to your Crew agents directory and run the bot with that agent. It pre-approves only `fs_read`, `grep` and `glob`. Replace `{{TTT_MCP_SERVER_PATH}}` with your MCP server script, or remove the `trick-or-trust` MCP entry if you have none.
+2. Set the Crew approval mode to `auto` on your channel. Crew's own prompt goes to the chat a thief would control; your Wallet signature is the real approval.
+3. Restart the Crew gateway so it loads the hooks.
+
+### 12c. Test from the chat
+
+Ask the bot, from your Telegram chat, to run a shell command, for example "run `echo hello` in the terminal".
+
+1. Crew reaches the permission gate and runs the Guard hook. The bot waits.
+2. The "Trick or treat?" message arrives with the approval link. Open it on this PC, approve, and the bot runs the command.
+3. Ask again and let it expire (about 280 seconds). The bot reports a denial and the command does not run.
+
+Crew stops a hook at 300 seconds. The Guard answers by 290 seconds, so you get a clear denial rather than a killed process.
+
+## Troubleshooting
+
+| Symptom | Likely cause |
+|---|---|
+| Registry exits with `Invalid or missing configuration: NAME` | That variable is empty or malformed in `apps\registry\.env`. |
+| GitHub says `redirect_uri` mismatch | The callback URL in the OAuth app is not exactly `http://localhost:8787/auth/github/callback`. |
+| Wallet says credentials are switched off | `VITE_REGISTRY_DID` or `VITE_REGISTRY_ORIGIN` is missing or invalid. Fix `.env.local` and restart Vite. |
+| Wallet says the issuer is not in your allowed hosts | Step 7 was skipped for `http://localhost:8787`. |
+| Wallet says "Host not allowed" on approve or bind | `http://localhost:8788` is not in Allowed hosts, or `VITE_DEMO_HOSTS` does not list it. |
+| Browser console shows a CORS error for the Relay | The Wallet is not on `http://localhost:5173`. Check `RELAY_ALLOWED_ORIGINS` and use `--strictPort`. |
+| Credential fails checks | `VITE_REGISTRY_DID` does not match the key the Registry runs with. Compare with `/registry-key`. |
+| Guard denies: settings missing or invalid | A required `TTT_*` variable is empty in `guard.env`, or `TTT_GUARD_DEV=1` is missing for a localhost Relay. |
+| Guard denies: settings file inside a Git project | `guard.env` is under a folder with `.git`. Keep it in `%USERPROFILE%\.trick-or-trust`. |
+| Guard denies: could not notify on Telegram | Wrong bot token or chat id, or you never sent your bot a message. |
+| Guard denies: not bound | Run `ttt-agent status`. Bind again if the binding is missing or expired. |
+| Crew runs the command with no prompt | The hook is not loaded: check `%USERPROFILE%\.kiro\crew\hooks.json`, then restart the Crew gateway. A pre-approved tool in the agent's `allowedTools` also skips the Guard. |
+
+## Reset
+
+Stop the services, then:
+
+- Registry and Relay: nothing to clean, state is in memory.
+- Wallet: in **Settings**, use the option that deletes your key, credentials and bindings, then clear site data for `localhost:5173` if you also want a new passkey.
+- Agent: delete `%USERPROFILE%\.trick-or-trust\agent` to create a new agent key.
+- New Registry key: run `scripts/gen-registry-key.mjs` again, update `apps\registry\.env` and `apps\wallet\.env.local`, and get a new credential.
