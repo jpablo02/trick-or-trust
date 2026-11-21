@@ -1,0 +1,605 @@
+{
+  "pbtResults": {
+    "6.5 Write property test for a wrong-key Signer": {
+      "status": "passed",
+      "lastRunTimestamp": 1795232641332
+    },
+    "6.3 Write property test for unusable Signers": {
+      "status": "passed",
+      "lastRunTimestamp": 1795232667839
+    },
+    "6.1 Write property test for Signer and PrivateJwk output equivalence": {
+      "status": "passed",
+      "lastRunTimestamp": 1795232673436
+    },
+    "6.7 Write property test for throwing and rejecting Signers": {
+      "status": "passed",
+      "lastRunTimestamp": 1795232771311
+    },
+    "6.6 Write property test for malformed Signer output": {
+      "status": "passed",
+      "lastRunTimestamp": 1795232773579
+    },
+    "6.9 Write property test for proof JWT shape": {
+      "status": "passed",
+      "lastRunTimestamp": 1795232778694
+    },
+    "6.8 Write property test for chain verification": {
+      "status": "passed",
+      "lastRunTimestamp": 1795233856534
+    },
+    "6.10 Write property test for invalid proof arguments": {
+      "status": "passed",
+      "lastRunTimestamp": 1795232783333
+    },
+    "6.11 Write property test for isolation between calls": {
+      "status": "passed",
+      "lastRunTimestamp": 1795232859417
+    },
+    "7.1 Write property test in `apps/registry/src/proof.signer.property.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1795232927316
+    }
+  },
+  "executionHistory": {
+    "1.1 Add `Signer` and `SigningKey` to `packages/seal/src/types.ts`": [
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232011891
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232019529
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232059066
+      }
+    ],
+    "1.2 Export `Signer` and `SigningKey` from `packages/seal/src/index.ts`": [
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232012062
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232061653
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232111324
+      }
+    ],
+    "2.1 Create `packages/seal/src/signer.ts`": [
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232012218
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232061911
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232110594
+      }
+    ],
+    "2.2 Create the test helper `packages/seal/src/testing/signers.ts`": [
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232012354
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232115269
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232279920
+      }
+    ],
+    "2.3 Write unit tests in `packages/seal/src/signer.test.ts`": [
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232012488
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232115436
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232280397
+      }
+    ],
+    "3.1 Update `signJws` in `packages/seal/src/jws.ts`": [
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232012607
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232116140
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232281202
+      }
+    ],
+    "3.2 Update `packages/seal/src/sdjwt.ts`": [
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232012787
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232116293
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232282011
+      }
+    ],
+    "3.3 Update `issueBinding` in `packages/seal/src/binding.ts`": [
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232012931
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232284437
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232465482
+      }
+    ],
+    "3.4 Update `issueMandate` and `issuePersonCredential` in `packages/seal/src/mandate.ts` and `packages/seal/src/person.ts`": [
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232013065
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232285146
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232466141
+      }
+    ],
+    "3.5 Update `createPresentation` in `packages/seal/src/presentation.ts`": [
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232013195
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232285944
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232466940
+      }
+    ],
+    "4.1 Create `packages/seal/src/proof.ts` with `signProofJwt`": [
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232013327
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232286470
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232467640
+      }
+    ],
+    "4.2 Export `signProofJwt` and its args type from `packages/seal/src/index.ts`": [
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232013462
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232470016
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232512939
+      }
+    ],
+    "5. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232013598
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232513418
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232568053
+      }
+    ],
+    "6.1 Write property test for Signer and PrivateJwk output equivalence": [
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232013731
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232571576
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232681560
+      }
+    ],
+    "6.2 Write property test for same result as PrivateJwk and no `sign` call on other failures": [
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232013862
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232571745
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232682288
+      }
+    ],
+    "6.3 Write property test for unusable Signers": [
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232014004
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232572220
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232683094
+      }
+    ],
+    "6.4 Write property test for the signing input": [
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232014161
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232572560
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232683893
+      }
+    ],
+    "6.5 Write property test for a wrong-key Signer": [
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232014295
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232573130
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232684493
+      }
+    ],
+    "6.6 Write property test for malformed Signer output": [
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232014429
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232686978
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232789476
+      }
+    ],
+    "6.7 Write property test for throwing and rejecting Signers": [
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232014558
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232687909
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232789969
+      }
+    ],
+    "6.8 Write property test for chain verification": [
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232014698
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232688708
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232791074
+      }
+    ],
+    "6.9 Write property test for proof JWT shape": [
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232014832
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232689299
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232791987
+      }
+    ],
+    "6.10 Write property test for invalid proof arguments": [
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232014964
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232689930
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232792371
+      }
+    ],
+    "6.11 Write property test for isolation between calls": [
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232015120
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232795100
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795233564091
+      }
+    ],
+    "6.12 Write unit tests for API surface and architecture rules": [
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232015257
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232795816
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795233563446
+      }
+    ],
+    "6.13 Write unit tests for `signProofJwt` in `packages/seal/src/proof.test.ts`": [
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232015399
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232796625
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795233561840
+      }
+    ],
+    "7.1 Write property test in `apps/registry/src/proof.signer.property.test.ts`": [
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232015531
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232797440
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795233562633
+      }
+    ],
+    "8.1 Update `packages/seal/README.md`": [
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232015667
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232798112
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795233564907
+      }
+    ],
+    "8.2 Update `docs/kiro-usage.md`": [
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232015797
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795233565559
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795233585003
+      }
+    ],
+    "9. Final checkpoint - Full seal and registry suites": [
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232015933
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795233585829
+      },
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795233867278
+      }
+    ],
+    "1. Declare and export the public types": [
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232111473
+      }
+    ],
+    "2. Build the internal Signer module and test helper": [
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232280562
+      }
+    ],
+    "3. Wire the Signer into the signing functions": [
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232467080
+      }
+    ],
+    "4. Add the OID4VCI proof helper": [
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795232513258
+      }
+    ],
+    "7. Registry compatibility property": [
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795233562785
+      }
+    ],
+    "6. Seal tests for the Signer rules": [
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795233564232
+      }
+    ],
+    "8. Documentation": [
+      {
+        "executionId": "d8baf94c-83de-40b1-adf8-5ca815f8154b",
+        "chatSessionId": "sess_4c18c239-dd94-4ceb-945c-cd0703d9843d",
+        "timestamp": 1795233585167
+      }
+    ]
+  }
+}

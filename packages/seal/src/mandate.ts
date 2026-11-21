@@ -5,6 +5,7 @@ import { decodeJwtSegment } from './platform.js';
 import { fail } from './reasons.js';
 import { isRevoked } from './revocation.js';
 import { issueCredential, verifyToken } from './sdjwt.js';
+import { publicPartOf, resolveSigningKey, signingFailure } from './signer.js';
 import type {
   Clock,
   Did,
@@ -12,10 +13,10 @@ import type {
   Instant,
   MandateClaims,
   MandateLimits,
-  PrivateJwk,
   PublicJwk,
   Result,
   RevocationList,
+  SigningKey,
 } from './types.js';
 import { isBoundedString, isInstant, isIntegerInRange } from './validate.js';
 
@@ -25,12 +26,6 @@ type ClockCtx = { clock: Clock };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function isPrivateJwk(value: unknown): value is PrivateJwk {
-  if (!isRecord(value) || typeof value['d'] !== 'string' || value['d'].length === 0) return false;
-  const { d: _d, ...publicPart } = value;
-  return isPublicJwk(publicPart);
 }
 
 function hasClock(ctx: unknown): ctx is ClockCtx {
@@ -69,7 +64,7 @@ function limitsAreValid(limits: unknown): limits is MandateLimits {
 // ---- issue ----
 
 export interface IssueMandateArgs {
-  ownerKey: PrivateJwk;
+  ownerKey: SigningKey;
   agentDid: string;
   limits: MandateLimits;
   expiresAt: Instant;
@@ -81,7 +76,8 @@ async function issueMandateImpl(
 ): Promise<Result<{ credential: string; id: string }>> {
   if (!isRecord(args) || !hasClock(ctx)) return fail('invalid_input');
   const { ownerKey, agentDid, limits, expiresAt } = args;
-  if (!isPrivateJwk(ownerKey)) return fail('invalid_input');
+  const key = resolveSigningKey(ownerKey);
+  if (key === undefined) return fail('invalid_input');
 
   const agentKey = didToJwk(agentDid);
   if (!agentKey.ok) return fail('invalid_did');
@@ -91,7 +87,7 @@ async function issueMandateImpl(
   if (!isInstant(now)) return fail('invalid_input');
   if (expiresAt <= now || expiresAt > limits.notAfter) return fail('invalid_limits');
 
-  const ownerDid = jwkToDid({ kty: ownerKey.kty, crv: ownerKey.crv, x: ownerKey.x, y: ownerKey.y });
+  const ownerDid = jwkToDid(publicPartOf(key));
   if (!ownerDid.ok) return fail('invalid_input');
 
   const recorded: MandateLimits = {
@@ -104,7 +100,7 @@ async function issueMandateImpl(
 
   try {
     const issued = await issueCredential({
-      issuerKey: ownerKey,
+      issuerKey: key,
       vct: MANDATE_VCT,
       iss: ownerDid.value,
       sub: agentDid,
@@ -114,8 +110,8 @@ async function issueMandateImpl(
       claims: { limits: recorded },
     });
     return { ok: true, value: issued };
-  } catch {
-    return fail('invalid_input');
+  } catch (e) {
+    return signingFailure(e, 'invalid_input', key);
   }
 }
 

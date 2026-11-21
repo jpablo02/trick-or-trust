@@ -6,9 +6,9 @@ import { fail } from './reasons.js';
 import type {
   Challenge,
   ChallengeResponse,
-  PrivateJwk,
   PublicJwk,
   Result,
+  SigningKey,
   SealContext,
 } from './types.js';
 
@@ -71,7 +71,7 @@ export function createChallenge(
 
 /** Signs the nonce, audience and purpose of a challenge with the owner key. */
 export const signChallenge: (args: {
-  ownerKey: PrivateJwk;
+  ownerKey: SigningKey;
   challenge: Challenge;
 }) => Promise<Result<ChallengeResponse>> = guard(async (args) => {
   if (!isRecord(args) || !isChallenge(args.challenge)) return fail('invalid_input');

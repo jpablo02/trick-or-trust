@@ -66,3 +66,11 @@ No hooks or MCP servers were used while building the Seal. The steering files li
 22. Secrets never appear in responses or logs.
 
 No hooks (`.kiro/hooks` is empty) or MCP servers were used while building the Registry.
+
+## seal-signer-callback
+
+| Feature | Artifact | Description | Link |
+|---|---|---|---|
+| Spec (feature) | `.kiro/specs/seal-signer-callback` | Seal signing functions (`issueBinding`, `issueMandate`, `issuePersonCredential`, `signChallenge`, `createPresentation`) accept a `Signer` (`{ publicJwk, sign(data) }`) instead of a `PrivateJwk`, so non-extractable WebCrypto keys can sign without exposing the private key. Adds `signProofJwt` for the OID4VCI `openid4vci-proof+jwt`. Backward compatible: `PrivateJwk` callers, failure reasons and the 244 existing tests stay unchanged. | [seal-signer-callback](../.kiro/specs/seal-signer-callback) |
+| Dependency | `.kiro/specs/wallet` (Requirement 4) | The Wallet spec depends on this spec: the Wallet signs with a non-extractable WebCrypto `CryptoKey` that cannot be exported to a JWK. Build order: this spec first, then the Wallet. | [wallet](../.kiro/specs/wallet) |
+| Property-based testing | `packages/seal/src/*.property.test.ts`, `apps/registry/src/proof.signer.property.test.ts` | fast-check property tests cover the Signer rules: signer output verifies like `PrivateJwk` output, a signer with a different key is always rejected, malformed or throwing signers are always rejected, `sign` receives only the signing input, and the Registry accepts every Proof JWT the Seal produces. | [packages/seal/src](../packages/seal/src) |

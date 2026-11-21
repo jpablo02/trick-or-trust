@@ -6,7 +6,8 @@ import { decodeJwtSegment, sha256 } from './platform.js';
 import { fail } from './reasons.js';
 import { isRevoked } from './revocation.js';
 import { presentCredential, verifyToken } from './sdjwt.js';
-import type { Clock, Instant, NonceStore, PrivateJwk, Result, RevocationList } from './types.js';
+import { resolveSigningKey } from './signer.js';
+import type { Clock, Instant, NonceStore, Result, RevocationList, SigningKey } from './types.js';
 import { isBoundedString, isInstant } from './validate.js';
 
 const MAX_CLAIM_NAMES = 50;
@@ -23,12 +24,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function isPrivateJwk(value: unknown): value is PrivateJwk {
-  if (!isRecord(value) || typeof value['d'] !== 'string' || value['d'].length === 0) return false;
-  const { d: _d, ...publicPart } = value;
-  return isPublicJwk(publicPart);
-}
-
 function hasClock(ctx: unknown): ctx is ClockCtx {
   return isRecord(ctx) && typeof ctx['clock'] === 'function';
 }
@@ -40,7 +35,7 @@ function isReadableList(list: unknown): list is RevocationList {
 // ---- create ----
 
 export interface CreatePresentationArgs {
-  holderKey: PrivateJwk;
+  holderKey: SigningKey;
   credential: string;
   claims: readonly string[];
   nonce: string;
@@ -53,7 +48,8 @@ async function createImpl(
 ): Promise<Result<{ presentation: string }>> {
   if (!isRecord(args) || !hasClock(ctx)) return fail('invalid_input');
   const { holderKey, credential, claims, nonce, audience } = args;
-  if (!isPrivateJwk(holderKey)) return fail('invalid_input');
+  const resolved = resolveSigningKey(holderKey);
+  if (resolved === undefined) return fail('invalid_input');
   if (typeof credential !== 'string' || credential.length === 0) return fail('invalid_input');
   if (!Array.isArray(claims) || claims.length > MAX_CLAIM_NAMES) return fail('invalid_input');
   if (!claims.every((name) => isBoundedString(name, 1, 256))) return fail('invalid_input');
@@ -64,7 +60,7 @@ async function createImpl(
   const out = await presentCredential({
     credential,
     disclose: [...new Set(claims)],
-    keyBinding: { key: holderKey, nonce, audience, issuedAt: now },
+    keyBinding: { key: resolved, nonce, audience, issuedAt: now },
   });
   if (!out.ok) return out;
   return { ok: true, value: { presentation: out.value } };

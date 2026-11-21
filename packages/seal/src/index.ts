@@ -8,6 +8,8 @@ export type {
   Did,
   PublicJwk,
   PrivateJwk,
+  Signer,
+  SigningKey,
   Clock,
   NonceStore,
   RevocationList,
@@ -76,6 +78,10 @@ export {
 // Key-bound presentations
 export { createPresentation, verifyPresentation } from './presentation.js';
 export type { CreatePresentationArgs, VerifyPresentationArgs } from './presentation.js';
+
+// OID4VCI proof JWT
+export { signProofJwt } from './proof.js';
+export type { SignProofArgs } from './proof.js';
 
 // Chain verification
 export { verifyChain } from './chain.js';
