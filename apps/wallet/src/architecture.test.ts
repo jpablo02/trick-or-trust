@@ -143,6 +143,46 @@ describe('architecture: single owners of sensitive primitives (Requirements 3.3,
   });
 });
 
+describe('architecture: Relay flows and Guard package (Requirements 17.1, 17.2, 18.4)', () => {
+  const RELAY_FLOWS = ['flows/relay.ts', 'flows/bind-agent.ts'];
+
+  it('scans both Relay flow sources', () => {
+    for (const f of RELAY_FLOWS) expect(production.map((s) => s.file)).toContain(f);
+  });
+
+  it('the Relay flows use only the injected fetch', () => {
+    const globalFetch = /(?<![.\w$])fetch\s*\(|\b(globalThis|window|self)\s*\.\s*fetch\b|\bXMLHttpRequest\b|\bWebSocket\b|\bEventSource\b|\bsendBeacon\b/;
+    for (const { file, text } of production) {
+      if (!RELAY_FLOWS.includes(file)) continue;
+      expect(globalFetch.test(text), `${file} reaches the network without the injected fetch`).toBe(false);
+      for (const spec of moduleSpecifiers(text)) {
+        expect(/^(node:)?(http|https|net|tls|dgram|undici)$|^(axios|got|node-fetch|ky|ofetch)(\/|$)/.test(spec), `${file} imports ${spec}`).toBe(false);
+      }
+    }
+  });
+
+  it('the Wallet imports only @trick-or-trust/guard/wire from the Guard package', () => {
+    let wireImports = 0;
+    for (const { file, text } of everything) {
+      for (const spec of moduleSpecifiers(text)) {
+        const isGuard = /^@trick-or-trust\/guard(\/|$)/.test(spec) || /(^|\/)packages\/guard(\/|$)/.test(spec);
+        if (!isGuard) continue;
+        expect(spec, `${file} imports ${spec}`).toBe('@trick-or-trust/guard/wire');
+        wireImports += 1;
+      }
+    }
+    expect(wireImports).toBeGreaterThan(0);
+  });
+
+  it('production code never imports the Relay app', () => {
+    for (const { file, text } of production) {
+      for (const spec of moduleSpecifiers(text)) {
+        expect(/@trick-or-trust\/relay|(^|\/)apps\/relay(\/|$)/.test(spec), `${file} imports ${spec}`).toBe(false);
+      }
+    }
+  });
+});
+
 describe('architecture: package boundaries (Requirement 18.5)', () => {
   it('production code never imports apps/registry', () => {
     for (const { file, text } of production) {

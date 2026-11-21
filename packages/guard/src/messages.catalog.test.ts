@@ -1,0 +1,107 @@
+// Message catalog test (Requirement 19). Covers the Guard deny reasons and every Agent_CLI message.
+// The Wallet catalog has its own tests in apps/wallet.
+import { describe, expect, it } from 'vitest';
+import { HELP_LINES, HELP_TEXT, CLI_MESSAGES, INIT_MESSAGES, STATUS_MESSAGES, bindMessages } from './agent-cli/messages.js';
+import { DENY_CODES, DENY_REASON_MAX_LENGTH, denyReason } from './core/deny.js';
+import { buildApprovalText } from './notifier.js';
+
+const MAX_MESSAGE_LENGTH = 120;
+// Whole words only (with simple suffixes), so "impact" or "demonstrate" do not match.
+const BANNED =
+  /\b(demon|devil|satan|possession|pact|summon|spell|witchcraft|ritual|curse)(s|ed|ic|ing)?\b/i;
+const CEREMONY = /\bceremon(y|ies)\b/i;
+const PLACEHOLDER = /\{\w+\}/g;
+const INTERPOLATION_FREE = (text: string): string => text.replace(PLACEHOLDER, '');
+
+// Function templates take their runtime values as arguments; an empty value leaves only the template.
+const bindTemplates: Record<string, string> = Object.fromEntries(
+  Object.entries(bindMessages).map(([key, value]) => [key, typeof value === 'function' ? value('') : value]),
+);
+
+const cliTemplates: Record<string, string> = {
+  ...Object.fromEntries(Object.entries(CLI_MESSAGES).map(([k, v]) => [`cli.${k}`, v])),
+  ...Object.fromEntries(Object.entries(INIT_MESSAGES).map(([k, v]) => [`init.${k}`, v])),
+  ...Object.fromEntries(Object.entries(STATUS_MESSAGES).map(([k, v]) => [`status.${k}`, v])),
+  ...Object.fromEntries(Object.entries(bindTemplates).map(([k, v]) => [`bind.${k}`, v])),
+};
+
+const denyTemplates: [string, string][] = DENY_CODES.flatMap((code) => {
+  const plain = denyReason(code);
+  const named = denyReason(code, ['SOME_NAME']);
+  return named === plain ? [[code, plain]] : [[code, plain], [`${code} (named)`, named]];
+});
+
+describe('Guard deny reasons (Requirements 19.3, 19.4)', () => {
+  it.each(denyTemplates)('%s: one plain sentence within the limit, no banned words', (_name, text) => {
+    expect(text.length).toBeLessThanOrEqual(DENY_REASON_MAX_LENGTH);
+    expect(text).not.toMatch(BANNED);
+    expect(text).not.toMatch(CEREMONY);
+    expect(text).not.toMatch(/[\r\n]/);
+    // Plain outcome and a next step.
+    expect(text).toMatch(/^Denied: /);
+    expect(text).toMatch(/\.$/);
+    expect(text).toMatch(/\b(try|ask|fix|bind|run|set|move|check|remove)\b/i);
+    // No stack trace, path or exception name.
+    expect(text).not.toMatch(/\bat \S+:\d+/);
+    expect(text).not.toMatch(/[A-Za-z]+(Error|Exception)\b/);
+    expect(text).not.toMatch(/[A-Za-z]:[\\/]|\/[a-z]+\/|\.(ts|js|json)\b/);
+  });
+
+  it('keeps the limit when names are long', () => {
+    const names = Array.from({ length: 12 }, (_, i) => `A_VERY_LONG_SETTING_NAME_NUMBER_${i}`);
+    for (const code of DENY_CODES) expect(denyReason(code, names).length).toBeLessThanOrEqual(DENY_REASON_MAX_LENGTH);
+  });
+
+  it('calls the binding step "binding" in every reason about it', () => {
+    for (const code of DENY_CODES) {
+      const text = denyReason(code);
+      if (/\bbind/i.test(text)) expect(text).toMatch(/\bbind(ing|ings)?\b|\bbound\b/i);
+    }
+  });
+});
+
+describe('Agent_CLI messages (Requirements 19.1, 19.3, 19.5)', () => {
+  it.each(Object.entries(cliTemplates))('%s: within the limit and no banned words', (_name, text) => {
+    expect(INTERPOLATION_FREE(text).length).toBeLessThanOrEqual(MAX_MESSAGE_LENGTH);
+    expect(text).not.toMatch(BANNED);
+    expect(text).not.toMatch(CEREMONY);
+  });
+
+  it('keeps each help line within the limit and free of banned words', () => {
+    for (const line of HELP_LINES) {
+      expect(line.length).toBeLessThanOrEqual(MAX_MESSAGE_LENGTH);
+      expect(line).not.toMatch(BANNED);
+      expect(line).not.toMatch(CEREMONY);
+    }
+    expect(HELP_TEXT).not.toMatch(BANNED);
+  });
+
+  it('calls the connecting step "binding" in the help text and the bind messages', () => {
+    expect(HELP_TEXT).toMatch(/\bbinding\b/i);
+    expect(bindTemplates['scanIntro']).toMatch(/\bbinding\b/);
+    expect(bindTemplates['waiting']).toMatch(/\bbinding\b/);
+    expect(bindTemplates['success']).toMatch(/^Binding stored/);
+  });
+
+  it('states a plain outcome on security messages', () => {
+    for (const key of ['timedOut', 'rejected', 'subjectMismatch', 'ownerMismatch', 'notConfirmed', 'needOwnerFlag']) {
+      expect(bindTemplates[key], key).toMatch(/Nothing was stored|No binding was stored/);
+    }
+    for (const key of ['ownerInvalid', 'relayInvalid', 'keyMissing', 'keyUnreadable', 'offerFailed', 'storeFailed']) {
+      expect(bindTemplates[key], key).toMatch(/^Error: /);
+    }
+    expect(STATUS_MESSAGES.valid).toMatch(/valid/);
+    expect(STATUS_MESSAGES.notValid).toMatch(/not valid/);
+    expect(INIT_MESSAGES.gitRefused).toMatch(/no key was written/);
+    expect(INIT_MESSAGES.invalidKey).toMatch(/not changed/);
+  });
+});
+
+describe('Telegram approval text (Requirements 19.1, 19.3)', () => {
+  it('has a template within the limit and no banned words', () => {
+    const text = buildApprovalText('', 'https://x.test/a');
+    const template = text.replace('https://x.test/a', '');
+    expect(template.length).toBeLessThanOrEqual(MAX_MESSAGE_LENGTH);
+    expect(text).not.toMatch(BANNED);
+  });
+});

@@ -1,0 +1,12 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "trick-or-trust-guard",
+      "description": "Ask the Owner to approve sensitive tool calls with the Wallet",
+      "trigger": "PreToolUse",
+      "action": { "type": "command", "command": "pnpm exec ttt-guard" },
+      "timeout": 300
+    }
+  ]
+}

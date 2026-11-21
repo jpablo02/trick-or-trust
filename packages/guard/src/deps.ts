@@ -1,0 +1,78 @@
+// Injectable interfaces (Requirement 22.4). Decision logic is pure; all I/O goes through these.
+// Production wiring lives only in `bin/*.ts`. Tests supply the in-memory fakes from `./testing/`.
+
+/** Epoch milliseconds. `sleep` is cancellable. Tests use a virtual clock that advances on sleep. */
+export interface Clock {
+  now(): number;
+  sleep(ms: number, signal?: AbortSignal): Promise<void>;
+}
+
+/** Transport failure kinds a Network implementation rejects with. */
+export type NetworkErrorKind = 'timeout' | 'connect' | 'aborted';
+
+/** Thrown (rejected) by `Network.request` on transport failure. Carries no response data. */
+export class NetworkError extends Error {
+  readonly kind: NetworkErrorKind;
+  constructor(kind: NetworkErrorKind) {
+    super(kind);
+    this.name = 'NetworkError';
+    this.kind = kind;
+  }
+}
+
+/** A thin subset of fetch. The implementation applies the per-call timeout through the Clock. */
+export interface Network {
+  request(req: {
+    method: 'GET' | 'POST';
+    url: string;
+    headers?: Readonly<Record<string, string>>;
+    body?: string;
+    timeoutMs: number;
+  }): Promise<{ status: number; body: string; headers: Readonly<Record<string, string>> }>;
+  // Rejects with NetworkError('timeout' | 'connect' | 'aborted') on transport failure.
+}
+
+export interface Fs {
+  readFile(path: string, maxBytes: number): Promise<string>;
+  writeFileAtomic(path: string, data: string, mode: number): Promise<void>; // temp file + rename
+  appendFile(path: string, data: string, mode: number): Promise<void>;
+  exists(path: string): Promise<boolean>;
+  mkdirp(path: string, mode: number): Promise<void>;
+  realpath(path: string): Promise<string>;
+  stat(path: string): Promise<{ size: number; mtimeMs: number; mode: number } | undefined>;
+  cwd(): string;
+  homedir(): string; // os.homedir(): USERPROFILE on Windows, HOME on POSIX
+  isDirectory(path: string): Promise<boolean>;
+  platform(): 'posix' | 'win32';
+}
+
+export interface Stdin {
+  chunks(): AsyncIterable<Uint8Array>;
+}
+
+/** Reads one line from the terminal. `isInteractive` is false when stdin is not a TTY. */
+export interface Tty {
+  isInteractive(): boolean;
+  readLine(prompt: string, signal: AbortSignal): Promise<string | undefined>; // undefined = EOF
+  write(text: string): void;
+  writeError(text: string): void;
+}
+
+export interface Process {
+  env(name: string): string | undefined;
+  argv(): readonly string[]; // arguments after the script path
+  /** Registers a handler for uncaughtException and one for unhandledRejection. The value is never read. */
+  onFatal(handler: (error: unknown) => void): void;
+  exit(code: 0 | 1 | 2): never;
+  stderr(text: string): void;
+  stdout(text: string): void; // the Guard never calls this in this spec
+}
+
+export interface GuardDeps {
+  clock: Clock;
+  net: Network;
+  fs: Fs;
+  stdin: Stdin;
+  proc: Process;
+  random: (bytes: number) => Uint8Array; // used for pairing codes only; the Seal makes nonces
+}

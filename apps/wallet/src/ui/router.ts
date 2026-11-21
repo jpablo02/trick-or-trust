@@ -8,6 +8,7 @@ export const ROUTES = [
   'offer',
   'bind',
   'challenges',
+  'approve',
   'mandate',
   'agents',
   'settings',

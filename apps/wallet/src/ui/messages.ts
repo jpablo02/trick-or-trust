@@ -12,6 +12,10 @@
 export const MAX_WORDS_TEXT = 20;
 export const MAX_WORDS_LONG = 30;
 export const BANNED_WORDS = [
+  'demon',
+  'devil',
+  'satan',
+  'summon',
   'pact',
   'possession',
   'summoning',
@@ -336,8 +340,10 @@ export function hostErrorMessage(code: string): string {
 
 /** Binding screen strings (task 18.3). Same limits as `text`, `labels` and `errors`; every one mentions "binding" or is a plain label. */
 export const bindScreen = {
-  agentField: 'Agent DID',
-  pasteHelp: 'Paste the agent DID shown by your agent.',
+  agentField: 'Agent binding QR text',
+  pasteHelp: 'Scan the binding QR code from your agent, or paste its text here.',
+  fingerprint: 'Owner fingerprint',
+  fingerprintHint: 'Check that your agent shows the same fingerprint for this binding.',
   next: 'Review the binding',
   confirmTitle: 'Bind this agent?',
   agent: 'Agent',
@@ -374,6 +380,30 @@ export const approvalsUi = {
   responseLabel: 'Response to give to the requester',
   mandateListLabel: 'Mandate',
   mandateValidUntil: 'valid until',
+} as const;
+
+/** Max characters of a Guard approval and binding message (Requirement 19.1). */
+export const MAX_CHARS_GUARD = 120;
+
+/**
+ * Approval and binding delivery messages (task 15.4, Requirements 17-19).
+ * Each is at most 120 characters, states its outcome in plain words and calls the step "binding".
+ */
+export const guardUi = {
+  host_not_allowed: 'Host not allowed. This ghost is not on your list, so nothing was sent.',
+  unreachable: 'The Relay is out haunting elsewhere. Nothing was delivered. Try again.',
+  rejected: 'The Relay turned this away. Nothing was delivered.',
+  expired: 'Too slow, ghost! This request expired and was not approved.',
+  unlock_denied: 'Passkey unlock failed. Nothing was signed. You can try again.',
+  approvalDelivered: 'Treat delivered! Your approval reached the Relay and the agent can go on.',
+  approvalNotDelivered: 'Approval not delivered. The agent is still waiting. Try again before it expires.',
+  bindingDelivered: 'Treat delivered! The binding reached the Relay.',
+  bindingNotSigned: 'The binding was not signed. Nothing was sent.',
+  bindingRejected: 'The Relay rejected this binding. It was not recorded as delivered.',
+  bindingUnreachable: 'The Relay could not be reached. The binding was not delivered.',
+  qrNotValid: 'This QR code is not valid. Nothing was sent. Ask the agent for a new one.',
+  noOwnerKey: 'No owner key yet. Create your key first. Nothing was signed.',
+  notApproved: 'Not approved. Nothing was signed or sent.',
 } as const;
 
 /** PWA strings (task 19.1). Same word limits as `text` and `labels`. */

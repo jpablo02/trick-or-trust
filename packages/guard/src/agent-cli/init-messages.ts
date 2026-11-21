@@ -1,0 +1,29 @@
+// Messages for the Agent_CLI `init` and `status` commands. Templates are English, at most 120
+// characters excluding `{name}` interpolations. They never contain key material.
+
+export const INIT_MESSAGES = {
+  created: 'Your agent has a fresh key. Agent_Did: {did}',
+  existing: 'Your agent already has a key, left untouched. Agent_Did: {did}',
+  gitRefused: 'Refused: {path} is inside a Git work tree, so no key was written. Pick a store outside the repo.',
+  invalidKey: 'The key file {path} is not a valid agent key. It was not changed, so fix or remove it first.',
+  writeFailed: 'Could not write the agent key ({cause}). No key file was left behind.',
+  checkFailed: 'Could not check the key store ({cause}). Nothing was written.',
+  win32Warning:
+    'Warning: Windows cannot limit these files to your user here, so keep the key store folder private.',
+} as const;
+
+export const STATUS_MESSAGES = {
+  agentDid: 'Agent_Did: {did}',
+  expires: 'Binding expires: {date}',
+  valid: 'Binding status: valid',
+  notValid: 'Binding status: not valid ({reason})',
+  noBinding: 'No binding exists yet. Run "ttt-agent bind" to ask your owner for one.',
+  noKey: 'No agent key found in {path}. Run "ttt-agent init" first.',
+  keyUnreadable: 'The agent key in {path} could not be read, so the binding was not checked.',
+  bindingUnreadable: 'The binding file in {path} could not be read. Status: not valid.',
+} as const;
+
+/** Replaces `{name}` placeholders. Unknown names are left as they are. */
+export function fill(template: string, values: Readonly<Record<string, string>>): string {
+  return template.replace(/\{(\w+)\}/g, (whole, name: string) => values[name] ?? whole);
+}

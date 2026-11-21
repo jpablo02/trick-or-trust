@@ -1,0 +1,194 @@
+import { issueBinding } from '@trick-or-trust/seal';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { AGENT_KEY_FILE, BINDING_FILE } from '../keystore.js';
+import {
+  agentKey,
+  attackerKey,
+  createFakeTty,
+  createTestWorld,
+  ownerKey,
+  type FakeTtyOptions,
+  type NetStep,
+} from '../testing/index.js';
+import { BIND_CONFIRM_TIMEOUT_MS, BIND_TIMEOUT_MS, runBind, type BindOptions } from './bind.js';
+
+const STORE = '/home/tester/.trick-or-trust/agent';
+const RELAY = 'https://relay.example';
+const OFFER_ID = 'o'.repeat(43);
+const DAY = 86_400_000;
+
+let owner: Awaited<ReturnType<typeof ownerKey>>;
+let agent: Awaited<ReturnType<typeof agentKey>>;
+let other: Awaited<ReturnType<typeof attackerKey>>;
+
+beforeAll(async () => {
+  owner = await ownerKey();
+  agent = await agentKey();
+  other = await attackerKey();
+});
+
+async function credentialFor(world: ReturnType<typeof createTestWorld>, subject: string): Promise<string> {
+  const now = world.clock.now();
+  const r = await issueBinding({ ownerKey: owner.signer, agentDid: subject, expiresAt: now + 30 * DAY }, { clock: () => now });
+  if (!r.ok) throw new Error('issue failed');
+  return r.value.credential;
+}
+
+interface Setup {
+  world: ReturnType<typeof createTestWorld>;
+  tty: ReturnType<typeof createFakeTty>;
+  options: BindOptions;
+  run: () => Promise<0 | 1>;
+  bindingPath: string;
+}
+
+async function setup(opts: {
+  tty?: FakeTtyOptions;
+  owner?: string | undefined;
+  credential?: string | ((world: ReturnType<typeof createTestWorld>) => Promise<string>);
+  poll?: NetStep[];
+  post?: NetStep;
+}): Promise<Setup> {
+  const world = createTestWorld();
+  world.fs.seedFile(`${STORE}/${AGENT_KEY_FILE}`, JSON.stringify({ v: 1, privateJwk: agent.privateJwk }), 0o600);
+  const cred =
+    typeof opts.credential === 'function'
+      ? await opts.credential(world)
+      : (opts.credential ?? (await credentialFor(world, agent.did)));
+  world.net.script(`${RELAY}/v1/bindings/`, opts.poll ?? [{ status: 204 }, { status: 200, body: JSON.stringify({ credential: cred }) }], 'GET');
+  world.net.script(`${RELAY}/v1/bindings`, opts.post ?? { status: 201, body: JSON.stringify({ id: OFFER_ID }) }, 'POST');
+  const tty = createFakeTty(opts.tty);
+  const options: BindOptions = { relayOrigin: RELAY, storeDir: STORE, owner: opts.owner };
+  return {
+    world,
+    tty,
+    options,
+    bindingPath: `${STORE}/${BINDING_FILE}`,
+    run: () => runBind({ ...world.deps, tty }, options),
+  };
+}
+
+describe('runBind', () => {
+  it('posts the offer, shows QR and text, polls with the pairing header and stores with --owner', async () => {
+    const s = await setup({ owner: owner.did });
+    expect(await s.run()).toBe(0);
+
+    const post = s.world.net.requests[0]!;
+    expect(post.method).toBe('POST');
+    const body = JSON.parse(post.body ?? '{}') as { agentDid: string; pairingCode: string };
+    expect(body.agentDid).toBe(agent.did);
+    expect(body.pairingCode).toMatch(/^[A-Za-z0-9_-]{43}$/);
+
+    const polls = s.world.net.requests.filter((r) => r.method === 'GET');
+    expect(polls).toHaveLength(2);
+    for (const p of polls) {
+      expect(p.url).toBe(`${RELAY}/v1/bindings/${OFFER_ID}/credential`);
+      expect(p.headers?.['x-pairing-code']).toBe(body.pairingCode);
+    }
+    expect(s.world.clock.sleeps).toContain(2000);
+
+    const out = s.tty.written.join('');
+    expect(out).toContain(agent.did);
+    expect(out).toContain(RELAY);
+    expect(out).toContain(OFFER_ID);
+    expect(out).not.toContain(body.pairingCode);
+    expect(out).toMatch(/Owner fingerprint: ([0-9A-F]{4}-){3}[0-9A-F]{4}/);
+    expect(s.tty.prompts).toHaveLength(0);
+
+    const stored = JSON.parse(s.world.fs.read(s.bindingPath) ?? '{}') as { v: number; credential: string };
+    expect(stored.v).toBe(1);
+    expect(stored.credential.length).toBeGreaterThan(0);
+    expect(s.world.fs.modeOf(s.bindingPath)).toBe(0o600);
+    expect(s.tty.written.join('')).toContain('Binding stored');
+  });
+
+  it('stores after the user types y without --owner', async () => {
+    const s = await setup({ tty: { lines: ['Y'] } });
+    expect(await s.run()).toBe(0);
+    expect(s.tty.prompts).toHaveLength(1);
+    expect(s.world.fs.read(s.bindingPath)).toBeDefined();
+  });
+
+  it.each([['n'], ['yes'], [''], [undefined]])('discards when the answer is %j', async (answer) => {
+    const s = await setup({ tty: { lines: [answer] } });
+    expect(await s.run()).toBe(1);
+    expect(s.world.fs.read(s.bindingPath)).toBeUndefined();
+    expect(s.tty.errors.join('')).toContain('not confirmed');
+  });
+
+  it('discards when no answer arrives within 60 s', async () => {
+    const s = await setup({ tty: { lines: [] } });
+    const before = s.world.clock.now();
+    expect(await s.run()).toBe(1);
+    expect(s.world.clock.sleeps).toContain(BIND_CONFIRM_TIMEOUT_MS);
+    expect(s.world.clock.now() - before).toBeGreaterThanOrEqual(BIND_CONFIRM_TIMEOUT_MS);
+    expect(s.world.fs.read(s.bindingPath)).toBeUndefined();
+  });
+
+  it('discards in a non-interactive run without --owner', async () => {
+    const s = await setup({ tty: { interactive: false } });
+    expect(await s.run()).toBe(1);
+    expect(s.tty.errors.join('')).toContain('--owner');
+    expect(s.world.fs.read(s.bindingPath)).toBeUndefined();
+  });
+
+  it('rejects an invalid --owner before any network call', async () => {
+    const s = await setup({ owner: 'did:web:example.com' });
+    expect(await s.run()).toBe(1);
+    expect(s.world.net.requests).toHaveLength(0);
+    expect(s.tty.written).toHaveLength(0);
+    expect(s.tty.errors.join('')).toContain('--owner');
+  });
+
+  it('prints both fingerprints and stores nothing when the Owner differs from the pin', async () => {
+    const s = await setup({ owner: other.did });
+    expect(await s.run()).toBe(1);
+    const err = s.tty.errors.join('');
+    expect(err).toContain('Pinned Owner fingerprint');
+    expect(err).toContain('Received Owner fingerprint');
+    expect(s.world.fs.read(s.bindingPath)).toBeUndefined();
+  });
+
+  it('discards a credential issued for another agent key', async () => {
+    const s = await setup({ owner: owner.did, credential: (w) => credentialFor(w, other.did) });
+    expect(await s.run()).toBe(1);
+    expect(s.world.fs.read(s.bindingPath)).toBeUndefined();
+  });
+
+  it('discards a credential that fails verifyBinding', async () => {
+    const s = await setup({ owner: owner.did, credential: 'not-a-credential' });
+    expect(await s.run()).toBe(1);
+    expect(s.tty.errors.join('')).toContain('rejected');
+    expect(s.world.fs.read(s.bindingPath)).toBeUndefined();
+  });
+
+  it('renders no QR and stores nothing when the Relay rejects the offer', async () => {
+    const s = await setup({ owner: owner.did, post: { status: 503 } });
+    expect(await s.run()).toBe(1);
+    expect(s.tty.written).toHaveLength(0);
+    expect(s.tty.errors.join('')).toContain('could not be posted');
+    expect(s.world.fs.read(s.bindingPath)).toBeUndefined();
+  });
+
+  it('renders no QR when the Relay is unreachable', async () => {
+    const s = await setup({ owner: owner.did, post: { drop: 'connect' } });
+    expect(await s.run()).toBe(1);
+    expect(s.tty.written).toHaveLength(0);
+  });
+
+  it('times out 300 s after the offer was posted', async () => {
+    const s = await setup({ owner: owner.did, poll: [{ status: 204 }] });
+    const before = s.world.clock.now();
+    expect(await s.run()).toBe(1);
+    expect(s.world.clock.now() - before).toBe(BIND_TIMEOUT_MS);
+    expect(s.tty.errors.join('')).toContain('timed out');
+    expect(s.world.fs.read(s.bindingPath)).toBeUndefined();
+  });
+
+  it('fails before any network call when the agent key file is invalid', async () => {
+    const s = await setup({ owner: owner.did });
+    s.world.fs.seedFile(`${STORE}/${AGENT_KEY_FILE}`, 'garbage', 0o600);
+    expect(await s.run()).toBe(1);
+    expect(s.world.net.requests).toHaveLength(0);
+  });
+});

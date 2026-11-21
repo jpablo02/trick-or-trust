@@ -10,7 +10,7 @@ import { createWebAuthnDouble, deterministicPrf, type WebAuthnDouble } from '../
 import { createUnlockGate } from '../../unlock/gate.js';
 import { GrantLedger } from '../../unlock/grant-ledger.js';
 import { addIncomingChallenge, clearIncomingChallenges } from '../challenge-inbox.js';
-import { approvalsUi, labels, text } from '../messages.js';
+import { approvalsUi, guardUi, labels, text } from '../messages.js';
 import { Challenges } from './Challenges.js';
 
 vi.mock('@simplewebauthn/browser', () => ({
@@ -314,5 +314,100 @@ describe('Mandate form on the decision screen', () => {
     expect(rig.double.getCalls.length).toBe(before);
     expect((screen.getByLabelText(approvalsUi.mandateDuration) as HTMLInputElement).value).toBe('5000');
     expect(await rig.store.listMandates()).toEqual([]);
+  });
+});
+
+describe('Posting the signed response to the Relay', () => {
+  const relay = { origin: 'https://relay.example', id: 'A'.repeat(43) };
+  const reply = (status: number): Response => new Response(null, { status });
+
+  function withFetch(rig: Rig, ...answers: Array<number | Error>): ReturnType<typeof vi.fn> {
+    const f = vi.fn(async () => {
+      const a = answers.shift() ?? 202;
+      if (a instanceof Error) throw a;
+      return reply(a);
+    });
+    rig.services.fetch = f as unknown as typeof fetch;
+    return f;
+  }
+
+  it('posts the signed response once after approval and shows it was delivered', async () => {
+    const rig = await makeRig(true);
+    const f = withFetch(rig, 202);
+    addIncomingChallenge({ challenge: challengeAt(rig, 60_000), relay });
+    show(rig);
+    await screen.findByTestId('challenge-card');
+    fireEvent.click(approveBtn());
+    await screen.findByText(guardUi.approvalDelivered);
+    expect(f).toHaveBeenCalledTimes(1);
+    const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe(`${relay.origin}/v1/challenges/${relay.id}/response`);
+    expect(JSON.parse(String(init.body)).jws).toEqual(expect.any(String));
+  });
+
+  it('posts nothing for a challenge without a relay field', async () => {
+    const rig = await makeRig(true);
+    const f = withFetch(rig);
+    addIncomingChallenge({ challenge: challengeAt(rig, 60_000) });
+    show(rig);
+    await screen.findByTestId('challenge-card');
+    fireEvent.click(approveBtn());
+    await screen.findByTestId('challenge-response');
+    expect(f).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('relay-delivery')).toBeNull();
+  });
+
+  it('shows "not delivered" on failure and retries with the same signed response, signing once', async () => {
+    const rig = await makeRig(true);
+    const f = withFetch(rig, 500, 202);
+    const before = rig.double.getCalls.length;
+    addIncomingChallenge({ challenge: challengeAt(rig, 60_000), relay });
+    show(rig);
+    await screen.findByTestId('challenge-card');
+    fireEvent.click(approveBtn());
+    await screen.findByText(guardUi.approvalNotDelivered);
+    expect(screen.getByTestId('challenge-card')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: labels.retry }));
+    await screen.findByText(guardUi.approvalDelivered);
+    expect(f).toHaveBeenCalledTimes(2);
+    expect(f.mock.calls[1]?.[1]).toMatchObject({ body: (f.mock.calls[0]?.[1] as RequestInit).body });
+    expect(rig.double.getCalls.length - before).toBe(1);
+  });
+
+  it('reports an unreachable Relay as not delivered', async () => {
+    const rig = await makeRig(true);
+    withFetch(rig, new Error('down'));
+    addIncomingChallenge({ challenge: challengeAt(rig, 60_000), relay });
+    show(rig);
+    await screen.findByTestId('challenge-card');
+    fireEvent.click(approveBtn());
+    await screen.findByText(guardUi.approvalNotDelivered);
+  });
+
+  it('never posts on decline or a cancelled passkey check', async () => {
+    const rig = await makeRig(true);
+    const f = withFetch(rig);
+    addIncomingChallenge({ challenge: challengeAt(rig, 60_000), relay });
+    show(rig);
+    await screen.findByTestId('challenge-card');
+    rig.double.settings.outcome = 'cancel';
+    fireEvent.click(approveBtn());
+    await screen.findByTestId('challenge-error');
+    fireEvent.click(screen.getByRole('button', { name: labels.deny }));
+    await screen.findByText(text.challenge.denied);
+    expect(f).not.toHaveBeenCalled();
+  });
+
+  it('never signs or posts once the challenge expired', async () => {
+    const rig = await makeRig(true);
+    const f = withFetch(rig);
+    const before = rig.double.getCalls.length;
+    addIncomingChallenge({ challenge: challengeAt(rig, 10_000), relay });
+    show(rig);
+    await screen.findByTestId('challenge-card');
+    rig.advance(10_000);
+    await waitFor(() => expect(approveBtn().disabled).toBe(true), { timeout: 1000 });
+    expect(f).not.toHaveBeenCalled();
+    expect(rig.double.getCalls.length).toBe(before);
   });
 });

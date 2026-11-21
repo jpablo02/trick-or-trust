@@ -1,0 +1,7 @@
+{
+  "hooks": {
+    "preToolUse": [
+      { "matcher": "*", "command": "pnpm exec ttt-guard", "timeout_ms": 300000 }
+    ]
+  }
+}

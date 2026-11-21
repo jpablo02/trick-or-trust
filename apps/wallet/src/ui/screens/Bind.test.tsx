@@ -1,31 +1,34 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { encodeBindPayload } from '@trick-or-trust/guard/wire';
+import { ownerFingerprint } from '@trick-or-trust/seal';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppProvider, type AppServices } from '../../app-context.js';
 import { loadWalletConfig } from '../../config.js';
 import { MemoryKeyStore } from '../../store/memory-store.js';
-import type { OwnerKeyRecord, StoredPerson } from '../../store/types.js';
+import type { OwnerKeyRecord } from '../../store/types.js';
 import { generateTestKey } from '../../testing/keys.js';
-import { bindScreen, errors, labels, text } from '../messages.js';
-import { Bind, shortenDid } from './Bind.js';
+import { bindScreen, guardUi, labels } from '../messages.js';
+import { Bind } from './Bind.js';
 
-const issue = vi.fn();
-vi.mock('../../flows/binding.js', async (importActual) => ({
-  ...(await importActual<typeof import('../../flows/binding.js')>()),
-  issueOwnerBinding: (...args: unknown[]) => issue(...args),
+const deliver = vi.fn();
+vi.mock('../../flows/bind-agent.js', async (importActual) => ({
+  ...(await importActual<typeof import('../../flows/bind-agent.js')>()),
+  deliverBinding: (...args: unknown[]) => deliver(...args),
 }));
 
 const ISSUER = 'https://registry.example';
+const RELAY = 'https://relay.example';
 const NOW = Date.UTC(2026, 5, 1);
+const OFFER_ID = 'A'.repeat(43);
 
-async function setup(mode: 'prf' | 'policy', withPerson = true) {
+async function setup(mode: 'prf' | 'policy', opts: { withOwner?: boolean; hosts?: string[] } = {}) {
   const store = new MemoryKeyStore();
   const owner = await generateTestKey();
   const agent = await generateTestKey();
-  store.getOwner = async () => ({ mode, did: owner.did, createdAt: NOW }) as unknown as OwnerKeyRecord;
-  if (withPerson) {
-    const p: StoredPerson = { id: 'p1', issuer: ISSUER, name: 'Victor Frankenstein', expiresAt: NOW + 1e9, token: 't' };
-    await store.replacePerson(ISSUER, p);
+  if (opts.withOwner !== false) {
+    store.getOwner = async () => ({ mode, did: owner.did, createdAt: NOW }) as unknown as OwnerKeyRecord;
   }
+  await store.setHosts(opts.hosts ?? [RELAY]);
   const key = await generateTestKey();
   const services: AppServices = {
     store,
@@ -45,32 +48,27 @@ async function setup(mode: 'prf' | 'policy', withPerson = true) {
   return { owner, agent };
 }
 
-async function toConfirm(agentDid: string): Promise<void> {
-  fireEvent.change(await screen.findByLabelText(bindScreen.agentField), { target: { value: agentDid } });
+const payloadFor = (did: string, relay = RELAY): string => encodeBindPayload({ did, relay, id: OFFER_ID });
+
+async function submit(text: string): Promise<void> {
+  fireEvent.change(await screen.findByLabelText(bindScreen.agentField), { target: { value: text } });
   fireEvent.click(screen.getByRole('button', { name: bindScreen.next }));
 }
 
-beforeEach(() => issue.mockReset());
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
+beforeEach(() => deliver.mockReset());
+afterEach(() => cleanup());
 
 describe('Bind screen', () => {
-  it('shows the confirmation with the short DID, owner name and 30 days preselected', async () => {
-    const { agent } = await setup('prf');
-    await toConfirm(agent.did);
-    expect(screen.getByText(bindScreen.confirmTitle)).toBeTruthy();
-    expect(screen.getByTestId('bind-agent').textContent).toBe(shortenDid(agent.did));
-    expect(screen.getByTestId('bind-agent').textContent).not.toBe(agent.did);
-    expect(screen.getByTestId('bind-owner').textContent).toBe('Victor Frankenstein');
-    for (const days of [1, 7, 30] as const) {
-      expect(screen.getByLabelText(bindScreen.validityOption[days])).toBeTruthy();
-    }
-    expect((screen.getByLabelText(bindScreen.validityOption[30]) as HTMLInputElement).checked).toBe(true);
+  it('shows the Agent_Did, the own Owner fingerprint and the 30-day lifetime', async () => {
+    const { owner, agent } = await setup('prf');
+    await submit(payloadFor(agent.did));
+    expect(await screen.findByTestId('bind-confirm')).toBeTruthy();
+    expect(screen.getByTestId('bind-agent').textContent).toBe(agent.did);
+    const fp = await ownerFingerprint(owner.did);
+    expect(fp.ok && screen.getByTestId('bind-fingerprint').textContent).toBe(fp.ok ? fp.value : '');
+    expect(screen.getByTestId('bind-lifetime').textContent).toContain(bindScreen.validityOption[30]);
     expect(screen.getByRole('button', { name: labels.bind })).toBeTruthy();
-    expect(screen.getByRole('button', { name: labels.cancel })).toBeTruthy();
-    expect(screen.queryByTestId('policy-notice')).toBeNull();
+    expect(deliver).not.toHaveBeenCalled();
   });
 
   it('shows the Policy_Mode notice only in policy mode', async () => {
@@ -78,53 +76,73 @@ describe('Bind screen', () => {
     expect(await screen.findByTestId('policy-notice')).toBeTruthy();
   });
 
-  it('rejects an invalid DID, the owner own key, and a missing person credential', async () => {
-    const { owner } = await setup('prf');
-    await toConfirm('not-a-did');
-    expect((await screen.findByRole('alert')).textContent).toBe(errors.binding.invalidRequest);
-    await toConfirm(owner.did);
-    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(bindScreen.ownKey));
+  it.each([
+    ['not a payload', 'not-a-payload'],
+    ['a payload that is too long', 'x'.repeat(5000)],
+  ])('shows the QR-not-valid message for %s and does not deliver', async (_n, input) => {
+    await setup('prf');
+    await submit(input);
+    expect((await screen.findByRole('alert')).textContent).toBe(guardUi.qrNotValid);
+    expect(screen.queryByTestId('bind-confirm')).toBeNull();
+    expect(deliver).not.toHaveBeenCalled();
+  });
+
+  it('rejects a Relay host that is not on the allow-list', async () => {
+    const { agent } = await setup('prf');
+    await submit(payloadFor(agent.did, 'https://evil.example'));
+    expect((await screen.findByRole('alert')).textContent).toBe(guardUi.host_not_allowed);
     expect(screen.queryByTestId('bind-confirm')).toBeNull();
   });
 
-  it('blocks the binding when there is no person credential', async () => {
-    const { agent } = await setup('prf', false);
-    await toConfirm(agent.did);
-    expect((await screen.findByRole('alert')).textContent).toBe(errors.binding.noPerson);
+  it('rejects the owner own key', async () => {
+    const { owner } = await setup('prf');
+    await submit(payloadFor(owner.did));
+    expect((await screen.findByRole('alert')).textContent).toBe(bindScreen.ownKey);
   });
 
-  it('cancel returns to the input without signing', async () => {
+  it('asks for an owner key when there is none', async () => {
+    await setup('prf', { withOwner: false });
+    expect((await screen.findByRole('alert')).textContent).toBe(guardUi.noOwnerKey);
+    expect(screen.queryByLabelText(bindScreen.agentField)).toBeNull();
+  });
+
+  it('cancel returns to the input without delivering', async () => {
     const { agent } = await setup('prf');
-    await toConfirm(agent.did);
-    fireEvent.click(screen.getByRole('button', { name: labels.cancel }));
+    await submit(payloadFor(agent.did));
+    fireEvent.click(await screen.findByRole('button', { name: labels.cancel }));
     expect(await screen.findByLabelText(bindScreen.agentField)).toBeTruthy();
-    expect(issue).not.toHaveBeenCalled();
+    expect(deliver).not.toHaveBeenCalled();
   });
 
-  it('issues with the chosen validity, then offers Copy and Share', async () => {
+  it('delivers the 30-day offer and shows the delivered message', async () => {
     const { agent } = await setup('prf');
-    issue.mockResolvedValue({ ok: true, value: { id: 'b1', agentDid: agent.did, expiresAt: 1, credential: 'cred.jwt', createdAt: 1 } });
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    const share = vi.fn().mockResolvedValue(undefined);
-    vi.stubGlobal('navigator', { clipboard: { writeText }, share });
-    await toConfirm(agent.did);
-    fireEvent.click(screen.getByLabelText(bindScreen.validityOption[7]));
-    fireEvent.click(screen.getByRole('button', { name: labels.bind }));
-    expect((await screen.findByTestId('bind-done')).textContent).toContain(text.binding.done);
-    expect(issue.mock.calls[0]?.[0]).toEqual({ agentDid: agent.did, validityDays: 7 });
-
-    fireEvent.click(screen.getByRole('button', { name: bindScreen.copy }));
-    await waitFor(() => expect(writeText).toHaveBeenCalledWith('cred.jwt'));
-    fireEvent.click(screen.getByRole('button', { name: bindScreen.share }));
-    await waitFor(() => expect(share).toHaveBeenCalledWith({ text: 'cred.jwt' }));
+    deliver.mockImplementation(async (...args: unknown[]) => {
+      (args[1] as { recordDelivered?: (b: unknown) => void } | undefined)?.recordDelivered?.({});
+      return { ok: true, value: {} };
+    });
+    await submit(payloadFor(agent.did));
+    fireEvent.click(await screen.findByRole('button', { name: labels.bind }));
+    expect((await screen.findByTestId('bind-done')).textContent).toContain(guardUi.bindingDelivered);
+    expect(deliver.mock.calls[0]?.[0]).toMatchObject({
+      agentDid: agent.did,
+      relayOrigin: RELAY,
+      offerId: OFFER_ID,
+      validityDays: 30,
+    });
   });
 
-  it('shows a mapped error and keeps the confirmation when signing is not approved', async () => {
+  it.each([
+    ['unlock not approved', { code: 'not_signed', cause: { code: 'not_confirmed', reason: 'cancelled' } }, guardUi.bindingNotSigned],
+    ['Relay rejection', { code: 'relay_rejected', status: 400 }, guardUi.bindingRejected],
+    ['Relay unreachable', { code: 'relay_unreachable' }, guardUi.bindingUnreachable],
+    ['blocked host', { code: 'host_not_allowed' }, guardUi.host_not_allowed],
+  ])('shows the matching message on %s and keeps the confirmation', async (_n, error, message) => {
     const { agent } = await setup('prf');
-    issue.mockResolvedValue({ ok: false, error: { code: 'not_confirmed', reason: 'cancelled' } });
-    await toConfirm(agent.did);
-    fireEvent.click(screen.getByRole('button', { name: labels.bind }));
-    expect((await screen.findByRole('alert')).textContent).toBe(errors.unlock.notApproved);
+    deliver.mockResolvedValue({ ok: false, error });
+    await submit(payloadFor(agent.did));
+    fireEvent.click(await screen.findByRole('button', { name: labels.bind }));
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(message));
+    expect(screen.queryByTestId('bind-done')).toBeNull();
     expect(screen.getByTestId('bind-confirm')).toBeTruthy();
   });
 });

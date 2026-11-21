@@ -3,6 +3,8 @@ import { useApp } from '../../app-context.js';
 import { approveChallenge, denyChallenge, expireChallenge, receiveChallenge } from '../../flows/challenge.js';
 import type { ChallengeError } from '../../flows/challenge.js';
 import { approveChallengeWithMandate } from '../../flows/mandate.js';
+import { postRelayResponse, type RelayErrorCode } from '../../flows/relay.js';
+import type { ChallengeResponse } from '@trick-or-trust/seal';
 import type { MandateField, MandateFlowError } from '../../flows/mandate.js';
 import type { UnlockMode } from '../../store/types.js';
 import {
@@ -10,7 +12,7 @@ import {
   useIncomingChallenges,
   type IncomingChallenge,
 } from '../challenge-inbox.js';
-import { approvalsUi, errors, labels, text } from '../messages.js';
+import { approvalsUi, errors, guardUi, labels, text } from '../messages.js';
 import { PolicyNotice } from '../PolicyNotice.js';
 import { ProgressButton } from '../ProgressButton.js';
 import { useFlow, type FlowOutcome } from '../useFlow.js';
@@ -28,6 +30,14 @@ import { ScreenFrame } from './ScreenFrame.js';
 export const TICK_MS = 250;
 
 type Decision = 'approved' | 'denied' | 'expired';
+
+type Delivery = 'idle' | 'sending' | 'delivered' | 'failed';
+
+function relayFailureMessage(code: RelayErrorCode | 'expired'): string {
+  if (code === 'host_not_allowed') return guardUi.host_not_allowed;
+  if (code === 'expired') return guardUi.expired;
+  return guardUi.approvalNotDelivered;
+}
 
 function unlockMessage(reason: string): string {
   if (reason === 'timeout') return errors.unlock.timeout;
@@ -92,6 +102,10 @@ function DecisionCard({
   const [unboundConfirmed, setUnboundConfirmed] = useState(false);
   const [invalid, setInvalid] = useState<readonly MandateField[]>([]);
   const [unbound, setUnbound] = useState<boolean | undefined>(undefined);
+  const [delivery, setDelivery] = useState<Delivery>('idle');
+  const [deliveryError, setDeliveryError] = useState<string | undefined>(undefined);
+  const signed = useRef<ChallengeResponse | undefined>(undefined);
+  const sending = useRef(false);
 
   const expired = now >= challenge.expiresAt;
 
@@ -112,6 +126,29 @@ function DecisionCard({
     };
   }, [services, requestsMandate, agentDid]);
 
+  /** Posts the already signed response. Retries resend the same response; nothing is signed again. */
+  const deliver = async (): Promise<void> => {
+    const relay = item.relay;
+    const res = signed.current;
+    if (relay === undefined || res === undefined || sending.current) return;
+    if (services.clock() >= challenge.expiresAt) {
+      setDelivery('failed');
+      setDeliveryError(relayFailureMessage('expired'));
+      return;
+    }
+    sending.current = true;
+    setDelivery('sending');
+    setDeliveryError(undefined);
+    const r = await postRelayResponse(services.fetch, relay.origin, relay.id, res);
+    sending.current = false;
+    if (r.ok) {
+      setDelivery('delivered');
+    } else {
+      setDelivery('failed');
+      setDeliveryError(relayFailureMessage(r.error.code));
+    }
+  };
+
   const flow = useFlow(async (): Promise<FlowOutcome> => {
     setInvalid([]);
     if (requestsMandate && agentDid !== undefined) {
@@ -125,8 +162,10 @@ function DecisionCard({
         services,
       );
       if (r.ok) {
+        signed.current = r.value.response;
         setResponse(JSON.stringify(r.value.response));
         setDecision('approved');
+        void deliver();
         return { ok: true };
       }
       if (r.error.code === 'invalid_form') setInvalid(r.error.fields);
@@ -135,8 +174,10 @@ function DecisionCard({
     }
     const r = await approveChallenge(challenge, services);
     if (r.ok) {
+      signed.current = r.value.response;
       setResponse(JSON.stringify(r.value.response));
       setDecision('approved');
+      void deliver();
       return { ok: true };
     }
     if (r.error.code === 'expired') setDecision('expired');
@@ -217,6 +258,16 @@ function DecisionCard({
                 {response}
               </code>
             </>
+          ) : null}
+        </div>
+      ) : null}
+      {decision === 'approved' && item.relay !== undefined ? (
+        <div role="status" data-testid="relay-delivery">
+          {delivery === 'sending' ? <p>{text.challenge.signing}</p> : null}
+          {delivery === 'delivered' ? <p>{guardUi.approvalDelivered}</p> : null}
+          {delivery === 'failed' ? <p role="alert">{deliveryError}</p> : null}
+          {delivery === 'failed' && !expired ? (
+            <ProgressButton label={labels.retry} variant="secondary" onClick={() => void deliver()} />
           ) : null}
         </div>
       ) : null}

@@ -89,3 +89,16 @@ The Wallet is the second consumer of this spec: it builds a `Signer` over its no
 | MCP | none | No MCP servers were used while building the Wallet. | |
 
 Threat model notes for the Wallet (Policy_Mode and PRF_Mode) are in [threat-model.md](threat-model.md).
+
+## Guard (guard and relay)
+
+| Feature | Artifact | Description | Link |
+|---|---|---|---|
+| Spec | `.kiro/specs/guard` | One combined spec covers the Guard package (`packages/guard`), the Relay service (`apps/relay`) and the Wallet change that posts approvals to the Relay. Requirements, design and tasks were written first, and tasks were executed one at a time from `tasks.md`, each traced to requirements. | [guard](../.kiro/specs/guard) |
+| Hooks | `PreToolUse` Guard hooks: `packages/guard/hooks/ide.json`, `cli-v3.json`, `cli-agent-snippet.json` | The Guard runs as a `PreToolUse` hook (`ttt-guard`) in Kiro IDE and Kiro CLI. It intercepts sensitive tool calls, asks the Seal for the Owner's signed approval through the Relay and exits with a block code on denial or timeout (fail closed). The hook timeout is 300 s and the Guard exits within 290 s. | [hooks](../packages/guard/hooks) |
+| Hooks | Crew Hooks-page hooks: `packages/guard/hooks/crew-hooks.json` | A Crew_Hooks_File template with one `PreToolUse` hook for each Crew canonical tool id, using `--assume-sensitive`, imported through the Kiro Crew Hooks page. It is not delivered through `agent.kiro_hooks` or Agent_Spec hooks, because a crash or timeout there lets the tool run. | [hooks](../packages/guard/hooks) |
+| Steering | `.kiro/steering/product.md`, `tech.md`, `structure.md` | The three rule files shaped the Guard: deterministic identity decisions with no LLM on the verification path, fail closed, single-use time-limited challenges, no custom crypto (Seal only), `packages/guard` depends on the Seal and never the reverse, tests next to code. | [steering](../.kiro/steering) |
+| Crew | `packages/guard/hooks/crew-hooks.json`, `packages/guard/agents/trick-or-trust.json` and the Crew bot | The hook config gates every permission request that reaches the Crew permission gate, including Telegram and WhatsApp turns. The Agent_Spec `trick-or-trust` pre-approves only read tools (`fs_read`, `grep`, `glob`) and an MCP server without `autoApprove`, so sensitive calls reach the gate. The Crew bot runs with that spec. Coverage limits are in [threat-model.md](threat-model.md). | [agents](../packages/guard/agents) |
+| Property-based testing | `packages/guard/src/**/*.property.test.ts`, `apps/relay/src/**/*.property.test.ts` | The 54 correctness properties in the design are fast-check tests, at least 100 runs each, tagged with their property number and requirements. They cover the Guard decision rules (wrong signer, reused or expired challenge, mismatched action always denied), the Relay as an untrusted transport, and fail-closed behavior on every error or timeout. | [packages/guard/src](../packages/guard/src) |
+
+No MCP servers were used while building the Guard. The `.kiro/hooks` folder stays empty: the Guard hooks are shipped as configs in `packages/guard/hooks` for the user's own Kiro, not enabled on this repository.

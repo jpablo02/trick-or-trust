@@ -1,0 +1,31 @@
+{
+  "hooks": [
+    {
+      "id": "trick-or-trust-guard-shell",
+      "name": "Trick or Trust Guard: shell",
+      "event": "PreToolUse",
+      "matcher": "execute_bash",
+      "command": "node \"{{GUARD_ROOT}}/packages/guard/dist/bin/guard.js\" --assume-sensitive",
+      "timeout": 300,
+      "enabled": true
+    },
+    {
+      "id": "trick-or-trust-guard-write",
+      "name": "Trick or Trust Guard: file writes",
+      "event": "PreToolUse",
+      "matcher": "fs_write",
+      "command": "node \"{{GUARD_ROOT}}/packages/guard/dist/bin/guard.js\" --assume-sensitive",
+      "timeout": 300,
+      "enabled": true
+    },
+    {
+      "id": "trick-or-trust-guard-mcp",
+      "name": "Trick or Trust Guard: Trick or Trust MCP tools",
+      "event": "PreToolUse",
+      "matcher": "*trick-or-trust*",
+      "command": "node \"{{GUARD_ROOT}}/packages/guard/dist/bin/guard.js\" --assume-sensitive",
+      "timeout": 300,
+      "enabled": true
+    }
+  ]
+}
