@@ -66,6 +66,64 @@ describe('challenge flow', () => {
     expect(!a.ok && a.error.code).toBe('already_decided');
   });
 
+  it('deny records first, then asks the gate once, signs and returns a decline', async () => {
+    const { deps, store } = await setup();
+    const c = await receive(deps);
+    let stateAtGate: string | undefined;
+    const original = deps.gate.request.bind(deps.gate);
+    const gate = vi.spyOn(deps.gate, 'request');
+    gate.mockImplementation(async (steps) => {
+      stateAtGate = (await store.getChallenge('n-1'))?.state;
+      return original(steps);
+    });
+    const r = await denyChallenge(c, deps);
+    expect(r.recorded).toBe('recorded');
+    expect(r.decline?.jws.split('.').length).toBe(3);
+    expect(gate).toHaveBeenCalledTimes(1);
+    expect(stateAtGate).toBe('denied');
+    expect((await store.getChallenge('n-1'))?.state).toBe('denied');
+  });
+
+  it('deny returns no decline but keeps the denial when the unlock is cancelled', async () => {
+    const { deps, store, port } = await setup();
+    const c = await receive(deps);
+    port.settings.outcome = 'cancel';
+    const r = await denyChallenge(c, deps);
+    expect(r).toEqual({ recorded: 'recorded' });
+    expect((await store.getChallenge('n-1'))?.state).toBe('denied');
+    expect((await store.listActivity()).map((a) => a.kind)).toEqual(['denied']);
+  });
+
+  it('deny returns no decline and does not call the gate when the challenge is expired', async () => {
+    const { deps, store, time } = await setup();
+    const c = await receive(deps);
+    time.now = c.expiresAt;
+    const gate = vi.spyOn(deps.gate, 'request');
+    const r = await denyChallenge(c, deps);
+    expect(r).toEqual({ recorded: 'recorded' });
+    expect(gate).not.toHaveBeenCalled();
+    expect((await store.getChallenge('n-1'))?.state).toBe('denied');
+  });
+
+  it('deny on an already decided challenge reports not_pending, with no decline and no gate call', async () => {
+    const { deps } = await setup();
+    const c = await receive(deps);
+    await approveChallenge(c, deps);
+    const gate = vi.spyOn(deps.gate, 'request');
+    const r = await denyChallenge(c, deps);
+    expect(r).toEqual({ recorded: 'not_pending' });
+    expect(gate).not.toHaveBeenCalled();
+  });
+
+  it('deny returns no decline when signing throws, and the denial stays', async () => {
+    const { deps, store } = await setup();
+    const c = await receive(deps);
+    vi.spyOn(store, 'getOwner').mockRejectedValue(new Error('disk'));
+    const r = await denyChallenge(c, deps);
+    expect(r).toEqual({ recorded: 'recorded' });
+    expect((await store.getChallenge('n-1'))?.state).toBe('denied');
+  });
+
   it('marks a pending challenge expired when approved after expiry, without calling the gate', async () => {
     const { deps, store, time } = await setup();
     const c = await receive(deps);

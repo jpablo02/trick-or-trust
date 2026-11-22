@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
-import { DENY_CODES, DENY_REASON_MAX_LENGTH, denyReason } from './deny.js';
+import { DENY_CODES, DENY_REASON_MAX_LENGTH, RETRY_HINT, denyReason } from './deny.js';
 
 // Feature: guard, Property 34: Deny reasons are short, plain sentences
 // **Validates: Requirements 19.4**
@@ -37,6 +37,8 @@ describe('Property 34: Deny reasons are short, plain sentences', () => {
           text.length > 0 &&
           text.length <= DENY_REASON_MAX_LENGTH &&
           text.startsWith('Denied') &&
+          text.includes(RETRY_HINT) &&
+          !text.includes('Ask again') &&
           text.endsWith('.') &&
           !/[?!]/.test(text) &&
           !PATH.test(text) &&

@@ -154,7 +154,7 @@ describe('Challenges list', () => {
     expect((await rig.store.getChallenge('nonce-1'))?.state).toBe('approved');
   });
 
-  it('denies without a passkey prompt', async () => {
+  it('denies with one passkey prompt (to sign the decline) and records it', async () => {
     const rig = await makeRig(true);
     const before = rig.double.getCalls.length;
     addIncomingChallenge({ challenge: challengeAt(rig, 60_000) });
@@ -162,7 +162,18 @@ describe('Challenges list', () => {
     await screen.findByTestId('challenge-card');
     fireEvent.click(screen.getByRole('button', { name: labels.deny }));
     await screen.findByText(text.challenge.denied);
-    expect(rig.double.getCalls.length).toBe(before);
+    expect(rig.double.getCalls.length - before).toBe(1);
+    expect((await rig.store.getChallenge('nonce-1'))?.state).toBe('denied');
+  });
+
+  it('still denies locally when the unlock is cancelled', async () => {
+    const rig = await makeRig(true);
+    addIncomingChallenge({ challenge: challengeAt(rig, 60_000) });
+    show(rig);
+    await screen.findByTestId('challenge-card');
+    rig.double.settings.outcome = 'cancel';
+    fireEvent.click(screen.getByRole('button', { name: labels.deny }));
+    await screen.findByText(text.challenge.denied);
     expect((await rig.store.getChallenge('nonce-1'))?.state).toBe('denied');
   });
 
@@ -384,7 +395,7 @@ describe('Posting the signed response to the Relay', () => {
     await screen.findByText(guardUi.approvalNotDelivered);
   });
 
-  it('never posts on decline or a cancelled passkey check', async () => {
+  it('never posts on a cancelled passkey check, including when Deny is pressed afterwards', async () => {
     const rig = await makeRig(true);
     const f = withFetch(rig);
     addIncomingChallenge({ challenge: challengeAt(rig, 60_000), relay });
@@ -396,6 +407,54 @@ describe('Posting the signed response to the Relay', () => {
     fireEvent.click(screen.getByRole('button', { name: labels.deny }));
     await screen.findByText(text.challenge.denied);
     expect(f).not.toHaveBeenCalled();
+    expect((await rig.store.getChallenge('nonce-1'))?.state).toBe('denied');
+  });
+
+  it('Deny posts one signed decline to the Relay and shows it was delivered', async () => {
+    const rig = await makeRig(true);
+    const f = withFetch(rig, 202);
+    addIncomingChallenge({ challenge: challengeAt(rig, 60_000), relay });
+    show(rig);
+    await screen.findByTestId('challenge-card');
+    fireEvent.click(screen.getByRole('button', { name: labels.deny }));
+    await screen.findByText(text.challenge.denyDelivered);
+    expect(f).toHaveBeenCalledTimes(1);
+    const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe(`${relay.origin}/v1/challenges/${relay.id}/response`);
+    const jws = JSON.parse(String(init.body)).jws as string;
+    const header = JSON.parse(atob(jws.split('.')[0]!.replace(/-/g, '+').replace(/_/g, '/')));
+    expect(header.typ).toBe('ttt-challenge-decline+jws');
+    expect((await rig.store.getChallenge('nonce-1'))?.state).toBe('denied');
+  });
+
+  it('a failed decline delivery keeps the local denial, and Retry resends the same body without signing again', async () => {
+    const rig = await makeRig(true);
+    const f = withFetch(rig, 500, 202);
+    const before = rig.double.getCalls.length;
+    addIncomingChallenge({ challenge: challengeAt(rig, 60_000), relay });
+    show(rig);
+    await screen.findByTestId('challenge-card');
+    fireEvent.click(screen.getByRole('button', { name: labels.deny }));
+    await screen.findByRole('alert');
+    expect((await rig.store.getChallenge('nonce-1'))?.state).toBe('denied');
+    fireEvent.click(screen.getByRole('button', { name: labels.retry }));
+    await screen.findByText(text.challenge.denyDelivered);
+    expect(f).toHaveBeenCalledTimes(2);
+    expect(f.mock.calls[1]?.[1]).toMatchObject({ body: (f.mock.calls[0]?.[1] as RequestInit).body });
+    expect(rig.double.getCalls.length - before).toBe(1);
+    expect((await rig.store.getChallenge('nonce-1'))?.state).toBe('denied');
+  });
+
+  it('a 409 on the decline leaves the local denial in place', async () => {
+    const rig = await makeRig(true);
+    withFetch(rig, 409);
+    addIncomingChallenge({ challenge: challengeAt(rig, 60_000), relay });
+    show(rig);
+    await screen.findByTestId('challenge-card');
+    fireEvent.click(screen.getByRole('button', { name: labels.deny }));
+    await screen.findByRole('alert');
+    expect((await rig.store.getChallenge('nonce-1'))?.state).toBe('denied');
+    expect(screen.getByText(text.challenge.denied)).toBeTruthy();
   });
 
   it('never signs or posts once the challenge expired', async () => {

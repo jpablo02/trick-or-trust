@@ -196,6 +196,31 @@ describe('wire and Relay contract', () => {
       );
     });
 
+    it('a decline body { jws } is accepted unchanged and the Relay hands it back opaquely', async () => {
+      const header = Buffer.from(JSON.stringify({ alg: 'ES256', typ: 'ttt-challenge-decline+jws' })).toString('base64url');
+      await fc.assert(
+        fc.asyncProperty(fc.stringMatching(/^[A-Za-z0-9_-]{1,80}$/), fc.stringMatching(/^[A-Za-z0-9_-]{1,40}$/), async (payload, sig) => {
+          const app = newRelay();
+          const id = await openChallenge(app);
+          const jws = `${header}.${payload}.${sig}`;
+          expect(isPostResponseBody({ jws })).toBe(true);
+          expect((await send(app, 'POST', `/v1/challenges/${id}/response`, { jws })).status).toBe(202);
+          const polled = await send(app, 'GET', `/v1/challenges/${id}/response`);
+          expect(polled.status).toBe(200);
+          expect(polled.json).toEqual({ jws });
+        }),
+        { numRuns: 20 },
+      );
+    });
+
+    it('a second answer (for example an approval after a decline) is refused before it is collected', async () => {
+      const app = newRelay();
+      const id = await openChallenge(app);
+      expect((await send(app, 'POST', `/v1/challenges/${id}/response`, { jws: 'a.b.c' })).status).toBe(202);
+      expect((await send(app, 'POST', `/v1/challenges/${id}/response`, { jws: 'd.e.f' })).status).toBe(409);
+      expect((await send(app, 'GET', `/v1/challenges/${id}/response`)).json).toEqual({ jws: 'a.b.c' });
+    });
+
     it('everything the wire rejects, the Relay rejects with 400', async () => {
       const app = newRelay();
       const id = await openChallenge(app);

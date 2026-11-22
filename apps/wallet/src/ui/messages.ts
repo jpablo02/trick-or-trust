@@ -114,7 +114,9 @@ export const text = {
     expires: 'This request expires soon.',
     signing: 'Waiting for your passkey...',
     approved: 'Approved. The agent may go ahead.',
-    denied: 'Denied. Nothing was signed.',
+    denied: 'Denied. This request can no longer be approved.',
+    denying: 'Telling the agent no...',
+    denyDelivered: 'The agent knows you said no.',
   },
   mandate: {
     title: 'Set the limits',

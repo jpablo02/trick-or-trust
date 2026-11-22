@@ -1,7 +1,8 @@
 // Unit tests for the `runGuard` flows (task 9.3): not-sensitive pass-through, timeouts, bad
 // configuration, `--assume-sensitive`, deny output channels, wrapper parity, poll paths, watchdog.
-import { issueBinding, signChallenge, type Challenge } from '@trick-or-trust/seal';
+import { issueBinding, signChallenge, signChallengeDecline, type Challenge } from '@trick-or-trust/seal';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { actionHash } from './cooldown.js';
 import { denyReason, type DenyCode } from './core/deny.js';
 import { NetworkError, type GuardDeps, type Network, type Stdin } from './deps.js';
 import { HARD_DEADLINE_MS, runGuard } from './guard.js';
@@ -56,6 +57,8 @@ interface PollStep {
   body?: string;
   /** Answer with the Challenge signed by this key. */
   sign?: TestKey;
+  /** Answer with a decline of the Challenge signed by this key. */
+  decline?: TestKey;
   /** Fail like a dropped connection. */
   throwNet?: boolean;
   /** Never answer. */
@@ -128,6 +131,12 @@ function setup(options: Options = {}): Setup {
         setImmediate(() => void clock.advance(ms));
       }
       if (step.throwNet === true) throw new NetworkError('connect');
+      if (step.decline !== undefined) {
+        if (challenge === undefined) throw new Error('no challenge posted');
+        const declined = await signChallengeDecline({ ownerKey: step.decline.signer, challenge });
+        if (!declined.ok) throw new Error('sign failed');
+        return { status: 200, body: JSON.stringify({ jws: declined.value.jws }), headers: {} };
+      }
       if (step.sign !== undefined) {
         if (challenge === undefined) throw new Error('no challenge posted');
         const signed = await signChallenge({ ownerKey: step.sign.signer, challenge });
@@ -433,5 +442,140 @@ describe('runGuard: watchdog', () => {
     expectDenied(s, await run.result, 'internal_timeout');
     expect(logEntries(s.fs)).toMatchObject([{ decision: 'deny', challengeId: CHALLENGE_ID }]);
     expect(s.clock.pending()).toBe(0);
+  });
+});
+
+const DENIALS = `${STORE}/retry-denials.json`;
+const SENSITIVE_HASH = actionHash('sendMessage', { text: 'TOPSECRET' });
+
+const recordedHashes = (fs: MemoryFs): string[] => {
+  const text = fs.read(DENIALS);
+  return text === undefined ? [] : (JSON.parse(text) as { entries: { h: string }[] }).entries.map((e) => e.h);
+};
+
+describe('runGuard: signed decline', () => {
+  it('a valid decline denies with owner_declined on the first poll and records the denial', async () => {
+    const s = setup({ poll: [{ decline: owner }] });
+    await bind(s.fs);
+
+    expectDenied(s, await runGuard(s.deps), 'owner_declined');
+
+    expect(s.polls).toHaveLength(1);
+    expect(s.clock.now() - START).toBeLessThan(5000);
+    expect(recordedHashes(s.fs)).toEqual([SENSITIVE_HASH]);
+    expect(logEntries(s.fs)).toMatchObject([{ decision: 'deny', reason: denyReason('owner_declined') }]);
+  });
+
+  it('a decline signed by another key is ignored: no more polls, owner_no_answer at the deadline', async () => {
+    const s = setup({ poll: [{ decline: attacker }, { sign: owner }] });
+    await bind(s.fs);
+    const run = start(s);
+
+    await waitFor(() => s.polls.length >= 1);
+    await flush();
+    expect(run.settled()).toBe(false);
+    await s.clock.advance(279_999);
+    await flush();
+    expect(run.settled()).toBe(false);
+    await s.clock.advance(1);
+
+    expectDenied(s, await run.result, 'owner_no_answer');
+    expect(s.polls).toHaveLength(1);
+    expect(recordedHashes(s.fs)).toEqual([SENSITIVE_HASH]);
+  });
+
+  it('an expired decline is ignored and ends with owner_no_answer', async () => {
+    // The Relay answers after the Challenge expired (280 s), so the Seal rejects the decline.
+    const s = setup({ poll: [{ decline: owner, advanceMs: 280_500 }] });
+    await bind(s.fs);
+
+    expectDenied(s, await runGuard(s.deps), 'owner_no_answer');
+
+    expect(s.polls).toHaveLength(1);
+    expect(s.proc.stderrText.join('')).not.toContain(denyReason('owner_declined'));
+  });
+
+  it('an Owner approval still exits 0 and records nothing', async () => {
+    const s = setup({ poll: [{ sign: owner }] });
+    await bind(s.fs);
+
+    expect(await runGuard(s.deps)).toBe(0);
+
+    expect(s.proc.stderrText).toEqual([]);
+    expect(s.fs.read(DENIALS)).toBeUndefined();
+  });
+});
+
+describe('runGuard: which denials start a cooldown', () => {
+  it.each([
+    ['owner_no_answer', (): PollStep => ({ status: 410 }), true],
+    ['signature_mismatch', (): PollStep => ({ sign: attacker }), true],
+    ['relay_bad_answer', (): PollStep => ({ status: 200, body: '{"nope":1}' }), false],
+  ] as const)('%s', async (code, step, recorded) => {
+    const s = setup({ poll: [step()] });
+    await bind(s.fs);
+
+    expectDenied(s, await runGuard(s.deps), code);
+
+    expect(recordedHashes(s.fs)).toEqual(recorded ? [SENSITIVE_HASH] : []);
+  });
+
+  it('relay_rejected (Relay fault) is not recorded', async () => {
+    const s = setup({ post: { status: 500, body: '{}' } });
+    await bind(s.fs);
+
+    expect(await runGuard(s.deps)).toBe(2);
+
+    expect(s.proc.stderrText.join('')).toContain(denyReason('relay_rejected'));
+    expect(s.fs.read(DENIALS)).toBeUndefined();
+  });
+
+  it('notify_failed is not recorded', async () => {
+    const s = setup({ notify: { status: 500, body: '{}' } });
+    await bind(s.fs);
+
+    expectDenied(s, await runGuard(s.deps), 'notify_failed');
+    expect(s.fs.read(DENIALS)).toBeUndefined();
+  });
+
+  it('a config failure is not recorded', async () => {
+    const s = setup({ env: { ...ENV, TTT_RELAY_ORIGIN: 'http://relay.example' } });
+    await bind(s.fs);
+
+    expectDenied(s, await runGuard(s.deps), 'relay_origin_insecure');
+    expect(s.fs.read(DENIALS)).toBeUndefined();
+  });
+
+  it('retry_cooldown refuses without network and leaves the file unchanged', async () => {
+    const s = setup();
+    await bind(s.fs);
+    const seeded = JSON.stringify({ version: 1, entries: [{ h: SENSITIVE_HASH, at: START - 1000 }] });
+    s.fs.seedFile(DENIALS, seeded, 0o600);
+
+    expectDenied(s, await runGuard(s.deps), 'retry_cooldown');
+
+    expect(s.scripted.requests).toEqual([]);
+    expect(s.fs.read(DENIALS)).toBe(seeded);
+  });
+
+  it('owner_paused refuses without network and leaves the file unchanged', async () => {
+    const s = setup();
+    await bind(s.fs);
+    const entries = [1, 2, 3].map((n) => ({ h: n.toString(16).padStart(64, '0'), at: START - n * 1000 }));
+    const seeded = JSON.stringify({ version: 1, entries });
+    s.fs.seedFile(DENIALS, seeded, 0o600);
+
+    expectDenied(s, await runGuard(s.deps), 'owner_paused');
+
+    expect(s.scripted.requests).toEqual([]);
+    expect(s.fs.read(DENIALS)).toBe(seeded);
+  });
+
+  it('a failing write of the record does not change the denial', async () => {
+    const s = setup({ poll: [{ status: 410 }] });
+    await bind(s.fs);
+    s.fs.fail('writeFileAtomic');
+
+    expectDenied(s, await runGuard(s.deps), 'owner_no_answer');
   });
 });

@@ -197,7 +197,12 @@ function DecisionCard({
   const approveDisabled = expired || decision !== undefined || needsConfirm;
 
   const deny = (): void => {
-    void denyChallenge(challenge, services).then(() => setDecision('denied'));
+    void denyChallenge(challenge, services).then((result) => {
+      setDecision('denied');
+      if (result.decline === undefined) return;
+      signed.current = result.decline;
+      void deliver();
+    });
   };
 
   const title = `${approvalsUi.audience}: ${challenge.audience}`;
@@ -272,6 +277,16 @@ function DecisionCard({
         </div>
       ) : null}
       {decision === 'denied' ? <p role="status">{text.challenge.denied}</p> : null}
+      {decision === 'denied' && item.relay !== undefined && delivery !== 'idle' ? (
+        <div role="status" data-testid="relay-delivery">
+          {delivery === 'sending' ? <p>{text.challenge.denying}</p> : null}
+          {delivery === 'delivered' ? <p>{text.challenge.denyDelivered}</p> : null}
+          {delivery === 'failed' ? <p role="alert">{deliveryError}</p> : null}
+          {delivery === 'failed' && !expired ? (
+            <ProgressButton label={labels.retry} variant="secondary" onClick={() => void deliver()} />
+          ) : null}
+        </div>
+      ) : null}
       {decision === 'expired' ? <p role="alert">{errors.challenge.expired}</p> : null}
 
       <div className="actions">

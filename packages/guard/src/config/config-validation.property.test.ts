@@ -152,6 +152,38 @@ describe('Property 32: configuration validation names every offender', () => {
     );
   });
 
+  it('validates the cooldown and burst variables by range and names only the bad one', () => {
+    const base = {
+      [VAR_RELAY_ORIGIN]: 'https://relay.example.com',
+      [VAR_WALLET_URL]: 'https://wallet.example.com/w',
+      [VAR_BOT_TOKEN]: 't',
+      [VAR_CHAT_ID]: '1',
+    };
+    const text = fc.oneof(
+      fc.integer({ min: -5, max: 100_000 }).map(String),
+      fc.constantFrom('', 'abc', '1.5', ' 3', '3 ', '07', '1e3'),
+    );
+    const inRange = (v: string, max: number): boolean => v === '' || (/^\d{1,6}$/.test(v) && Number(v) >= 1 && Number(v) <= max);
+    fc.assert(
+      fc.property(text, text, (cooldown, burst) => {
+        const result = loadGuardConfig({ ...base, TTT_GUARD_RETRY_COOLDOWN: cooldown, TTT_GUARD_DENIAL_BURST: burst });
+        const expected: string[] = [];
+        if (!inRange(cooldown, 86400)) expected.push('TTT_GUARD_RETRY_COOLDOWN');
+        if (!(burst.length <= 2 && inRange(burst, 20))) expected.push('TTT_GUARD_DENIAL_BURST');
+        if (expected.length === 0) {
+          expect(result.ok).toBe(true);
+          return;
+        }
+        expect(result.ok).toBe(false);
+        if (!result.ok) {
+          expect(result.error.code).toBe('config_invalid');
+          expect([...(result.error.names ?? [])].sort()).toEqual([...expected].sort());
+        }
+      }),
+      { numRuns: 300 },
+    );
+  });
+
   it('reports a variable set in both sources by the process environment value only', () => {
     fc.assert(
       fc.property(fc.boolean(), (envIsGood) => {

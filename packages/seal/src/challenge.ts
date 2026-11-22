@@ -13,6 +13,7 @@ import type {
 } from './types.js';
 
 export const CHALLENGE_JWS_TYP = 'ttt-challenge+jws';
+export const CHALLENGE_DECLINE_JWS_TYP = 'ttt-challenge-decline+jws';
 const NONCE_BYTES = 16;
 const MIN_LIFETIME_SECONDS = 1;
 const MAX_LIFETIME_SECONDS = 300;
@@ -120,11 +121,86 @@ export const verifyChallengeResponse: (
     return fail('invalid_input');
   }
   if (!isRecord(payload)) return fail('invalid_input');
+  // An approval never carries a decision claim; a decline payload must not pass as approval.
+  if (Object.prototype.hasOwnProperty.call(payload, 'decision')) return fail('invalid_input');
 
   if (payload['nonce'] !== challenge.nonce) return fail('nonce_mismatch');
   if (payload['aud'] !== challenge.audience || payload['purpose'] !== challenge.purpose) {
     return fail('challenge_mismatch');
   }
+
+  let outcome: 'consumed' | 'already_used';
+  try {
+    outcome = await ctx.nonceStore.consume(challenge.nonce);
+  } catch {
+    return fail('store_unavailable');
+  }
+  if (outcome === 'already_used') return fail('nonce_reused');
+  if (outcome !== 'consumed') return fail('store_unavailable');
+  return { ok: true, value: { nonce: challenge.nonce } };
+});
+
+/**
+ * Signs a decline ("the owner said no") for a challenge. It uses its own JWS `typ` and a
+ * `decision` claim, so it can never verify as an approval.
+ */
+export const signChallengeDecline: (args: {
+  ownerKey: SigningKey;
+  challenge: Challenge;
+}) => Promise<Result<ChallengeResponse>> = guard(async (args) => {
+  if (!isRecord(args) || !isChallenge(args.challenge)) return fail('invalid_input');
+  const { nonce, audience, purpose } = args.challenge;
+  const payload = new TextEncoder().encode(
+    JSON.stringify({ nonce, aud: audience, purpose, decision: 'decline' }),
+  );
+  const signed = await signJws(args.ownerKey, payload, { typ: CHALLENGE_DECLINE_JWS_TYP });
+  if (!signed.ok) return signed;
+  return { ok: true, value: { jws: signed.value } };
+});
+
+/**
+ * Verifies a challenge decline. Same order and failure reasons as `verifyChallengeResponse`,
+ * with the decline `typ` and a `decision` of "decline" required.
+ */
+export const verifyChallengeDecline: (
+  args: { response: ChallengeResponse; challenge: Challenge; ownerKey: PublicJwk },
+  ctx: SealContext,
+) => Promise<Result<{ nonce: string }>> = guard(async (args, ctx) => {
+  if (
+    !isRecord(args) ||
+    !isRecord(args.response) ||
+    typeof args.response.jws !== 'string' ||
+    !isChallenge(args.challenge) ||
+    !isRecord(ctx) ||
+    typeof ctx.clock !== 'function' ||
+    !isRecord(ctx.nonceStore) ||
+    typeof ctx.nonceStore.consume !== 'function'
+  ) {
+    return fail('invalid_input');
+  }
+  const { challenge } = args;
+
+  const verified = await verifyJws(args.response.jws, args.ownerKey);
+  if (!verified.ok) return verified;
+  if (verified.value.header['typ'] !== CHALLENGE_DECLINE_JWS_TYP) return fail('invalid_signature');
+
+  const now = ctx.clock();
+  if (!Number.isSafeInteger(now)) return fail('invalid_input');
+  if (now >= challenge.expiresAt) return fail('expired');
+
+  let payload: unknown;
+  try {
+    payload = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(verified.value.payload));
+  } catch {
+    return fail('invalid_input');
+  }
+  if (!isRecord(payload)) return fail('invalid_input');
+
+  if (payload['nonce'] !== challenge.nonce) return fail('nonce_mismatch');
+  if (payload['aud'] !== challenge.audience || payload['purpose'] !== challenge.purpose) {
+    return fail('challenge_mismatch');
+  }
+  if (payload['decision'] !== 'decline') return fail('invalid_input');
 
   let outcome: 'consumed' | 'already_used';
   try {

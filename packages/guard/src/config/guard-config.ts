@@ -1,5 +1,13 @@
 import {
+  DEFAULT_DENIAL_BURST,
+  DEFAULT_RETRY_COOLDOWN_SECONDS,
+  MAX_DENIAL_BURST,
+  MAX_RETRY_COOLDOWN_SECONDS,
   MAX_STORE_PATH_LENGTH,
+  MIN_DENIAL_BURST,
+  MIN_RETRY_COOLDOWN_SECONDS,
+  VAR_DENIAL_BURST,
+  VAR_RETRY_COOLDOWN,
   VAR_AGENT_STORE,
   VAR_BOT_TOKEN,
   VAR_CHAT_ID,
@@ -24,6 +32,14 @@ function parseUrl(value: string): URL | undefined {
 
 function isLocalhost(url: URL): boolean {
   return url.protocol === 'http:' && url.hostname === 'localhost';
+}
+
+/** Optional whole-number setting: unset or empty gives the default; anything outside the range is invalid. */
+function parseCount(raw: string | undefined, pattern: RegExp, min: number, max: number, fallback: number): number | undefined {
+  if (raw === undefined || raw === '') return fallback;
+  if (!pattern.test(raw)) return undefined;
+  const n = Number(raw);
+  return n >= min && n <= max ? n : undefined;
 }
 
 /**
@@ -84,7 +100,18 @@ export function loadGuardConfig(
   const store = merged[VAR_AGENT_STORE];
   if (store !== undefined && store.length > MAX_STORE_PATH_LENGTH) invalid.push(VAR_AGENT_STORE);
 
-  if (missing.length > 0 || invalid.length > 0) {
+  const retryCooldownSeconds = parseCount(
+    merged[VAR_RETRY_COOLDOWN],
+    /^\d{1,6}$/,
+    MIN_RETRY_COOLDOWN_SECONDS,
+    MAX_RETRY_COOLDOWN_SECONDS,
+    DEFAULT_RETRY_COOLDOWN_SECONDS,
+  );
+  if (retryCooldownSeconds === undefined) invalid.push(VAR_RETRY_COOLDOWN);
+  const denialBurst = parseCount(merged[VAR_DENIAL_BURST], /^\d{1,2}$/, MIN_DENIAL_BURST, MAX_DENIAL_BURST, DEFAULT_DENIAL_BURST);
+  if (denialBurst === undefined) invalid.push(VAR_DENIAL_BURST);
+
+  if (missing.length > 0 || invalid.length > 0 || retryCooldownSeconds === undefined || denialBurst === undefined) {
     const names = [...missing, ...invalid];
     const code =
       missing.length > 0
@@ -101,6 +128,8 @@ export function loadGuardConfig(
     telegramBotToken,
     telegramChatId,
     dev,
+    retryCooldownSeconds,
+    denialBurst,
     ...(store !== undefined ? { agentStore: store } : {}),
     ...(merged[VAR_POLICY] !== undefined ? { policyPath: merged[VAR_POLICY] } : {}),
     ...(merged[VAR_REVOCATIONS] !== undefined ? { revocationsPath: merged[VAR_REVOCATIONS] } : {}),

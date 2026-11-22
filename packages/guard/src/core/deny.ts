@@ -31,12 +31,19 @@ export const DENY_CODES = [
   'response_expired',
   'response_mismatch',
   'response_rejected',
+  'retry_cooldown',
+  'owner_declined',
+  'owner_paused',
 ] as const;
 
 export type DenyCode = (typeof DENY_CODES)[number];
 
 /** Maximum length of a Deny_Reason (Requirements 11.4, 19.4). */
 export const DENY_REASON_MAX_LENGTH = 160;
+
+/** Tells the agent not to retry; every deny reason contains it. */
+export const RETRY_HINT = 'Do not retry on your own';
+const NO_RETRY = RETRY_HINT + '; ask your owner first.';
 
 interface CatalogEntry {
   readonly plain: string;
@@ -46,94 +53,103 @@ interface CatalogEntry {
 
 const CATALOG: Readonly<Record<DenyCode, CatalogEntry>> = {
   args_invalid: {
-    plain: 'Denied: the guard command has an unknown option. Fix the hook command and try again.',
+    plain: 'Denied: the guard command has an unknown option. Fix the hook command. ' + NO_RETRY,
   },
   policy_invalid: {
-    plain: 'Denied: the guard policy file is unreadable or invalid. Fix or remove the policy file and try again.',
+    plain: 'Denied: the guard policy file is unreadable or invalid. Fix or remove it. ' + NO_RETRY,
   },
   env_file_in_repo: {
-    plain: 'Denied: the guard settings file sits inside a Git project. Move it outside the repository and try again.',
+    plain: 'Denied: the guard settings file sits inside a Git project. Move it outside the repository. ' + NO_RETRY,
   },
   env_file_invalid: {
-    plain: 'Denied: the guard settings file is unreadable or has a bad line. Fix the file and try again.',
+    plain: 'Denied: the guard settings file is unreadable or has a bad line. Fix the file. ' + NO_RETRY,
   },
   workspace_invalid: {
-    plain: 'Denied: the workspace folder setting is not an existing absolute folder. Fix it and try again.',
+    plain: 'Denied: the workspace folder setting is not an existing absolute folder. Fix it. ' + NO_RETRY,
   },
   key_store_unreadable: {
-    plain: 'Denied: the agent key store could not be read. Run the agent init step again.',
+    plain: 'Denied: the agent key store could not be read. Run the agent init step. ' + NO_RETRY,
   },
   revocation_unreadable: {
-    plain: 'Denied: the revocation list could not be read. Fix the list file and try again.',
+    plain: 'Denied: the revocation list could not be read. Fix the list file. ' + NO_RETRY,
   },
   binding_invalid: {
-    plain: 'Denied: this agent has no valid binding to its owner. Bind the agent again.',
+    plain: 'Denied: this agent has no valid binding to its owner. Bind the agent again. ' + NO_RETRY,
   },
   binding_missing: {
-    plain: 'Denied: this agent is not bound to an owner yet. Bind the agent first.',
+    plain: 'Denied: this agent is not bound to an owner yet. Bind the agent first. ' + NO_RETRY,
   },
   binding_unverifiable: {
-    plain: 'Denied: the binding could not be verified. Try again, or bind the agent again.',
+    plain: 'Denied: the binding could not be verified. Bind the agent again. ' + NO_RETRY,
   },
   owner_no_answer: {
-    plain: 'Denied: the owner did not answer in time, so no ghost let this action through. Ask again.',
+    plain: 'Denied: the owner did not answer in time, so no ghost let this action through. ' + NO_RETRY,
   },
   relay_bad_answer: {
-    plain: 'Denied: the relay sent an answer the guard cannot trust. Try again later.',
+    plain: 'Denied: the relay sent an answer the guard cannot trust. ' + NO_RETRY,
   },
   relay_unreachable: {
-    plain: 'Denied: the relay could not be reached while waiting for the owner. Check the connection and try again.',
+    plain: 'Denied: the relay could not be reached while waiting for the owner. ' + NO_RETRY,
   },
   relay_unavailable: {
-    plain: 'Denied: the relay could not be reached to send the request. Check the connection and try again.',
+    plain: 'Denied: the relay could not be reached to send the request. ' + NO_RETRY,
   },
   relay_rejected: {
-    plain: 'Denied: the relay rejected the approval request. Check the relay setting and try again.',
+    plain: 'Denied: the relay rejected the approval request. ' + NO_RETRY,
   },
   notify_failed: {
-    plain: 'Denied: the owner could not be notified on Telegram. Check the bot settings and try again.',
+    plain: 'Denied: the owner could not be notified on Telegram. ' + NO_RETRY,
   },
   config_missing: {
-    plain: 'Denied: guard settings are missing or invalid. Set them in the settings file and try again.',
-    named: 'Denied: guard settings are missing or invalid: {names}. Set them in the settings file and try again.',
+    plain: 'Denied: guard settings are missing or invalid. Fix the settings file. ' + NO_RETRY,
+    named: 'Denied: guard settings are missing or invalid: {names}. Fix the settings file. ' + NO_RETRY,
   },
   config_invalid: {
-    plain: 'Denied: a guard setting is invalid. Fix it in the settings file and try again.',
-    named: 'Denied: invalid guard settings: {names}. Fix them in the settings file and try again.',
+    plain: 'Denied: a guard setting is invalid. Fix the settings file. ' + NO_RETRY,
+    named: 'Denied: invalid guard settings: {names}. Fix the settings file. ' + NO_RETRY,
   },
   relay_origin_insecure: {
-    plain: 'Denied: the relay origin must use https. Fix the relay setting and try again.',
+    plain: 'Denied: the relay origin must use https. Fix the relay setting. ' + NO_RETRY,
   },
   time_budget: {
-    plain: 'Denied: too little time is left to ask the owner. Try the action again.',
+    plain: 'Denied: too little time is left to ask the owner. ' + NO_RETRY,
   },
   log_unavailable: {
-    plain: 'Denied: the guard log could not be written, so the action was not allowed. Fix the log location and try again.',
+    plain: 'Denied: the guard log could not be written, so nothing was allowed. ' + NO_RETRY,
   },
   internal_error: {
-    plain: 'Denied: an internal error occurred in the guard. Try again.',
+    plain: 'Denied: an internal error occurred in the guard. ' + NO_RETRY,
   },
   internal_timeout: {
-    plain: 'Denied: the guard ran out of time. Try the action again.',
+    plain: 'Denied: the guard ran out of time. ' + NO_RETRY,
   },
   input_timeout: {
-    plain: 'Denied: the hook input did not arrive in time. Try the action again.',
+    plain: 'Denied: the hook input did not arrive in time. ' + NO_RETRY,
   },
   input_invalid: {
-    plain: 'Denied: the hook input is empty, too large or invalid. Check the hook setup and try again.',
-    named: 'Denied: the hook input has an invalid field: {names}. Check the hook setup and try again.',
+    plain: 'Denied: the hook input is empty, too large or invalid. ' + NO_RETRY,
+    named: 'Denied: the hook input has an invalid field: {names}. ' + NO_RETRY,
   },
   signature_mismatch: {
-    plain: 'Denied: the signature does not match the owner key, so this looks like a mask. No action was taken. Ask the owner to approve again.',
+    plain: 'Denied: the signature does not match the owner key, so this looks like a mask. ' + NO_RETRY,
   },
   response_expired: {
-    plain: 'Denied: the approval expired before it arrived. Ask again to get a fresh request.',
+    plain: 'Denied: the approval expired before it arrived. ' + NO_RETRY,
   },
   response_mismatch: {
-    plain: 'Denied: the response is not for this request. Ask again to get a fresh request.',
+    plain: 'Denied: the response is not for this request. ' + NO_RETRY,
   },
   response_rejected: {
-    plain: 'Denied: the approval response was rejected by the checks. Ask again to get a fresh request.',
+    plain: 'Denied: the approval response was rejected by the checks. ' + NO_RETRY,
+  },
+  retry_cooldown: {
+    plain: 'Denied again: your owner did not approve this exact action a few minutes ago. ' + NO_RETRY,
+  },
+  owner_declined: {
+    plain: 'Denied: your owner pressed Deny, so no ghost let this action through. ' + NO_RETRY,
+  },
+  owner_paused: {
+    plain: 'Denied: your owner declined several requests in a row, so new requests are paused for a few minutes. ' + NO_RETRY,
   },
 };
 

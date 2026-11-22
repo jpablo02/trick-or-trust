@@ -1,0 +1,336 @@
+{
+  "pbtResults": {
+    "1. Write bug condition exploration tests": {
+      "status": "passed",
+      "failingExample": "Expected failures (bug confirmed). cooldown: Bash echo hola desde telegram retried at 285 s gets 'Denied: the owner did not answer in time ... Ask again.' (a second challenge and message), not 'Denied again'. burst: three seeded denials, then echo hola gets owner_no_answer text, not paused. decline: valid decline from Owner gets signature_mismatch; invalid declines also get signature_mismatch at once instead of owner_no_answer at the deadline. wallet: denyChallenge returns undefined, no decline.",
+      "lastRunTimestamp": 1795316970603
+    },
+    "2. Write preservation property tests (BEFORE implementing fix)": {
+      "status": "passed",
+      "lastRunTimestamp": 1795317179828
+    },
+    "3.2 Add Seal decline unit and property tests": {
+      "status": "passed",
+      "lastRunTimestamp": 1795317471463
+    },
+    "3.4 Update existing Wallet tests and add Wallet decline tests": {
+      "status": "passed",
+      "lastRunTimestamp": 1795317741661
+    }
+  },
+  "executionHistory": {
+    "1. Write bug condition exploration tests": [
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795316816096
+      },
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795316821970
+      },
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795316981368
+      }
+    ],
+    "2. Write preservation property tests (BEFORE implementing fix)": [
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795316816307
+      },
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795316983684
+      },
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795317190488
+      }
+    ],
+    "3.1 Add the Seal decline API (additive)": [
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795316816472
+      },
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795317192671
+      },
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795317240358
+      }
+    ],
+    "3.2 Add Seal decline unit and property tests": [
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795316816611
+      },
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795317244049
+      },
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795317477295
+      }
+    ],
+    "3.3 Add the Wallet `denyChallenge` that delivers a signed decline": [
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795316816744
+      },
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795317479732
+      },
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795317564038
+      }
+    ],
+    "3.4 Update existing Wallet tests and add Wallet decline tests": [
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795316816880
+      },
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795317564631
+      },
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795317749323
+      }
+    ],
+    "3.5 Add the pure Guard core: cooldown, burst, answer routing and deny reasons": [
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795316817018
+      },
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795317751523
+      },
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795317834573
+      }
+    ],
+    "3.6 Add the cooldown edge module and the two config variables": [
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795316817151
+      },
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795317834767
+      },
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795317914345
+      }
+    ],
+    "3.7 Wire cooldown, burst, decline handling and recording into `guard.ts`": [
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795316817292
+      },
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795317914883
+      },
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795319601188
+      }
+    ],
+    "3.8 Update existing Guard deny, catalog and config tests": [
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795316817422
+      },
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795319601378
+      },
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795319674448
+      }
+    ],
+    "3.9 Add new Guard unit, property and e2e tests": [
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795316817543
+      },
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795319675013
+      },
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795320033004
+      }
+    ],
+    "3.10 Update the Guard README": [
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795316817667
+      },
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795320033222
+      },
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795320065603
+      }
+    ],
+    "3.11 Update `docs/threat-model.md` (approval fatigue)": [
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795316817793
+      },
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795320066119
+      },
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795320098174
+      }
+    ],
+    "3.12 Update `docs/kiro-usage.md`": [
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795316817921
+      },
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795320097498
+      },
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795320121446
+      }
+    ],
+    "3.13 Verify bug condition exploration tests now pass": [
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795316818067
+      },
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795320121150
+      },
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795320137870
+      }
+    ],
+    "3.14 Verify preservation tests still pass": [
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795316818196
+      },
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795320137261
+      },
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795320160387
+      }
+    ],
+    "4. Re-run the full test suites": [
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795316818325
+      },
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795320159756
+      },
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795320234923
+      }
+    ],
+    "5. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795316818445
+      },
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795320234322
+      },
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795320258620
+      }
+    ],
+    "3. Fix for Guard approval fatigue (Seal decline, Wallet Deny delivery, Guard cooldown and burst)": [
+      {
+        "executionId": "be1b6527-2ef7-4e5d-b3ca-4c838ca3631c",
+        "chatSessionId": "sess_cef0904f-50d5-43e2-9a29-3c5cff706873",
+        "timestamp": 1795320160518
+      }
+    ]
+  }
+}
