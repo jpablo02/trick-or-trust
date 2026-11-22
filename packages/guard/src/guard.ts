@@ -3,6 +3,7 @@
 import {
   createChallenge,
   InMemoryNonceStore,
+  verifyChallengeDecline,
   verifyChallengeResponse,
   type Challenge,
   type PublicJwk,
@@ -23,16 +24,20 @@ import {
   type GuardConfig,
 } from './config/index.js';
 import { MIN_BUDGET_SECONDS, pollDeadline, timeBudgetSeconds } from './core/budget.js';
+import { answerKind } from './core/answer.js';
 import { classify, toolKind } from './core/classify.js';
+import { isCoolingDown, isPaused } from './core/cooldown.js';
 import { denyCodeForSealFailure, denyReason, redact, type DenyCode } from './core/deny.js';
 import { parseHookInput, type HookInput } from './core/hook-input.js';
 import { nextPollAction, type ErrorWindow } from './core/poll.js';
 import { buildPurpose } from './core/purpose.js';
 import { resolvePaths, type WorkspaceSource } from './core/resolve.js';
+import { actionHash, loadDenials, recordDenial } from './cooldown.js';
 import type { GuardDeps } from './deps.js';
 import { installFatalHandlers } from './fatal.js';
 import { appendDecisionLog, resolveLogPath, type LogLocation } from './log.js';
 import { buildApprovalText, sendApproval } from './notifier.js';
+import { resolveStoreDir } from './keystore.js';
 import { loadPolicy } from './policy/index.js';
 import { POLL_TIMEOUT_MS, pollResponse, postChallenge } from './relay-client.js';
 import { readHookText } from './stdin.js';
@@ -59,6 +64,9 @@ interface State {
   challengeId: string;
   secrets: string[];
   logLocation: LogLocation;
+  actionHash?: string;
+  storeDir?: string;
+  cooldownMs?: number;
 }
 
 interface Flow {
@@ -68,6 +76,16 @@ interface Flow {
   /** Guard_Env_File values, read at most once per run. */
   readonly env: () => Promise<ConfigResult<EnvSources>>;
 }
+
+/** Denials that follow an Owner request. Only these start a cooldown. */
+export const COOLDOWN_CODES: readonly DenyCode[] = [
+  'owner_no_answer',
+  'owner_declined',
+  'signature_mismatch',
+  'response_expired',
+  'response_mismatch',
+  'response_rejected',
+];
 
 const ALLOW: Outcome = { exit: 0 };
 const deny = (code: DenyCode, names?: readonly string[]): Outcome => ({ exit: 2, code, names });
@@ -236,6 +254,19 @@ async function verifyAnswer(flow: Flow, jws: string, challenge: Challenge, owner
   return verified.value.ok ? ALLOW : deny(denyCodeForSealFailure(verified.value.reason));
 }
 
+/** Verifies a decline. A valid one denies at once. Anything else is ignored and the wait runs out. */
+async function verifyDecline(flow: Flow, jws: string, challenge: Challenge, ownerKey: PublicJwk): Promise<Outcome> {
+  const { clock } = flow.deps;
+  const nonceStore = new InMemoryNonceStore();
+  const verified = await within(clock, VERIFY_TIMEOUT_MS, () =>
+    verifyChallengeDecline({ response: { jws }, challenge, ownerKey }, { clock: () => clock.now(), nonceStore }),
+  ).catch(() => undefined);
+  if (verified !== undefined && verified.done && verified.value.ok) return deny('owner_declined');
+  const wait = pollDeadline(flow.startedAt, challenge.expiresAt) - clock.now();
+  if (wait > 0) await clock.sleep(wait);
+  return deny('owner_no_answer');
+}
+
 async function approve(flow: Flow, hook: HookInput, config: GuardConfig, binding: LoadedBinding): Promise<Outcome> {
   const challenge = makeChallenge(flow, hook, binding);
   if (!challenge.ok) return challenge.outcome;
@@ -243,15 +274,32 @@ async function approve(flow: Flow, hook: HookInput, config: GuardConfig, binding
   if (!id.ok) return id.outcome;
   const jws = await awaitResponse(flow, config, id.value, challenge.value);
   if (!jws.ok) return jws.outcome;
+  if (answerKind(jws.value) === 'decline') return verifyDecline(flow, jws.value, challenge.value, binding.ownerKey);
   return verifyAnswer(flow, jws.value, challenge.value, binding.ownerKey);
 }
 
 // ---- flow, watchdog and exit ------------------------------------------------------------------
 
+/** Refuses a repeated or burst-paused call before the binding is read or the Owner is asked. */
+async function checkDenials(flow: Flow, hook: HookInput, config: GuardConfig): Promise<Outcome | undefined> {
+  const { clock, fs } = flow.deps;
+  const { state } = flow;
+  state.actionHash = actionHash(hook.toolName, hook.toolInput);
+  state.storeDir = resolveStoreDir(fs, config.agentStore);
+  state.cooldownMs = config.retryCooldownSeconds * 1000;
+  const records = await loadDenials(fs, state.storeDir);
+  const now = clock.now();
+  if (isPaused(records, now, state.cooldownMs, config.denialBurst)) return deny('owner_paused');
+  if (isCoolingDown(records, state.actionHash, now, state.cooldownMs)) return deny('retry_cooldown');
+  return undefined;
+}
+
 async function sensitiveFlow(flow: Flow, hook: HookInput): Promise<Outcome> {
   flow.state.sensitive = true;
   const config = await loadConfig(flow);
   if (!config.ok) return config.outcome;
+  const refused = await checkDenials(flow, hook, config.value);
+  if (refused !== undefined) return refused;
   const binding = await loadOwnerBinding(flow, config.value);
   if (!binding.ok) return binding.outcome;
   return approve(flow, hook, config.value, binding.value);
@@ -290,7 +338,17 @@ async function recordDecision(flow: Flow, outcome: Outcome): Promise<Outcome> {
   }
 }
 
+/** Remembers a denial that followed an Owner request. A failed write is ignored. */
+async function recordIfDenied(flow: Flow, outcome: Outcome): Promise<void> {
+  const { state } = flow;
+  if (!state.sensitive || outcome.exit !== 2 || !COOLDOWN_CODES.includes(outcome.code)) return;
+  if (state.actionHash === undefined || state.storeDir === undefined || state.cooldownMs === undefined) return;
+  const { clock, fs } = flow.deps;
+  await recordDenial(fs, state.storeDir, state.actionHash, clock.now(), state.cooldownMs);
+}
+
 async function finish(flow: Flow, outcome: Outcome): Promise<0 | 2> {
+  await recordIfDenied(flow, outcome).catch(() => undefined);
   const final = flow.state.sensitive ? await recordDecision(flow, outcome) : outcome;
   if (final.exit === 0) return 0;
   flow.deps.proc.stderr(`${redact(denyReason(final.code, final.names), flow.state.secrets)}\n`);

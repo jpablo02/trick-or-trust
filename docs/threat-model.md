@@ -73,3 +73,35 @@ Accepted risks:
 - **Leaked id:** a third party who learns a challenge id can read or answer that one challenge. Answering needs the Owner key, so they cannot approve anything.
 - **One stolen delivery causes a denial only:** a thief who reads a response or a Binding_Credential delivery before the rightful reader takes the single delivery. The result is a denied action or a failed binding, which the Owner retries. It is not an approval. The binding poll also needs the pairing code, which stays on the agent's terminal, so a QR code seen by a third party does not reveal the Binding_Credential.
 - **Rate and size limits:** the Relay limits request rates and stored items. Exhausting them is a denial of service, which fails closed.
+
+## Approval fatigue
+
+Scope: the Guard (`packages/guard`) asking the Owner to approve actions on their phone, and what stops an agent from wearing the Owner down.
+
+### Threat
+
+Approval fatigue (also called MFA fatigue or push bombing) means asking the Owner again and again until they approve out of habit or annoyance. A compromised or prompt-injected agent can do this in two ways:
+
+- **Repeat:** it retries an action the Owner already ignored or denied, for example because a deny reason said "Ask again".
+- **Variation:** it sends many slightly different calls (extra whitespace, reordered JSON keys, other commands) so that each one is a new request.
+
+Each request is a real approval request on the Owner's phone. One tired approval of a harmful action is enough for the attacker. The signature check itself stays correct, so the weak point is the Owner's attention, not the cryptography.
+
+### Mitigations
+
+- **Retry cooldown per action:** after a denial the Guard remembers the SHA-256 hash of the tool name and the canonical JSON of `tool_input`. Key order and nesting do not change the hash. For the cooldown (default 600 s, `TTT_GUARD_RETRY_COOLDOWN`) the same action is denied with `retry_cooldown` before any challenge or message is created. The Owner is not bothered.
+- **Burst limit across all actions:** when the number of active denials reaches the limit (default 3, `TTT_GUARD_DENIAL_BURST`), the Guard denies every sensitive call with `owner_paused`, including new variations, and sends nothing to the Owner. The pause ends when the oldest record leaves the cooldown window.
+- **Signed decline:** the Wallet's Deny button signs a decline bound to the challenge nonce (`typ` `ttt-challenge-decline+jws`) and sends it through the Relay. The Guard verifies it with the Seal and stops waiting with `owner_declined`. A decline never verifies as an approval, and an approval never verifies as a decline. An invalid decline is ignored and the Guard waits for the normal deadline.
+- **No-retry deny reasons:** every deny reason tells the agent "Do not retry on your own; ask your owner first." and none suggests asking again, so a well-behaved agent does not loop.
+- **Hash-only storage:** `retry-denials.json` in the agent store folder holds only hashes and times, never the command or any part of `tool_input`. It is written atomically with mode 0600 and is limited to 256 entries and 64 KiB. A missing, corrupt or oversized file is treated as empty.
+
+All of this is deterministic code with property-based tests. No LLM takes part in the decision.
+
+### Residual risks
+
+- **Guessable short commands:** someone who can read `retry-denials.json` can test guesses (for example `echo hola`) against the stored hashes. This confirms a guess only, it does not reveal unknown input. The file mode 0600 limits reading to the agent's user.
+- **Parallel runs can lose an entry:** two Guard runs that finish together can overwrite each other's write, so one record is lost. The cost is one extra normal approval request. It never approves anything.
+- **Refusals do not extend the cooldown:** `retry_cooldown` and `owner_paused` are not recorded, so a repeating agent cannot keep itself locked out or the Owner's pause going. The flip side is that the same action can ask the Owner again once the cooldown has passed. The Owner can still refuse each time.
+- **A decline only shortens the wait:** it can never grant anything. An attacker who forges or replays a decline gets at most an early denial of their own request. An invalid decline is ignored.
+- **A slow, patient agent:** a request spaced just beyond the cooldown and burst window is a normal request. The Owner still decides each one with a biometric signature.
+- **Local state can be deleted:** an attacker with write access to the agent store can delete `retry-denials.json` and reset the limits. Such an attacker already controls the agent's machine, which is outside this model.

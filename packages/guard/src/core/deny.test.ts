@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DENY_CODES,
   DENY_REASON_MAX_LENGTH,
+  RETRY_HINT,
   denyCodeForSealFailure,
   denyReason,
   redact,
@@ -31,6 +32,15 @@ describe('denyReason', () => {
       expect(text).not.toMatch(/[\\/]|\bat .*\(|Error\b|Exception|node:|\.ts\b|\.js\b/);
       expect(text).not.toMatch(BANNED);
       expect(text.startsWith('Denied')).toBe(true);
+      expect(text).toContain(RETRY_HINT);
+      expect(text).not.toContain('Ask again');
+      expect(text).not.toMatch(/[\u0000-\u001f\u007f]/);
+    }
+  });
+
+  it('includes the cooldown, decline and pause codes', () => {
+    for (const code of ['retry_cooldown', 'owner_declined', 'owner_paused']) {
+      expect(DENY_CODES).toContain(code);
     }
   });
 

@@ -22,6 +22,17 @@ export const VAR_REVOCATIONS = 'TTT_GUARD_REVOCATIONS';
 export const VAR_LOG = 'TTT_GUARD_LOG';
 export const VAR_WORKSPACE_ROOT = 'TTT_WORKSPACE_ROOT';
 export const VAR_DEV = 'TTT_GUARD_DEV';
+export const VAR_RETRY_COOLDOWN = 'TTT_GUARD_RETRY_COOLDOWN';
+export const VAR_DENIAL_BURST = 'TTT_GUARD_DENIAL_BURST';
+
+/** Seconds a denied action is refused without asking the Owner (also the burst window). */
+export const DEFAULT_RETRY_COOLDOWN_SECONDS = 600;
+export const MIN_RETRY_COOLDOWN_SECONDS = 1;
+export const MAX_RETRY_COOLDOWN_SECONDS = 86400;
+/** Active denials (any actions) that pause every new sensitive call. */
+export const DEFAULT_DENIAL_BURST = 3;
+export const MIN_DENIAL_BURST = 1;
+export const MAX_DENIAL_BURST = 20;
 
 /** Every variable that may come from the Guard_Env_File or the process environment. */
 export const CONFIG_VARIABLES = [
@@ -35,6 +46,8 @@ export const CONFIG_VARIABLES = [
   VAR_LOG,
   VAR_WORKSPACE_ROOT,
   VAR_DEV,
+  VAR_RETRY_COOLDOWN,
+  VAR_DENIAL_BURST,
 ] as const;
 
 export interface GuardConfig {
@@ -48,4 +61,6 @@ export interface GuardConfig {
   readonly logPath?: string;
   readonly workspaceRoot?: string;
   readonly dev: boolean;
+  readonly retryCooldownSeconds: number;
+  readonly denialBurst: number;
 }

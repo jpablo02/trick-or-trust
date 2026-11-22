@@ -2,7 +2,7 @@ import { issueBinding, signChallenge, type Challenge } from '@trick-or-trust/sea
 import { beforeAll, describe, expect, it } from 'vitest';
 import { denyReason } from './core/deny.js';
 import type { GuardDeps, Network } from './deps.js';
-import { runGuard } from './guard.js';
+import { COOLDOWN_CODES, runGuard } from './guard.js';
 import { AGENT_KEY_FILE, BINDING_FILE } from './keystore.js';
 import {
   agentKey,
@@ -148,4 +148,19 @@ describe('runGuard', () => {
     expect(await runGuard(s.deps)).toBe(2);
     expect(s.proc.stderrText).toEqual([`${denyReason('log_unavailable')}\n`]);
   });
+});
+
+describe('COOLDOWN_CODES', () => {
+  it('lists only the denials that follow an Owner request', () => {
+    expect([...COOLDOWN_CODES].sort()).toEqual(
+      ['owner_declined', 'owner_no_answer', 'response_expired', 'response_mismatch', 'response_rejected', 'signature_mismatch'].sort(),
+    );
+  });
+
+  it.each(['relay_unavailable', 'relay_unreachable', 'notify_failed', 'retry_cooldown', 'owner_paused', 'time_budget'] as const)(
+    '%s does not start a cooldown',
+    (code) => {
+      expect(COOLDOWN_CODES).not.toContain(code);
+    },
+  );
 });

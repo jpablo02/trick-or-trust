@@ -64,6 +64,8 @@ Put these in the Guard_Env_File (below) or in the process environment. The proce
 | `TTT_GUARD_LOG` | optional | Path of the Guard log. Default `<store>/guard.log` |
 | `TTT_WORKSPACE_ROOT` | optional | Absolute path of the workspace. Needed for Crew, where `cwd` is not the workspace |
 | `TTT_GUARD_DEV` | optional | Development switch for local testing |
+| `TTT_GUARD_RETRY_COOLDOWN` | optional | Seconds a denied action is refused without asking the Owner again. Integer 1 to 86400, default 600 |
+| `TTT_GUARD_DENIAL_BURST` | optional | Number of denials inside the cooldown window that pauses every new request. Integer 1 to 20, default 3 |
 | `TTT_GUARD_ENV_FILE` | optional | Path of the Guard_Env_File. Only read from the process environment |
 
 "Required" applies to a sensitive call. If one arrives and a required variable is missing or empty, the Guard denies (exit 2) and names the variable on stderr. Never put secrets in a hook config.
@@ -81,6 +83,16 @@ TTT_WORKSPACE_ROOT=C:\dev\my-project
 ```
 
 Set `TTT_GUARD_ENV_FILE` in the process environment to use another path. The file may not name itself through `TTT_GUARD_ENV_FILE`. Keep it readable only by you.
+
+## Approval fatigue limits
+
+A compromised or prompt-injected agent can ask again and again until the Owner approves out of habit. The Guard limits this with plain code, no LLM.
+
+- **Retry cooldown.** When the Owner does not approve a sensitive action (no answer, a bad signature, an expired or rejected response, or a Deny), the Guard remembers it. The same action, repeated inside `TTT_GUARD_RETRY_COOLDOWN` seconds, is refused at once with `retry_cooldown`. No challenge is posted and no Telegram message is sent. "Same action" means the same tool name and the same `tool_input`, whatever the key order.
+- **Burst pause.** When `TTT_GUARD_DENIAL_BURST` denials of any actions are inside the same window, every new sensitive request is refused with `owner_paused`, so small variations of a command (extra spaces, reordered keys) cannot reach the Owner. The pause ends when the oldest denial leaves the window. Refusals by `retry_cooldown` and `owner_paused` are not recorded, so they never extend the cooldown or the pause.
+- **Signed decline.** When the Owner presses Deny in the Wallet, the Wallet sends a signed decline through the Relay. A valid decline ends the wait at once with `owner_declined` and counts as a denial. An invalid decline (unsigned, wrong key, wrong nonce or audience, expired, malformed) is ignored: the Guard keeps waiting and ends with `owner_no_answer` at the normal deadline. A decline never allows anything.
+- **Stored data.** The Guard keeps `retry-denials.json` in the agent store folder (file mode 0600). It holds only a SHA-256 hash of the action and a time per denial, at most 256 entries, never the command or any part of `tool_input`. A missing, corrupt or oversized file counts as no denials.
+- **Deny reasons.** Every deny text says "Do not retry on your own" and asks the agent to go back to its Owner. New codes: `retry_cooldown`, `owner_declined` and `owner_paused`. The Guard decision log records them like any other reason, without `tool_input`.
 
 ## Timeout: 300 s and 290 s
 

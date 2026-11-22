@@ -1,4 +1,4 @@
-import { signChallenge } from '@trick-or-trust/seal';
+import { signChallenge, signChallengeDecline } from '@trick-or-trust/seal';
 import type { Challenge, ChallengeResponse } from '@trick-or-trust/seal';
 import { createOwnerSigner } from '../signer.js';
 import type { ActivityEntry, ChallengeOutcome, ChallengeRecord, KeyStore } from '../store/types.js';
@@ -166,6 +166,40 @@ export async function approveChallenge(
   return { ok: true, value: { response } };
 }
 
-export async function denyChallenge(c: PendingChallenge, deps: ReceiveDeps): Promise<void> {
-  await recordOutcome(c, 'denied', deps);
+export interface DenyResult {
+  recorded: 'recorded' | 'not_pending' | 'failed';
+  /** A signed decline the caller may deliver to the Guard. Absent when none could be produced. */
+  decline?: ChallengeResponse;
+}
+
+/**
+ * Records the denial first (so the challenge is single-use), then tries to sign a decline.
+ * A cancelled unlock, a signing error or an expired challenge never undoes the local denial.
+ */
+export async function denyChallenge(c: PendingChallenge, deps: SigningDeps): Promise<DenyResult> {
+  const recorded = await recordOutcome(c, 'denied', deps);
+  if (recorded !== 'recorded') return { recorded };
+  if (isExpired(c, deps.clock())) return { recorded };
+
+  const unlocked = await deps.gate.request(['challenge']);
+  if (!unlocked.ok) return { recorded };
+
+  try {
+    const signer = await createOwnerSigner({
+      grant: unlocked.grant,
+      step: 'challenge',
+      ledger: deps.ledger,
+      store: deps.store,
+      clock: deps.clock,
+    });
+    const signed = await signChallengeDecline({ ownerKey: signer, challenge: c });
+    if (!signed.ok) {
+      deps.ledger.release(unlocked.grant);
+      return { recorded };
+    }
+    return { recorded, decline: signed.value };
+  } catch {
+    deps.ledger.release(unlocked.grant);
+    return { recorded };
+  }
 }

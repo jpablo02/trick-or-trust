@@ -38,13 +38,24 @@ describe('Guard deny reasons (Requirements 19.3, 19.4)', () => {
     expect(text).not.toMatch(CEREMONY);
     expect(text).not.toMatch(/[\r\n]/);
     // Plain outcome and a next step.
-    expect(text).toMatch(/^Denied: /);
+    expect(text).toMatch(/^Denied( again)?: /);
     expect(text).toMatch(/\.$/);
+    // Never invites the agent to retry on its own (Property 3).
+    expect(text).toContain('Do not retry on your own');
+    expect(text).not.toMatch(/Ask again|Try again|try again/);
+    // eslint-disable-next-line no-control-regex
+    expect(text).not.toMatch(/[\u0000-\u001f\u007f]/);
     expect(text).toMatch(/\b(try|ask|fix|bind|run|set|move|check|remove)\b/i);
     // No stack trace, path or exception name.
     expect(text).not.toMatch(/\bat \S+:\d+/);
     expect(text).not.toMatch(/[A-Za-z]+(Error|Exception)\b/);
     expect(text).not.toMatch(/[A-Za-z]:[\\/]|\/[a-z]+\/|\.(ts|js|json)\b/);
+  });
+
+  it('has the specified texts for the cooldown, decline and pause codes', () => {
+    expect(denyReason('retry_cooldown')).toMatch(/^Denied again: .*did not approve this exact action/);
+    expect(denyReason('owner_declined')).toMatch(/^Denied: .*pressed Deny/);
+    expect(denyReason('owner_paused')).toMatch(/^Denied: .*declined several requests in a row.*paused/);
   });
 
   it('keeps the limit when names are long', () => {

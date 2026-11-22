@@ -10,11 +10,15 @@ import { createFakeProcess, createFakeStdin } from '../testing/io.js';
 import {
   createE2eHarness,
   E2E_BOT_TOKEN,
+  E2E_LOG,
+  E2E_STORE,
   E2E_RELAY_ORIGIN,
   E2E_TELEGRAM_ORIGIN,
   type E2eHarness,
 } from './harness.js';
+import { callJson, ownerMessages, relayPosts, waitForLink } from './fatigue-support.js';
 import { createLoopbackNetwork, type LocalService } from './loopback-network.js';
+import { parseApprovalLink } from '../wire/index.js';
 
 const REAL_TIME_LIMIT_MS = 5000;
 const HOOK_LIMIT_MS = 290_000;
@@ -168,5 +172,120 @@ describe('guard e2e', () => {
       expect(h.telegram.messages).toHaveLength(0);
       expect(run.log).toHaveLength(0);
     });
+  });
+});
+
+describe('approval fatigue e2e', () => {
+  const ECHO = callJson('Bash', { command: 'echo hola desde telegram' });
+  const text = (run: { stderr: readonly string[] }): string => run.stderr.join('');
+
+  it('the reported case: a retry after the timeout is refused, and after the cooldown the Owner is asked again', async () => {
+    const h = await createE2eHarness();
+    h.respondWith(undefined);
+    const first = await h.runGuard({ argv: ASSUME, stdin: ECHO });
+    expect(text(first)).toContain(denyReason('owner_no_answer'));
+    const posts = relayPosts(h);
+    const messages = ownerMessages(h);
+
+    await h.clock.advance(5000);
+    const retry = await h.runGuard({ argv: ASSUME, stdin: ECHO });
+    expect(retry.exitCode).toBe(2);
+    expect(text(retry)).toContain(denyReason('retry_cooldown'));
+    expect(relayPosts(h) - posts).toBe(0);
+    expect(ownerMessages(h) - messages).toBe(0);
+
+    await h.clock.advance(600_000);
+    h.respondWith(h.keys.owner);
+    const later = await h.runGuard({ argv: ASSUME, stdin: ECHO });
+    expect(later.exitCode, text(later)).toBe(0);
+    expect(relayPosts(h)).toBe(posts + 1);
+    expect(ownerMessages(h)).toBe(messages + 1);
+  });
+
+  it('an impostor answer, then an immediate retry gives retry_cooldown; a different action is unaffected', async () => {
+    const h = await createE2eHarness();
+    h.respondWith(h.keys.attacker);
+    expect(text(await h.runGuard({ argv: ASSUME, stdin: ECHO }))).toContain(denyReason('signature_mismatch'));
+    const retry = await h.runGuard({ argv: ASSUME, stdin: ECHO });
+    expect(text(retry)).toContain(denyReason('retry_cooldown'));
+    expect(relayPosts(h)).toBe(1);
+
+    h.respondWith(h.keys.owner);
+    const other = await h.runGuard({ argv: ASSUME, stdin: callJson('Bash', { command: 'echo adios' }) });
+    expect(other.exitCode, text(other)).toBe(0);
+    expect(relayPosts(h)).toBe(2);
+  });
+
+  it('an explicit Deny ends the run within seconds, the repeat is refused, and a stale post finds no challenge', async () => {
+    const h = await createE2eHarness();
+    h.respondWith(undefined);
+    const pending = h.runGuard({ argv: ASSUME, stdin: ECHO });
+    const link = await waitForLink(h);
+    expect((await h.wallet.decline(link, h.keys.owner)).ok).toBe(true);
+    const run = await pending;
+    expect(run.exitCode).toBe(2);
+    expect(text(run)).toContain(denyReason('owner_declined'));
+    expect(run.virtualMs).toBeLessThan(5000);
+
+    const repeat = await h.runGuard({ argv: ASSUME, stdin: ECHO });
+    expect(text(repeat)).toContain(denyReason('retry_cooldown'));
+    expect(relayPosts(h)).toBe(1);
+    expect(ownerMessages(h)).toBe(1);
+
+    const target = parseApprovalLink(link);
+    if (!target.ok) throw new Error('bad link');
+    // The Relay forgot the challenge when the Guard collected the decline, so a late post cannot revive it.
+    const stale = await h.wallet.postResponse(target.value.relay, target.value.id, 'a.b.c');
+    expect(stale).toMatchObject({ ok: false, detail: 'http_404' });
+  });
+
+  it('a burst of three denials pauses whitespace variations, then the Owner is asked after the oldest leaves the window', async () => {
+    const h = await createE2eHarness();
+    h.respondWith(h.keys.attacker);
+    for (const command of ['ls /tmp', 'cat /etc/hosts', 'whoami']) {
+      expect((await h.runGuard({ argv: ASSUME, stdin: callJson('Bash', { command }) })).exitCode).toBe(2);
+    }
+    expect(relayPosts(h)).toBe(3);
+    const entries = (JSON.parse(h.fs.read(`${E2E_STORE}/retry-denials.json`) ?? '') as { entries: { at: number }[] }).entries;
+    expect(entries).toHaveLength(3);
+
+    for (const command of ['echo hola', 'echo hola ', 'echo  hola']) {
+      const run = await h.runGuard({ argv: ASSUME, stdin: callJson('Bash', { command }) });
+      expect(run.exitCode).toBe(2);
+      expect(text(run)).toContain(denyReason('owner_paused'));
+    }
+    expect(relayPosts(h)).toBe(3);
+    expect(ownerMessages(h)).toBe(3);
+
+    const oldest = Math.min(...entries.map((e) => e.at));
+    await h.clock.advance(oldest + 600_000 - h.clock.now());
+    h.respondWith(h.keys.owner);
+    const open = await h.runGuard({ argv: ASSUME, stdin: callJson('Bash', { command: 'echo hola' }) });
+    expect(open.exitCode, text(open)).toBe(0);
+    expect(relayPosts(h)).toBe(4);
+  });
+
+  it('the decision log has the new reasons and never the tool_input', async () => {
+    const h = await createE2eHarness();
+    const secretCall = callJson('Bash', { command: 'echo SUPER-SECRET-VALUE' });
+    h.respondWith(h.keys.attacker);
+    await h.runGuard({ argv: ASSUME, stdin: secretCall });
+    const cooldown = await h.runGuard({ argv: ASSUME, stdin: secretCall });
+    expect(cooldown.log.at(-1)).toMatchObject({ decision: 'deny', tool: 'Bash', reason: denyReason('retry_cooldown') });
+
+    for (const command of ['a1', 'a2']) await h.runGuard({ argv: ASSUME, stdin: callJson('Bash', { command }) });
+    const paused = await h.runGuard({ argv: ASSUME, stdin: secretCall.replace('echo ', 'echo  ') });
+    expect(paused.log.at(-1)).toMatchObject({ decision: 'deny', reason: denyReason('owner_paused') });
+
+    const h2 = await createE2eHarness();
+    h2.respondWith(undefined);
+    const pending = h2.runGuard({ argv: ASSUME, stdin: secretCall });
+    await h2.wallet.decline(await waitForLink(h2), h2.keys.owner);
+    const declined = await pending;
+    expect(declined.log.at(-1)).toMatchObject({ decision: 'deny', reason: denyReason('owner_declined') });
+
+    const logs = `${h.fs.read(E2E_LOG)}${h2.fs.read(E2E_LOG)}`;
+    expect(logs).not.toContain('SUPER-SECRET-VALUE');
+    expect(logs).not.toContain('tool_input');
   });
 });

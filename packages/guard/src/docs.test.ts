@@ -16,6 +16,8 @@ import {
   VAR_POLICY,
   VAR_RELAY_ORIGIN,
   VAR_REVOCATIONS,
+  VAR_RETRY_COOLDOWN,
+  VAR_DENIAL_BURST,
   VAR_WALLET_URL,
   VAR_WORKSPACE_ROOT,
   ENV_FILE_VAR,
@@ -124,6 +126,17 @@ describe('packages/guard/README.md', () => {
       expect(md, v).toMatch(new RegExp(`\`${v}\`\\s*\\|\\s*required`));
     }
     expect(md).toContain('Guard_Env_File');
+  });
+
+  it('documents the approval fatigue variables in the README and guard.env.example', () => {
+    const env = read('packages/guard/guard.env.example');
+    for (const v of [VAR_RETRY_COOLDOWN, VAR_DENIAL_BURST]) {
+      expect(md, v).toMatch(new RegExp(`\\|\\s*\`${v}\`\\s*\\|\\s*optional\\s*\\|`));
+      expect(env, v).toContain(v);
+    }
+    for (const s of ['retry_cooldown', 'owner_paused', 'owner_declined', 'retry-denials.json', '0600']) {
+      expect(md, s).toContain(s);
+    }
   });
 
   it('lists every destination path', () => {

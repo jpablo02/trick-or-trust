@@ -138,6 +138,8 @@ describe('loadGuardConfig', () => {
         telegramBotToken: 'tok-123',
         telegramChatId: '42',
         dev: false,
+        retryCooldownSeconds: 600,
+        denialBurst: 3,
         agentStore: '/s',
         logPath: '/l',
         policyPath: '/p',
@@ -168,6 +170,44 @@ describe('loadGuardConfig', () => {
     const dev = loadGuardConfig({ ...http, TTT_GUARD_DEV: '1' });
     expect(dev.ok && dev.value.relayOrigin).toBe('http://localhost:8787');
     expect(loadGuardConfig({ ...GOOD, TTT_RELAY_ORIGIN: 'http://example.com', TTT_GUARD_DEV: '1' }).ok).toBe(false);
+  });
+  it('defaults the cooldown to 600 and the burst to 3, also when empty', () => {
+    for (const extra of [{}, { TTT_GUARD_RETRY_COOLDOWN: '', TTT_GUARD_DENIAL_BURST: '' }]) {
+      const r = loadGuardConfig({ ...GOOD, ...extra });
+      expect(r.ok && [r.value.retryCooldownSeconds, r.value.denialBurst]).toEqual([600, 3]);
+    }
+  });
+  it('accepts valid cooldown and burst values, including the bounds', () => {
+    for (const [cooldown, burst] of [['1', '1'], ['86400', '20'], ['300', '5']]) {
+      const r = loadGuardConfig({ ...GOOD, TTT_GUARD_RETRY_COOLDOWN: cooldown!, TTT_GUARD_DENIAL_BURST: burst! });
+      expect(r.ok && [r.value.retryCooldownSeconds, r.value.denialBurst]).toEqual([Number(cooldown), Number(burst)]);
+    }
+  });
+  it('rejects invalid cooldown values naming the variable', () => {
+    for (const v of ['0', '-1', '1.5', 'abc', '86401', '1000000', ' 5']) {
+      expect(loadGuardConfig({ ...GOOD, TTT_GUARD_RETRY_COOLDOWN: v })).toEqual({
+        ok: false,
+        error: { code: 'config_invalid', names: ['TTT_GUARD_RETRY_COOLDOWN'] },
+      });
+    }
+  });
+  it('rejects invalid burst values naming the variable', () => {
+    for (const v of ['0', '21', '-1', '1.5', 'abc', '3 ', '100']) {
+      expect(loadGuardConfig({ ...GOOD, TTT_GUARD_DENIAL_BURST: v })).toEqual({
+        ok: false,
+        error: { code: 'config_invalid', names: ['TTT_GUARD_DENIAL_BURST'] },
+      });
+    }
+  });
+  it('reads both variables from the env file', async () => {
+    const fs = createMemoryFs();
+    fs.seedFile('/home/tester/.trick-or-trust/guard.env', 'TTT_GUARD_RETRY_COOLDOWN=120\nTTT_GUARD_DENIAL_BURST=7\n');
+    const sources = await loadEnvSources({ fs, env: () => undefined });
+    expect(sources.ok).toBe(true);
+    if (!sources.ok) return;
+    const merged = mergeConfigSources(sources.value.fileValues, () => undefined);
+    const r = loadGuardConfig({ ...GOOD, ...merged });
+    expect(r.ok && [r.value.retryCooldownSeconds, r.value.denialBurst]).toEqual([120, 7]);
   });
   it('rejects an oversize agent store path', () => {
     const r = loadGuardConfig({ ...GOOD, TTT_AGENT_STORE: 'x'.repeat(4097) });

@@ -73,6 +73,9 @@ export type { IssueMandateArgs, VerifyMandateArgs } from './mandate.js';
 // Owner challenges
 export {
   CHALLENGE_JWS_TYP,
+  CHALLENGE_DECLINE_JWS_TYP,
+  signChallengeDecline,
+  verifyChallengeDecline,
   createChallenge,
   signChallenge,
   verifyChallengeResponse,
