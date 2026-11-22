@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { Hono } from 'hono';
 import type { Context, Handler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
+import { cors } from 'hono/cors';
 import { registerAuthRoutes } from './auth.js';
 import type { Deps } from './deps.js';
 import { OAuthError, errorBody, statusFor } from './errors.js';
@@ -26,6 +27,16 @@ export interface AppOptions {
   /** Receives one line per request: method, path and status only. Defaults to console.log. */
   log?: LogFn;
 }
+
+/** Routes the Wallet calls from the browser. Sign-in pages, /auth/* and /offer/refresh never get CORS headers. */
+export const CORS_PATHS: ReadonlySet<string> = new Set([
+  '/.well-known/openid-credential-issuer',
+  '/.well-known/oauth-authorization-server',
+  '/registry-key',
+  '/nonce',
+  '/token',
+  '/credential',
+]);
 
 /** Used only when src/static/theme.css cannot be found next to the module or in ../src/static. */
 const FALLBACK_CSS = 'body{font-family:system-ui,sans-serif;background:#1b1026;color:#f5e9ff;margin:0}';
@@ -88,6 +99,21 @@ export function createApp(deps: Deps, options: AppOptions = {}): Hono {
   app.use('*', async (c, next) => {
     await next();
     log(`${c.req.method} ${new URL(c.req.url).pathname} ${c.res.status}`);
+  });
+
+  // CORS only for exact allow-list matches on the Wallet routes; otherwise no CORS header is emitted.
+  const allowed = new Set(deps.config.allowedOrigins);
+  const corsMiddleware = cors({
+    origin: (origin) => (allowed.has(origin) ? origin : null),
+    allowMethods: ['GET', 'POST', 'OPTIONS'],
+    allowHeaders: ['Content-Type', 'Authorization'],
+    maxAge: 600,
+  });
+  app.use('*', (c, next) => {
+    const origin = c.req.header('Origin');
+    return origin !== undefined && allowed.has(origin) && CORS_PATHS.has(new URL(c.req.url).pathname)
+      ? corsMiddleware(c, next)
+      : next();
   });
 
   // Security headers on every response, including errors.

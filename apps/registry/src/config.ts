@@ -16,6 +16,8 @@ export interface Config {
   nonceRateLimit: number;
   nonceMaxEntries: number;
   storeMaxEntries: number;
+  /** Exact origins (scheme, host, port) allowed for CORS on the Wallet-facing routes. Empty means no CORS headers. */
+  allowedOrigins: readonly string[];
 }
 
 /** Names the offending variable only; never contains a value. */
@@ -38,6 +40,26 @@ function positiveInt(raw: string | undefined, fallback: number): number | undefi
   if (!/^[0-9]+$/.test(t)) return undefined;
   const n = Number(t);
   return Number.isSafeInteger(n) && n > 0 ? n : undefined;
+}
+
+/** Comma-separated exact origins. Unset or blank means an empty list. Returns undefined when any entry is invalid. */
+function parseOrigins(raw: string | undefined): readonly string[] | undefined {
+  if (raw === undefined || raw.trim() === '') return [];
+  const out: string[] = [];
+  for (const part of raw.split(',')) {
+    const entry = part.trim();
+    let url: URL;
+    try {
+      url = new URL(entry);
+    } catch {
+      return undefined;
+    }
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return undefined;
+    if (url.username !== '' || url.password !== '') return undefined;
+    if (url.origin !== entry) return undefined;
+    if (!out.includes(entry)) out.push(entry);
+  }
+  return out;
 }
 
 export function loadConfig(env: Record<string, string | undefined>): ConfigResult {
@@ -75,6 +97,9 @@ export function loadConfig(env: Record<string, string | undefined>): ConfigResul
   const storeMaxEntries = positiveInt(env['STORE_MAX_ENTRIES'], DEFAULT_MAX_ENTRIES);
   if (storeMaxEntries === undefined) return bad('STORE_MAX_ENTRIES');
 
+  const allowedOrigins = parseOrigins(env['REGISTRY_ALLOWED_ORIGINS']);
+  if (allowedOrigins === undefined) return bad('REGISTRY_ALLOWED_ORIGINS');
+
   return {
     ok: true,
     value: {
@@ -89,6 +114,7 @@ export function loadConfig(env: Record<string, string | undefined>): ConfigResul
       nonceRateLimit,
       nonceMaxEntries,
       storeMaxEntries,
+      allowedOrigins,
     },
   };
 }
