@@ -172,6 +172,16 @@ Not tested live:
 
 Because the bypass is untested, the Agent_Spec `trick-or-trust.json` lists none of `fs_read`, `grep` and `glob` in `allowedTools`, so every call reaches the gate and the Guard.
 
+#### Addendum: Windows 11 run with the protection in place
+
+The Owner's Crew uses the KAS backend (the gateway log shows `kiro_crew.acp.harness.kas`).
+
+- After `ttt-agent protect`, `ttt-agent status` reported `protection: strong`.
+- The ACL of the store listed only the user and SYSTEM, and a new file created in the store inherited it.
+- With the Guard hooks loaded, an `fs_read` of a file inside the store was blocked with the "off limits" reason. The agent did not try another way.
+- The Mention_Check denied `type`, `Get-Content` and `cat` on the store at once, with the usual spellings of the path.
+- An 8.3 short name in a shell command falls back to the normal Owner approval. This is by design: the Mention_Check is a textual check, and the shell stays covered by the approval flow.
+
 Later live results are appended to this record with their date. Entries above are not rewritten.
 
 ### Residual risks

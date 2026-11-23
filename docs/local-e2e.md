@@ -269,6 +269,15 @@ The Guard log is `%USERPROFILE%\.trick-or-trust\agent\guard.log` unless you set 
 
 ### 12a. hooks.json with `GUARD_ROOT`
 
+> **Quit Crew completely before you write `hooks.json`.** Crew keeps its hooks in memory and writes them back to `%USERPROFILE%\.kiro\crew\hooks.json` when it exits, so a file you edit while Crew runs is silently overwritten. Closing the Crew window does not stop the gateway: it keeps running in the background with the old hooks. Do this in order:
+>
+> 1. Quit Crew from the tray icon (right-click, **Quit**).
+> 2. Confirm no Crew process is running (for example, `Get-Process | Where-Object { $_.ProcessName -match 'crew' }` returns nothing, and the tray icon is gone).
+> 3. Write `hooks.json` (below).
+> 4. Start Crew.
+>
+> Or leave the file alone and add the hooks from the Crew Hooks page instead.
+
 `packages\guard\hooks\crew-hooks.json` has three PreToolUse hooks (shell, file writes and Trick or Trust MCP tools). Each runs `node "{{GUARD_ROOT}}/packages/guard/dist/bin/guard.js" --assume-sensitive`. `{{GUARD_ROOT}}` is a placeholder for the absolute path of this checkout, written with forward slashes.
 
 If `%USERPROFILE%\.kiro\crew\hooks.json` already exists, merge the three hooks into it by hand instead of running the next command. Otherwise:
@@ -320,6 +329,7 @@ Crew stops a hook at 300 seconds. The Guard answers by 290 seconds, so you get a
 | Guard denies: settings file inside a Git project | `guard.env` is under a folder with `.git`. Keep it in `%USERPROFILE%\.trick-or-trust`. |
 | Guard denies: could not notify on Telegram | Wrong bot token or chat id, or you never sent your bot a message. |
 | Guard denies: not bound | Run `ttt-agent status`. Bind again if the binding is missing or expired. |
+| Hooks did not change after you edited `hooks.json` | Crew was still running, so it kept the old hooks in memory and overwrote your edit on exit. Quit it from the tray icon, confirm no Crew process is left, redo step 12a and start Crew again. |
 | Crew runs the command with no prompt | The hook is not loaded: check `%USERPROFILE%\.kiro\crew\hooks.json`, then restart the Crew gateway. A pre-approved tool in the agent's `allowedTools` also skips the Guard. |
 
 ## Reset

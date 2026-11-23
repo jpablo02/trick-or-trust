@@ -209,8 +209,9 @@ Kiro Crew kills a hook at 300 seconds (`HOOK_TIMEOUT_MAX`). The Guard exits with
 ### Set up the Guard on Crew
 
 1. In [`hooks/crew-hooks.json`](./hooks/crew-hooks.json), replace every `{{GUARD_ROOT}}` with the absolute path of this checkout, for example `C:/dev/trick-or-trust`.
-2. Copy the result to `~/.kiro/crew/hooks.json` or import it on the Crew Hooks page. Merge by hand if the file already has hooks.
-3. Use the Hooks page only. Do not configure the Guard through `agent.kiro_hooks` or hooks inside an agent spec: those fail open, so a crash or timeout lets the tool run. A Hooks-page hook fails closed: any exit other than 0, a crash or a timeout blocks the call.
+2. Quit Crew completely before you write `~/.kiro/crew/hooks.json` (tray icon, **Quit**, then confirm no Crew process is running), and start it again afterwards. Crew keeps its hooks in memory and writes them back to that file when it exits, so an edit made while it runs is silently overwritten. Closing the Crew window does not stop the gateway, which keeps running in the background with the old hooks. Importing the hooks on the Crew Hooks page avoids the problem.
+3. Copy the result to `~/.kiro/crew/hooks.json` or import it on the Crew Hooks page. Merge by hand if the file already has hooks.
+4. Use the Hooks page only. Do not configure the Guard through `agent.kiro_hooks` or hooks inside an agent spec: those fail open, so a crash or timeout lets the tool run. A Hooks-page hook fails closed: any exit other than 0, a crash or a timeout blocks the call.
 
 ### Title versus canonical id
 
