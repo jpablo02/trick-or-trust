@@ -141,6 +141,22 @@ node packages\guard\dist\bin\agent.js init
 
 It creates the agent key under `%USERPROFILE%\.trick-or-trust\agent` and prints `Agent_Did: did:jwk:...`. It refuses a folder inside a Git work tree. Windows cannot restrict the key file to your user from Node, so keep that folder private. Running `init` again leaves the existing key untouched.
 
+Now protect the key. Do this after `init` and before the first Guard run (step 11), because the Guard's checks expect a protected key store:
+
+```powershell
+node packages\guard\dist\bin\agent.js protect
+```
+
+On Windows, `protect` restricts the agent folder to your user with `icacls` and encrypts the private key with Windows DPAPI, so only your Windows account can read it. It makes the change in place and can be run again safely. On other systems the `0600`/`0700` file modes stay in use.
+
+Check it:
+
+```powershell
+node packages\guard\dist\bin\agent.js status
+```
+
+Expected: a `protection: strong` line. `weak` or `mode-only` means a protection step did not apply. `status` prints a remedy line for each failed condition. Fix those and run `protect` again.
+
 Start the binding. Replace the DID with the Owner DID from the Wallet **Identity** screen (the `--owner` pin is optional but recommended):
 
 ```powershell

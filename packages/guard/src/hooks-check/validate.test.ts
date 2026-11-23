@@ -2,16 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { FORMATS, validateAgentSpec, validateCrewHooks, validateHookFile } from './index.js';
 
 const ROOT = 'C:\\Users\\Ana Núñez\\trick-or-trust';
-const CMD = `node "${ROOT}\\packages\\guard\\dist\\bin\\guard.js" --assume-sensitive`;
+const GUARD = `node "${ROOT}\\packages\\guard\\dist\\bin\\guard.js"`;
+const PROTECTED = ['fs_read', 'grep', 'glob'];
+const flagFor = (matcher: string): string => (PROTECTED.includes(matcher) ? `--check-paths=${matcher}` : '--assume-sensitive');
 
 function crewFile(): { hooks: Record<string, unknown>[] } {
   return {
-    hooks: ['execute_bash', 'fs_write', '*trick-or-trust*'].map((matcher, i) => ({
+    hooks: ['execute_bash', 'fs_write', '*trick-or-trust*', ...PROTECTED].map((matcher, i) => ({
       id: `ttt-${i}`,
       name: `Guard ${matcher}`,
       event: 'PreToolUse',
       matcher,
-      command: CMD,
+      command: `${GUARD} ${flagFor(matcher)}`,
       timeout: 300,
       enabled: true,
     })),
@@ -22,7 +24,9 @@ describe('validateCrewHooks', () => {
   it('accepts a correct file (Windows and POSIX roots)', () => {
     expect(validateCrewHooks(crewFile(), ROOT)).toEqual([]);
     const posix = crewFile();
-    for (const h of posix.hooks) h['command'] = 'node "/home/a b/ttt/packages/guard/dist/bin/guard.js" --assume-sensitive';
+    for (const h of posix.hooks) {
+      h['command'] = `node "/home/a b/ttt/packages/guard/dist/bin/guard.js" ${flagFor(String(h['matcher']))}`;
+    }
     expect(validateCrewHooks(posix, '/home/a b/ttt')).toEqual([]);
   });
 
@@ -63,8 +67,10 @@ describe('validateCrewHooks', () => {
 
   it('flags a command pointing outside the guard root', () => {
     const f = crewFile();
-    for (const h of f.hooks) h['command'] = 'node "C:\\other\\packages\\guard\\dist\\bin\\guard.js" --assume-sensitive';
-    expect(validateCrewHooks(f, ROOT).length).toBe(3);
+    for (const h of f.hooks) {
+      h['command'] = `node "C:\\other\\packages\\guard\\dist\\bin\\guard.js" ${flagFor(String(h['matcher']))}`;
+    }
+    expect(validateCrewHooks(f, ROOT).length).toBe(6);
   });
 });
 
@@ -113,16 +119,20 @@ describe('validateHookFile', () => {
 
 describe('validateAgentSpec', () => {
   const ok = {
-    allowedTools: ['fs_read', 'grep', 'glob'],
+    allowedTools: [],
     mcpServers: { 'trick-or-trust': { command: 'node', args: ['x'] } },
   };
 
-  it('accepts a read-only spec', () => {
+  it('accepts an empty allowedTools spec', () => {
     expect(validateAgentSpec(ok)).toEqual([]);
   });
 
   it.each(['web_fetch', 'web_search', 'send_message', '@kirocrew-core'])('rejects %s', (tool) => {
-    expect(validateAgentSpec({ ...ok, allowedTools: ['fs_read', tool] })).toHaveLength(1);
+    expect(validateAgentSpec({ ...ok, allowedTools: [tool] })).toHaveLength(1);
+  });
+
+  it.each(['fs_read', 'grep', 'glob'])('rejects pre-approved protected tool %s', (tool) => {
+    expect(validateAgentSpec({ ...ok, allowedTools: [tool] })).toHaveLength(1);
   });
 
   it('rejects autoApprove, even empty', () => {

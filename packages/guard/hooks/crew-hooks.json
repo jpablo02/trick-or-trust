@@ -26,6 +26,33 @@
       "command": "node \"{{GUARD_ROOT}}/packages/guard/dist/bin/guard.js\" --assume-sensitive",
       "timeout": 300,
       "enabled": true
+    },
+    {
+      "id": "trick-or-trust-guard-read",
+      "name": "Trick or Trust Guard: fs_read",
+      "event": "PreToolUse",
+      "matcher": "fs_read",
+      "command": "node \"{{GUARD_ROOT}}/packages/guard/dist/bin/guard.js\" --check-paths=fs_read",
+      "timeout": 300,
+      "enabled": true
+    },
+    {
+      "id": "trick-or-trust-guard-grep",
+      "name": "Trick or Trust Guard: grep",
+      "event": "PreToolUse",
+      "matcher": "grep",
+      "command": "node \"{{GUARD_ROOT}}/packages/guard/dist/bin/guard.js\" --check-paths=grep",
+      "timeout": 300,
+      "enabled": true
+    },
+    {
+      "id": "trick-or-trust-guard-glob",
+      "name": "Trick or Trust Guard: glob",
+      "event": "PreToolUse",
+      "matcher": "glob",
+      "command": "node \"{{GUARD_ROOT}}/packages/guard/dist/bin/guard.js\" --check-paths=glob",
+      "timeout": 300,
+      "enabled": true
     }
   ]
 }

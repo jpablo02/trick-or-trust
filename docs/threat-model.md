@@ -136,3 +136,49 @@ All of this is deterministic code with property-based tests. No LLM takes part i
 - **The middle of a long command is still not shown:** the Owner sees the start and the end only. The acknowledgement makes the Owner accept that explicitly. An Owner who ticks without care can still approve a harmful command.
 - **Look-alike characters are not detected:** letters from other scripts that look like Latin letters (homoglyphs) are visible characters, not `Cf`, and are shown as they are.
 - **Fatigue is handled elsewhere:** repeated requests are limited by the approval fatigue controls above.
+
+## Agent key store protection
+
+Scope: the Agent_Key_Store (`%USERPROFILE%\.trick-or-trust\agent`, or the directory in `TTT_AGENT_STORE`). It holds `agent-key.json` (the agent private key), `binding.json`, `guard.log` and `retry-denials.json`. The weak point found in a real Windows 11 run: the folder ACL was inherited (SYSTEM, Administrators and the user had Full control), the key was plaintext JSON, and the Agent_Spec pre-approved `fs_read`, `grep` and `glob`, so the Guard never saw those calls. A prompt-injected agent could read the key and leak it. Four layers close this. None of them involves an LLM.
+
+### Layers
+
+| Layer | Applies to | What it protects | What it does not protect |
+|---|---|---|---|
+| ACL (`icacls`, SIDs only, inheritance removed, Full control for the current user and `S-1-5-18`) | Windows only | Other accounts and inherited groups cannot read the store | Any process running as the same user, and SYSTEM |
+| DPAPI (CurrentUser scope) on the private key in `agent-key.json` v2 | Windows only | A copy of the file taken to another user or another machine cannot be decrypted | Any process running as the same user, which can ask DPAPI to decrypt |
+| Path check (Guard in Path_Check_Mode on `fs_read`, `grep`, `glob`) | The Crew gate path | The agent's own file tools cannot read the store | Tools that never reach the gate, and `grep` on a store inside a workspace (see below) |
+| Mention check (Guard, at the start of a shell or write call) | The Crew gate path | Shell and write calls whose input names the store path are denied at once, with no phone notification | Obfuscated or computed paths (see below) |
+
+On macOS and Linux the 0600 and 0700 modes stay in use. DPAPI and the ACL step apply only to Windows. The path check and the mention check run on every platform.
+
+### Live_Verification_Record (2026-11-23)
+
+Environment: Kiro Crew 0.13.0, Windows 11, default agent `kirocrew`, `acp_backend` empty (the default backend). The Owner ran Hooks-page `PreToolUse` probe hooks on `fs_read`, `grep` and `glob`. Each probe logged its standard input and exited 2 when the input mentioned a test path.
+
+| Tool | Result |
+|---|---|
+| `fs_read` | The call reaches the gate with the default agent. `tool_name` is "Read File". `tool_input` has the fields `path`, `offset` and `limit`. `path` is absolute and uses backslashes. Exit 2 blocked the read: Crew showed a "tool call blocked" message, the agent got no content, and its one retry was blocked too. |
+| `grep` | The call reaches the gate. `tool_name` is "Grep Search". `tool_input` has the fields `query` and `explanation` and no path field. The tool searches only the Crew workspace (`%USERPROFILE%\.kiro\crew\workspace`). The agent reported that it could not search `D:\`. |
+| `glob` | Not observed, because the agent never chose it. Its `tool_name` and `tool_input` fields are unverified. The Guard examines every string field except `explanation`. |
+| Shell | After `grep` could not reach `D:\`, the agent fell back to the shell. The Guard denied the call (Relay down, fail closed) with the "Do not retry on your own" reason, and the agent did not retry. |
+
+Matcher names versus display names: the probe hooks matched on `fs_read`, `grep` and `glob`, while the hook input carried the display names "Read File" and "Grep Search" in `tool_name`. The two differ. The Guard therefore recognizes a Protected_Tool by either the matcher name or the display name, and treats an unknown display name as not protected.
+
+Not tested live:
+
+- A tool listed in `allowedTools` bypassing the gate. The design relies on the Crew documentation, which says that a hook is informational where the backend has already approved the call.
+- `toolsSettings.read.deniedPaths`. The documentation says it is applied on kiro-cli and KAS only, and does not say whether a `deny` rule overrides `allowedTools`. The design does not rely on it.
+
+Because the bypass is untested, the Agent_Spec `trick-or-trust.json` lists none of `fs_read`, `grep` and `glob` in `allowedTools`, so every call reaches the gate and the Guard.
+
+Later live results are appended to this record with their date. Entries above are not rewritten.
+
+### Residual risks
+
+- **Same-user malware:** the ACL and DPAPI do not stop malware that runs as the same Windows user. Such a process can read the files and call DPAPI. These layers stop other accounts, copies of the file, and the agent's own file tools. They do not stop a compromised user session.
+- **The shell is a separate path:** the Mention_Check is a cheap textual check on the store path. Obfuscated or computed paths in `execute_bash` (for example a path built from variables or encoded text) pass it. They stay covered only by the existing Guard approval flow, where the Owner reads the command and signs on the phone. Neither Path_Check_Mode nor the Mention_Check covers them.
+- **`grep` has a workspace limit and no path field:** `grep` searches only the Crew workspace. The Guard allows it because `tool_input` has no path field to check. A store inside the Crew workspace or inside the Workspace_Root therefore stays reachable by `grep`. `ttt-agent status` warns about this and reports `protection: weak`. The remedy is to keep the store outside both folders.
+- **Non-ASCII account names weaken the ACL check:** `icacls` prints in the OEM code page, so the verifier compares account names after reducing both sides to ASCII. A different account whose name reduces to the same ASCII text would pass the check. The ACL itself is applied by SID and is not affected. Only the read-back verification is weaker.
+- **Pre-approved tools elsewhere:** the protection holds only on the path where the Crew gateway approves the call. A tool listed in `allowedTools` of another agent file, for example after `/agent` switches to a broader agent, is outside it. See "Kiro Crew coverage".
+- **Untested controls:** the `allowedTools` bypass and `deniedPaths` are not confirmed live (see the record above).

@@ -150,12 +150,19 @@ describe('init edges (15.7, 15.9)', () => {
     return { fs, tty, deps };
   }
 
-  it('warns on win32 also when the key already exists', async () => {
-    const { tty, deps } = initWorld('win32');
+  it('leaves an existing V1 key untouched on win32 and hints at protect', async () => {
+    const { fs, tty, deps } = initWorld();
     expect(await runInit(deps)).toBe(0);
-    tty.errors.length = 0;
-    expect(await runInit(deps)).toBe(0);
-    expect(tty.errors.join('')).toContain('Windows cannot limit');
+    const w = initWorld('win32');
+    const keyPath = 'C:\\\\Users\\\\tester\\\\.trick-or-trust\\\\agent\\\\agent-key.json';
+    const v1 = fs.read('/home/tester/.trick-or-trust/agent/agent-key.json');
+    expect(v1).toBeDefined();
+    await w.fs.mkdirp('C:\\\\Users\\\\tester\\\\.trick-or-trust\\\\agent', 0o700);
+    await w.fs.writeFileAtomic(keyPath, v1 as string, 0o600);
+    expect(await runInit(w.deps)).toBe(0);
+    expect(w.fs.read(keyPath)).toBe(v1);
+    expect(w.tty.written.join('')).toContain('ttt-agent protect');
+    expect(tty.errors).toEqual([]);
   });
 
   it('does not warn on non-win32 platforms', async () => {

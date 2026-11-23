@@ -321,3 +321,97 @@ describe('docs changed by wallet-approval-flow-ux', () => {
     expect(read('docs/kiro-usage.md')).toContain('.kiro/specs/wallet-approval-flow-ux');
   });
 });
+
+describe('docs of agent-key-store-protection (task 15.5)', () => {
+  /** Collapse whitespace so a phrase still matches when a line wraps. */
+  const flat = (rel: string): string => read(rel).replace(/\s+/g, ' ');
+
+  it('README describes protect, the protection line, key formats and the checks (Req 18.1, 18.9)', () => {
+    const md = flat('packages/guard/README.md');
+    for (const s of [
+      'ttt-agent protect',
+      'protection: strong',
+      'protection: weak',
+      'protection: mode-only',
+      'Key file formats',
+      '**V1**',
+      '**V2**',
+      'Path_Check_Mode',
+      '--check-paths',
+      'Mention_Check',
+      'Store_In_Workspace warning',
+      'DPAPI time per Guard run',
+      'about 0.3 s more',
+      'the folder keeps mode 0700',
+      'the files keep mode 0600',
+    ]) {
+      expect(md, s).toContain(s);
+    }
+  });
+
+  it('threat model holds the Live_Verification_Record facts (Req 1.1 to 1.8)', () => {
+    const md = flat('docs/threat-model.md');
+    expect(md).toContain('### Live_Verification_Record (2026-11-23)');
+    for (const s of [
+      'Kiro Crew 0.13.0',
+      'Windows 11',
+      'default agent `kirocrew`',
+      '`acp_backend` empty',
+      '`tool_name` is "Read File"',
+      '`tool_name` is "Grep Search"',
+      'no path field',
+      '`glob` | Not observed',
+      '`tool_input` fields are unverified',
+      'Do not retry on your own',
+      'the agent did not retry',
+      'A tool listed in `allowedTools` bypassing the gate',
+      '`toolsSettings.read.deniedPaths`',
+      'Crew documentation',
+      'matcher names versus display names',
+    ]) {
+      expect(md.toLowerCase(), s).toContain(s.toLowerCase());
+    }
+  });
+
+  it('threat model states layers and residual risks (Req 1.7, 18.3 to 18.7)', () => {
+    const md = flat('docs/threat-model.md');
+    for (const s of [
+      'Other accounts and inherited groups',
+      'A copy of the file taken to another user or another machine',
+      "The agent's own file tools",
+      'whose input names the store path',
+      'malware that runs as the same Windows user',
+      'The shell is a separate path',
+      '`grep` searches only the Crew workspace',
+      'inside the Workspace_Root',
+      'the Agent_Spec `trick-or-trust.json` lists none of `fs_read`, `grep` and `glob`',
+    ]) {
+      expect(md, s).toContain(s);
+    }
+  });
+
+  it('local-e2e.md runs protect after init and before the first Guard run (Req 18.2)', () => {
+    const md = flat('docs/local-e2e.md');
+    expect(md).toContain('agent.js protect');
+    expect(md).toContain('Do this after `init` and before the first Guard run');
+    expect(md.indexOf('agent.js init')).toBeGreaterThan(-1);
+    expect(md.indexOf('agent.js protect')).toBeGreaterThan(md.indexOf('agent.js init'));
+  });
+
+  it('kiro-usage.md documents the Kiro features of this spec (Req 18.8)', () => {
+    const md = flat('docs/kiro-usage.md');
+    const section = md.slice(md.indexOf('## Agent key store protection'));
+    expect(section.length).toBeGreaterThan(0);
+    for (const s of [
+      '.kiro/specs/agent-key-store-protection',
+      '| Hooks |',
+      '`--check-paths=',
+      '| Property-based testing |',
+      '| Check of the Crew docs |',
+      '| Live check against Kiro Crew 0.13.0 |',
+      '2026-11-23',
+    ]) {
+      expect(section, s).toContain(s);
+    }
+  });
+});

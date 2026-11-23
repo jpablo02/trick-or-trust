@@ -8,6 +8,7 @@ export const DENY_CODES = [
   'env_file_invalid',
   'workspace_invalid',
   'key_store_unreadable',
+  'key_store_off_limits',
   'revocation_unreadable',
   'binding_invalid',
   'binding_missing',
@@ -69,6 +70,9 @@ const CATALOG: Readonly<Record<DenyCode, CatalogEntry>> = {
   },
   key_store_unreadable: {
     plain: 'Denied: the agent key store could not be read. Run the agent init step. ' + NO_RETRY,
+  },
+  key_store_off_limits: {
+    plain: 'Denied: the agent key store is off limits to agent tools, and this call reaches it. ' + NO_RETRY,
   },
   revocation_unreadable: {
     plain: 'Denied: the revocation list could not be read. Fix the list file. ' + NO_RETRY,

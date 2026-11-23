@@ -15,12 +15,15 @@ import { createScriptedNetwork, type ScriptedNetwork } from './network.js';
 
 export * from './chaos-run.js';
 export * from './clock.js';
+export * from './dpapi.js';
+export * from './elapsed.js';
 export * from './fs.js';
 export * from './io.js';
 export * from './keys.js';
 export * from './network.js';
 export * from './oracle.js';
 export * from './relay-chaos.js';
+export * from './runner.js';
 
 export interface TestWorld {
   deps: GuardDeps;

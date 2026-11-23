@@ -26,8 +26,9 @@ const guardRoot = fc.oneof(
   segments.map((s) => `/${s.join('/')}`),
 );
 
-function commandFor(root: string): string {
-  return `node "${root}/packages/guard/dist/bin/guard.js" --assume-sensitive`;
+function commandFor(root: string, matcher: string): string {
+  const flag = ['fs_read', 'grep', 'glob'].includes(matcher) ? `--check-paths=${matcher}` : '--assume-sensitive';
+  return `node "${root}/packages/guard/dist/bin/guard.js" ${flag}`;
 }
 
 function crewFile(root: string, ids: readonly string[]): CrewFile {
@@ -37,7 +38,7 @@ function crewFile(root: string, ids: readonly string[]): CrewFile {
       name: `Guard ${matcher}`,
       event: 'PreToolUse',
       matcher,
-      command: commandFor(root),
+      command: commandFor(root, matcher),
       timeout: 300,
       enabled: true,
     })),
@@ -45,8 +46,8 @@ function crewFile(root: string, ids: readonly string[]): CrewFile {
 }
 
 const idArb = fc.stringMatching(/^[a-z][a-z0-9-]{2,10}$/);
-const idsArb = fc.uniqueArray(idArb, { minLength: 3, maxLength: 3 });
-const indexArb = fc.integer({ min: 0, max: 2 });
+const idsArb = fc.uniqueArray(idArb, { minLength: 6, maxLength: 6 });
+const indexArb = fc.integer({ min: 0, max: 5 });
 
 const base = fc.record({ root: guardRoot, ids: idsArb, index: indexArb });
 
@@ -158,12 +159,12 @@ describe('Property 53: Crew hook file validation', () => {
       fc.property(base, ({ root, ids, index }) => {
         const f = crewFile(root, ids);
         const hook = f.hooks[index] as Hook;
-        hook['command'] = String(hook['command']).replace(' --assume-sensitive', '');
+        hook['command'] = String(hook['command']).replace(/ --(?:assume-sensitive|check-paths=\w+)$/, '');
         const v = validateCrewHooks(f, root);
         expectNamed(v);
         expect(fileLevel(v)).toEqual([]);
         expect(forHook(v, ids[index] as string)).toHaveLength(v.length);
-        expect(v.some((x) => x.message.includes('lacks --assume-sensitive'))).toBe(true);
+        expect(v.some((x) => x.message.includes('command lacks --'))).toBe(true);
         expect(v.length).toBeLessThanOrEqual(2);
       }),
       { numRuns: NUM_RUNS },
@@ -174,8 +175,8 @@ describe('Property 53: Crew hook file validation', () => {
     fc.assert(
       fc.property(base, segments, ({ root, ids, index }, rel) => {
         const f = crewFile(root, ids);
-        (f.hooks[index] as Hook)['command'] =
-          `node "${rel.join('/')}/packages/guard/dist/bin/guard.js" --assume-sensitive`;
+        const hook = f.hooks[index] as Hook;
+        hook['command'] = commandFor(rel.join('/'), String(hook['matcher'])).replace(/^node "\//, 'node "');
         const v = validateCrewHooks(f, root);
         expectNamed(v);
         expect(v).toHaveLength(1);
@@ -220,6 +221,7 @@ describe('Property 53: Crew hook file validation', () => {
         const hook = f.hooks[index] as Hook;
         const original = hook['matcher'] as string;
         hook['matcher'] = m;
+        hook['command'] = commandFor(root, 'execute_bash');
         const v = validateCrewHooks(f, root);
         expectNamed(v);
         const own = forHook(v, ids[index] as string);
@@ -236,12 +238,13 @@ describe('Property 53: Crew hook file validation', () => {
 
   it('reports a matcher swapped for another required one as a duplicate and a gap', () => {
     fc.assert(
-      fc.property(base, fc.integer({ min: 1, max: 2 }), ({ root, ids, index }, shift) => {
+      fc.property(base, fc.integer({ min: 1, max: 5 }), ({ root, ids, index }, shift) => {
         const f = crewFile(root, ids);
         const hook = f.hooks[index] as Hook;
         const original = hook['matcher'] as string;
-        const dup = CREW_MATCHERS[(index + shift) % 3] as string;
+        const dup = CREW_MATCHERS[(index + shift) % 6] as string;
         hook['matcher'] = dup;
+        hook['command'] = commandFor(root, dup);
         const v = validateCrewHooks(f, root);
         expectNamed(v);
         expect(forHook(v, ids[index] as string)).toEqual([]);

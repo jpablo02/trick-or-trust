@@ -58,6 +58,16 @@ describe('Guard deny reasons (Requirements 19.3, 19.4)', () => {
     expect(denyReason('owner_paused')).toMatch(/^Denied: .*declined several requests in a row.*paused/);
   });
 
+  it('has the key_store_off_limits text: names the store, no retry, no cooldown, within the limit', () => {
+    const text = denyReason('key_store_off_limits');
+    expect(DENY_CODES).toContain('key_store_off_limits');
+    expect(text).toMatch(/^Denied: the agent key store is off limits to agent tools/);
+    expect(text.length).toBeLessThanOrEqual(160);
+    expect(text).toContain('Do not retry on your own');
+    // Names are not interpolated: the text is the same with or without them.
+    expect(denyReason('key_store_off_limits', ['SOME_NAME'])).toBe(text);
+  });
+
   it('keeps the limit when names are long', () => {
     const names = Array.from({ length: 12 }, (_, i) => `A_VERY_LONG_SETTING_NAME_NUMBER_${i}`);
     for (const code of DENY_CODES) expect(denyReason(code, names).length).toBeLessThanOrEqual(DENY_REASON_MAX_LENGTH);

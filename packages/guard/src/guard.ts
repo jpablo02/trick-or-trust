@@ -33,7 +33,11 @@ import { nextPollAction, type ErrorWindow } from './core/poll.js';
 import { buildPurpose } from './core/purpose.js';
 import { resolvePaths, type WorkspaceSource } from './core/resolve.js';
 import { actionHash, loadDenials, recordDenial } from './cooldown.js';
-import type { GuardDeps } from './deps.js';
+import type { Dpapi, GuardDeps } from './deps.js';
+import { createDpapi } from './dpapi.js';
+import type { PathEnv } from './core/store-path.js';
+import { mentionCheck, pathCheck, type StoreCheckCtx, type StoreVerdict } from './store-guard.js';
+import type { Policy } from './policy/types.js';
 import { installFatalHandlers } from './fatal.js';
 import { appendDecisionLog, resolveLogPath, type LogLocation } from './log.js';
 import { buildApprovalText, sendApproval } from './notifier.js';
@@ -141,15 +145,94 @@ async function workspaceSource(flow: Flow, hook: HookInput, policy: Parameters<t
   return root.ok ? { kind: 'configured', path: root.value } : { kind: 'unresolved' };
 }
 
-/** `true` when the call is sensitive. `--assume-sensitive` never opens the Policy file (Req 9.13). */
-async function isSensitive(flow: Flow, args: GuardArgs, hook: HookInput): Promise<Step<boolean>> {
-  if (args.assumeSensitive) return proceed(true);
+/** `true` when the call is sensitive, with the already loaded Policy. */
+async function isSensitive(flow: Flow, hook: HookInput, policy: Policy): Promise<boolean> {
+  const source = await workspaceSource(flow, hook, policy);
+  const resolved = await resolvePaths(flow.deps.fs, hook, policy, source);
+  return classify(hook, policy, resolved) === 'sensitive';
+}
+
+// ---- key store checks -------------------------------------------------------------------------
+
+/** DPAPI for V2 keys: the injected one, else one built from the runner, else none. */
+function dpapiOf(deps: GuardDeps): Dpapi | undefined {
+  if (deps.dpapi !== undefined) return deps.dpapi;
+  return deps.runner === undefined ? undefined : createDpapi(deps.runner, deps.proc.env('SystemRoot'));
+}
+
+/** Variables `expandHome` reads. */
+function pathEnvOf(flow: Flow): PathEnv {
+  const { proc } = flow.deps;
+  return { USERPROFILE: proc.env('USERPROFILE'), HOME: proc.env('HOME') };
+}
+
+/** Turns a verdict into an outcome. A denial marks the call as logged (tool name and decision only). */
+function storeOutcome(flow: Flow, verdict: StoreVerdict): Outcome | undefined {
+  if (verdict.allow) return undefined;
+  flow.state.sensitive = true;
+  return deny(verdict.reason === 'timeout' ? 'internal_timeout' : 'key_store_off_limits');
+}
+
+/**
+ * Builds the check context from the merged config. With `strict`, an unreadable Guard_Env_File is a
+ * denial; otherwise the process environment alone decides (the sensitive flow reports it later).
+ */
+async function storeCtx(
+  flow: Flow,
+  hook: HookInput,
+  declared: GuardArgs['checkPaths'],
+  strict: boolean,
+): Promise<Step<StoreCheckCtx>> {
+  const { clock, fs, proc } = flow.deps;
+  const sources = await flow.env();
+  if (!sources.ok && strict) return stop(sources.error.code, sources.error.names);
+  const merged = mergeConfigSources(sources.ok ? sources.value.fileValues : {}, (n) => proc.env(n));
+  if (sources.ok) flow.state.logLocation = { logPath: merged[VAR_LOG], agentStore: merged[VAR_AGENT_STORE] };
+  const workspace = merged[VAR_WORKSPACE_ROOT];
+  return proceed({
+    fs,
+    clock,
+    env: pathEnvOf(flow),
+    storeDir: resolveStoreDir(fs, merged[VAR_AGENT_STORE]),
+    workspaceRoot: workspace === undefined || workspace === '' ? undefined : workspace,
+    declared,
+    toolName: hook.toolName,
+    toolInput: hook.toolInput,
+  });
+}
+
+/** `--check-paths` mode: allow writes nothing; a denial has no side effect beyond one log line. */
+async function pathCheckFlow(flow: Flow, hook: HookInput, args: GuardArgs): Promise<Outcome> {
+  const ctx = await storeCtx(flow, hook, args.checkPaths, true);
+  if (!ctx.ok) return ctx.outcome;
+  return storeOutcome(flow, await pathCheck(ctx.value)) ?? ALLOW;
+}
+
+/** Denies a call whose text names the key store. Runs before classification. */
+async function mentionStep(flow: Flow, hook: HookInput): Promise<Outcome | undefined> {
+  const ctx = await storeCtx(flow, hook, undefined, false);
+  if (!ctx.ok) return ctx.outcome;
+  return storeOutcome(flow, await mentionCheck(ctx.value));
+}
+
+/**
+ * Classifies the call. `--assume-sensitive` never opens the Policy file (Req 9.13) and checks mentions
+ * for every call. Otherwise shell and write tools are checked for mentions with the loaded Policy.
+ */
+async function classifyStep(flow: Flow, args: GuardArgs, hook: HookInput): Promise<Step<boolean>> {
+  if (args.assumeSensitive) {
+    const denied = await mentionStep(flow, hook);
+    return denied === undefined ? proceed(true) : { ok: false, outcome: denied };
+  }
   const { fs, proc } = flow.deps;
   const policy = await loadPolicy({ policyArg: args.policyPath, env: (n) => proc.env(n), fs });
   if (!policy.ok) return stop('policy_invalid');
-  const source = await workspaceSource(flow, hook, policy.value);
-  const resolved = await resolvePaths(fs, hook, policy.value, source);
-  return proceed(classify(hook, policy.value, resolved) === 'sensitive');
+  const kind = toolKind(hook.toolName, policy.value);
+  if (kind === 'shell' || kind === 'file_write') {
+    const denied = await mentionStep(flow, hook);
+    if (denied !== undefined) return { ok: false, outcome: denied };
+  }
+  return proceed(await isSensitive(flow, hook, policy.value));
 }
 
 // ---- configuration and binding ----------------------------------------------------------------
@@ -181,6 +264,7 @@ async function loadOwnerBinding(flow: Flow, config: GuardConfig): Promise<Step<L
     fs,
     agentStore: config.agentStore,
     revocationsPath: config.revocationsPath,
+    dpapi: dpapiOf(flow.deps),
   });
   return bound.ok ? proceed(bound.value) : stop(bound.code);
 }
@@ -311,7 +395,8 @@ async function guardFlow(flow: Flow): Promise<Outcome> {
   const hook = await readInput(flow);
   if (!hook.ok) return hook.outcome;
   flow.state.tool = hook.value.toolName;
-  const sensitive = await isSensitive(flow, args.value, hook.value);
+  if (args.value.checkPaths !== undefined) return pathCheckFlow(flow, hook.value, args.value);
+  const sensitive = await classifyStep(flow, args.value, hook.value);
   if (!sensitive.ok) return sensitive.outcome;
   if (!sensitive.value) return ALLOW; // no config check, no network, no log (Req 9.11, 13.4)
   return sensitiveFlow(flow, hook.value);

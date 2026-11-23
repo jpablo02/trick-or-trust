@@ -80,14 +80,14 @@ describe('shipped Crew hooks file', () => {
 
   it('has exact fields, PreToolUse, timeout 300, enabled and the flag on every hook', () => {
     const { hooks } = crewJson();
-    expect(hooks.map((h) => h['matcher'])).toEqual(['execute_bash', 'fs_write', '*trick-or-trust*']);
+    expect(hooks.map((h) => h['matcher'])).toEqual(['execute_bash', 'fs_write', '*trick-or-trust*', 'fs_read', 'grep', 'glob']);
     for (const h of hooks) {
       expect(Object.keys(h).sort()).toEqual(['command', 'enabled', 'event', 'id', 'matcher', 'name', 'timeout']);
       expect(h['event']).toBe('PreToolUse');
       expect(h['timeout']).toBe(300);
       expect(h['enabled']).toBe(true);
       expect(String(h['command'])).toContain('packages/guard/dist/bin/guard.js');
-      expect(String(h['command'])).toMatch(/ --assume-sensitive$/);
+      expect(String(h['command'])).toMatch(/ (?:--assume-sensitive|--check-paths=(?:fs_read|grep|glob))$/);
     }
   });
 
@@ -111,7 +111,7 @@ describe('shipped Crew hooks file', () => {
     ['timeout 299', (h: Record<string, unknown>[]) => (h[0]!['timeout'] = 299), false],
     ['timeout 301', (h: Record<string, unknown>[]) => (h[0]!['timeout'] = 301), false],
     ['missing field', (h: Record<string, unknown>[]) => delete h[0]!['name'], false],
-    ['missing flag', (h: Record<string, unknown>[]) => (h[0]!['command'] = String(h[0]!['command']).replace(' --assume-sensitive', '')), false],
+    ['missing flag', (h: Record<string, unknown>[]) => (h[0]!['command'] = String(h[0]!['command']).replace(/ --(?:assume-sensitive|check-paths=\w+)$/, '')), false],
   ])('negative: %s names the format', (_n, mutate, raw) => {
     const f = crewJson();
     const input = raw ? '{nope' : (mutate(f.hooks), f);

@@ -9,10 +9,12 @@ import { validateAgentSpec } from './index.js';
 const SHIPPED = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'agents', 'trick-or-trust.json');
 const READ_ONLY: readonly string[] = DEFAULT_POLICY.readOnlyTools;
 
-const readOnlyTool = fc.constantFrom(...READ_ONLY);
+const PROTECTED = ['fs_read', 'grep', 'glob'];
+const readOnlyTool = fc.constantFrom(...READ_ONLY.filter((t) => !PROTECTED.includes(t)));
 const foreignTool = fc.oneof(
   fc.constantFrom('web_fetch', 'web_search', 'send_message', '@kirocrew-core', '@kirocrew-core/send', 'execute_bash', 'fs_write'),
   fc.string({ minLength: 1, maxLength: 20 }).filter((s) => !READ_ONLY.includes(s)),
+  fc.constantFrom(...PROTECTED),
 );
 const serverName = fc.string({ minLength: 1, maxLength: 12 }).filter((s) => s !== '__proto__');
 const plainEntry = fc.record(
@@ -90,7 +92,7 @@ describe('Property 54: Agent spec validation', () => {
         fc.dictionary(serverName, fc.oneof(plainEntry, plainEntry.map((e) => ({ ...e, autoApprove: [] }))), { maxKeys: 4 }),
         (allowedTools, mcpServers) => {
           const expectedOk =
-            allowedTools.every((t) => READ_ONLY.includes(t)) &&
+            allowedTools.every((t) => READ_ONLY.includes(t) && !PROTECTED.includes(t)) &&
             Object.values(mcpServers).every((e) => !('autoApprove' in e));
           expect(validateAgentSpec({ allowedTools, mcpServers }).length === 0).toBe(expectedOk);
         },

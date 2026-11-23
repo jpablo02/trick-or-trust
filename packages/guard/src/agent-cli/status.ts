@@ -1,7 +1,11 @@
 // `ttt-agent status` (Requirements 16.16, 16.17): shows the Agent_Did, the binding expiry and validity.
 import { emptyRevocationList, parseRevocationList, verifyBinding, type RevocationList } from '@trick-or-trust/seal';
+import { verifyStore } from '../acl.js';
 import { MAX_REVOCATION_FILE_BYTES } from '../binding.js';
+import { protectionLevel } from '../core/acl.js';
+import { createDpapi } from '../dpapi.js';
 import {
+  readKeyFile,
   joinPath,
   readAgentIdentity,
   readBindingCredential,
@@ -11,6 +15,7 @@ import {
 } from '../keystore.js';
 import type { AgentCliDeps, InitOptions } from './init.js';
 import { STATUS_MESSAGES, fill } from './init-messages.js';
+import { checkWorkspace } from './protect.js';
 
 /** Reads `exp` (epoch seconds) from the unverified payload. Display only: validity comes from the Seal. */
 function expiryOf(credential: string): string | undefined {
@@ -37,12 +42,44 @@ async function loadRevocations(deps: AgentCliDeps): Promise<RevocationList | und
   }
 }
 
+/** Prints `protection: strong|weak|mode-only` and one fixed remedy line per failed condition. */
+async function reportProtection(deps: AgentCliDeps, dir: string): Promise<void> {
+  const { fs, tty } = deps;
+  const platform = fs.platform();
+  if (platform !== 'win32') {
+    tty.write(`${fill(STATUS_MESSAGES.protection, { level: protectionLevel({ platform, aclVerified: false, keyVersion: 1, inWorkspace: false }) })}\n`);
+    return;
+  }
+  let aclVerified = false;
+  try {
+    aclVerified = (await verifyStore({ fs, proc: deps.proc, runner: deps.runner }, dir)).ok;
+  } catch {
+    // A throw counts as not verified.
+  }
+  const key = await readKeyFile(fs, dir);
+  const keyVersion = key.ok && key.value.v === 2 ? 2 : 1;
+  let inWorkspace = false;
+  try {
+    inWorkspace = await checkWorkspace(deps, dir);
+  } catch {
+    // A throw is treated as outside any workspace; the other conditions still apply.
+  }
+  const level = protectionLevel({ platform, aclVerified, keyVersion, inWorkspace });
+  tty.write(`${fill(STATUS_MESSAGES.protection, { level })}\n`);
+  if (!aclVerified) tty.write(`${STATUS_MESSAGES.remedyAcl}\n`);
+  if (keyVersion !== 2) tty.write(`${STATUS_MESSAGES.remedyKeyFile}\n`);
+  if (inWorkspace) tty.write(`${STATUS_MESSAGES.remedyWorkspace}\n`);
+}
+
 /** Returns the exit code: 0 when the status was reported, 1 when the key store cannot be read. */
 export async function runStatus(deps: AgentCliDeps, options: InitOptions = {}): Promise<0 | 1> {
   const { fs, tty, clock } = deps;
   const dir = resolveStoreDir(fs, options.store ?? deps.proc.env('TTT_AGENT_STORE'));
 
-  const identity = await readAgentIdentity(fs, dir);
+  const dpapi =
+    options.dpapi ??
+    (fs.platform() === 'win32' && deps.runner ? createDpapi(deps.runner, deps.proc.env('SystemRoot')) : undefined);
+  const identity = await readAgentIdentity(fs, dir, dpapi);
   if (!identity.ok) {
     const path = joinPath(fs, dir, AGENT_KEY_FILE);
     const message = identity.reason === 'unreadable' ? STATUS_MESSAGES.noKey : STATUS_MESSAGES.keyUnreadable;
@@ -50,6 +87,7 @@ export async function runStatus(deps: AgentCliDeps, options: InitOptions = {}): 
     return 1;
   }
   tty.write(`${fill(STATUS_MESSAGES.agentDid, { did: identity.value.agentDid })}\n`);
+  await reportProtection(deps, dir);
 
   const credential = await readBindingCredential(fs, dir);
   if (!credential.ok) {

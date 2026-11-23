@@ -3,7 +3,9 @@ import { NetworkError } from '../deps.js';
 import {
   agentKey,
   attackerKey,
+  createFakeDpapi,
   createFakeProcess,
+  createFakeRunner,
   createFakeStdin,
   createFakeTty,
   createMemoryFs,
@@ -62,6 +64,27 @@ describe('memory fs', () => {
     fs.seedSymlink('/a', '/b');
     fs.seedSymlink('/b', '/a');
     await expect(fs.realpath('/a')).rejects.toMatchObject({ code: 'ELOOP' });
+  });
+  it('realpathNative expands symlinks, junctions and 8.3 aliases; realpath keeps the alias', async () => {
+    const fs = createMemoryFs({ platform: 'win32' });
+    fs.seedFile('C:\\Program Files\\App\\k.json', 'x');
+    fs.seedShortName('C:\\PROGRA~1', 'C:\\Program Files');
+    fs.seedJunction('C:\\J', 'C:\\Program Files\\App');
+    fs.seedSymlink('C:\\S', 'C:\\J');
+    expect(fs.platform()).toBe('win32');
+    expect(await fs.realpathNative('C:\\PROGRA~1\\App\\k.json')).toBe('C:\\Program Files\\App\\k.json');
+    expect(await fs.realpathNative('C:\\S\\k.json')).toBe('C:\\Program Files\\App\\k.json');
+    expect(await fs.realpath('C:\\PROGRA~1\\App')).toBe('C:\\PROGRA~1\\App');
+    await expect(fs.realpathNative('C:\\nope')).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+  it('fake dpapi is reversible and fake runner records', async () => {
+    const d = createFakeDpapi();
+    const p = await d.protect('YWJj');
+    expect(p.ok && (await d.unprotect(p.value))).toEqual({ ok: true, value: 'YWJj' });
+    expect(await d.unprotect('zzz')).toEqual({ ok: false, code: 'dpapi_failed' });
+    const r = createFakeRunner();
+    expect(await r.run('x.exe', ['a'], { input: 'i', timeoutMs: 5 })).toEqual({ code: 0, stdout: '', timedOut: false });
+    expect(r.calls).toEqual([{ file: 'x.exe', args: ['a'], input: 'i', timeoutMs: 5 }]);
   });
   it('handles drives and case on win32', async () => {
     const fs = createMemoryFs({ platform: 'win32', drives: ['C', 'D'] });

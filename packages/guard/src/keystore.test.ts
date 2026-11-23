@@ -1,10 +1,13 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { printKeyFileV2 } from './core/key-file.js';
 import { AGENT_KEY_FILE, BINDING_FILE, readAgentIdentity, readBindingCredential } from './keystore.js';
-import { agentKey, createMemoryFs } from './testing/index.js';
+import { agentKey, attackerKey, createFakeDpapi, createMemoryFs, ownerKey } from './testing/index.js';
 
 let agent: Awaited<ReturnType<typeof agentKey>>;
+let other: Awaited<ReturnType<typeof attackerKey>>;
 beforeAll(async () => {
   agent = await agentKey();
+  other = await attackerKey();
 });
 
 describe('keystore', () => {
@@ -25,5 +28,89 @@ describe('keystore', () => {
     expect(await readBindingCredential(fs, '/s')).toEqual({ ok: true, value: 'x' });
     fs.fail('readFile');
     expect(await readBindingCredential(fs, '/s')).toEqual({ ok: false, reason: 'unreadable' });
+  });
+});
+
+describe('keystore V2 (DPAPI)', () => {
+  const b64 = (o: unknown): string => Buffer.from(JSON.stringify(o), 'utf8').toString('base64');
+
+  async function v2File(
+    dpapi: ReturnType<typeof createFakeDpapi>,
+    keyForBlob = agent,
+    keyForHeader = agent,
+  ): Promise<string> {
+    const blob = await dpapi.protect(b64(keyForBlob.privateJwk));
+    if (!blob.ok) throw new Error('fake protect failed');
+    return printKeyFileV2({
+      v: 2,
+      protection: 'dpapi',
+      did: keyForHeader.did,
+      publicJwk: keyForHeader.publicJwk,
+      blob: blob.value,
+    });
+  }
+
+  const win = () => createMemoryFs({ platform: 'win32' });
+  const path = `C:\\s\\${AGENT_KEY_FILE}`;
+
+  it('still accepts V1 when a Dpapi is supplied and never calls it', async () => {
+    const fs = win();
+    const dpapi = createFakeDpapi();
+    fs.seedFile(path, JSON.stringify({ v: 1, privateJwk: agent.privateJwk }));
+    expect(await readAgentIdentity(fs, 'C:\\s', dpapi)).toEqual({
+      ok: true,
+      value: { agentDid: agent.did, publicJwk: agent.publicJwk },
+    });
+    expect(dpapi.unprotectCalls).toHaveLength(0);
+  });
+
+  it('reads a V2 file through Dpapi and returns the public identity only', async () => {
+    const fs = win();
+    const dpapi = createFakeDpapi();
+    fs.seedFile(path, await v2File(dpapi));
+    const r = await readAgentIdentity(fs, 'C:\\s', dpapi);
+    expect(r).toEqual({ ok: true, value: { agentDid: agent.did, publicJwk: agent.publicJwk } });
+    expect(JSON.stringify(r)).not.toContain(agent.privateJwk.d);
+    expect(dpapi.unprotectCalls).toHaveLength(1);
+  });
+
+  it('returns unreadable when the recovered key does not match the header DID', async () => {
+    const fs = win();
+    const dpapi = createFakeDpapi();
+    fs.seedFile(path, await v2File(dpapi, other, agent));
+    expect(await readAgentIdentity(fs, 'C:\\s', dpapi)).toEqual({ ok: false, reason: 'unreadable' });
+  });
+
+  it('returns unreadable for V2 on POSIX, without calling Dpapi', async () => {
+    const fs = createMemoryFs();
+    const dpapi = createFakeDpapi();
+    fs.seedFile(`/s/${AGENT_KEY_FILE}`, await v2File(dpapi));
+    expect(await readAgentIdentity(fs, '/s', dpapi)).toEqual({ ok: false, reason: 'unreadable' });
+    expect(dpapi.unprotectCalls).toHaveLength(0);
+  });
+
+  it('returns unreadable for V2 without a Dpapi', async () => {
+    const fs = win();
+    fs.seedFile(path, await v2File(createFakeDpapi()));
+    expect(await readAgentIdentity(fs, 'C:\\s')).toEqual({ ok: false, reason: 'unreadable' });
+  });
+
+  it.each(['dpapi_timeout', 'dpapi_failed', 'dpapi_unsupported', 'dpapi_bad_output'] as const)(
+    'returns unreadable when DPAPI fails with %s',
+    async (code) => {
+      const fs = win();
+      const dpapi = createFakeDpapi();
+      fs.seedFile(path, await v2File(dpapi));
+      dpapi.failWith(code);
+      expect(await readAgentIdentity(fs, 'C:\\s', dpapi)).toEqual({ ok: false, reason: 'unreadable' });
+    },
+  );
+
+  it('does not accept a recovered key with a different identity than the owner key', async () => {
+    const owner = await ownerKey();
+    const fs = win();
+    const dpapi = createFakeDpapi();
+    fs.seedFile(path, await v2File(dpapi, owner, agent));
+    expect((await readAgentIdentity(fs, 'C:\\s', dpapi)).ok).toBe(false);
   });
 });

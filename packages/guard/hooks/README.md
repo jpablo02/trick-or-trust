@@ -22,17 +22,22 @@ Kiro Crew kills a hook at 300 seconds (`HOOK_TIMEOUT_MAX`). The Guard exits with
 2. Copy the result to `~/.kiro/crew/hooks.json`, or import it on the Crew Hooks page. Merge by hand if the file already has hooks.
 3. Do not configure the Guard for Crew through `agent.kiro_hooks` or through hooks inside an agent spec. Those fail open (a crash or timeout logs a warning and lets the tool run). Hooks-page hooks fail closed: any exit other than 0, a crash or a timeout blocks the call.
 
-### Why three hooks
+### Why six hooks
 
-Crew compares a hook matcher with the call title, the canonical tool id and the MCP server name. `tool_name` on stdin carries the title, not the canonical id, so the Guard cannot filter by name. The file therefore has one hook per id (`execute_bash`, `fs_write`, `*trick-or-trust*`), and each passes `--assume-sensitive` so every call that reaches the Guard needs the Owner's signature, even one with a Read_Only_Tool name.
+Crew compares a hook matcher with the call title, the canonical tool id and the MCP server name. `tool_name` on stdin carries the title, not the canonical id, so the Guard cannot filter by name. The file therefore has one hook per id:
+
+- `execute_bash`, `fs_write` and `*trick-or-trust*` pass `--assume-sensitive`, so every call that reaches the Guard needs the Owner's signature.
+- `fs_read`, `grep` and `glob` pass `--check-paths=<tool>` (Path_Check_Mode). They only refuse a call that points inside the agent key store (exit 2). Any other call exits 0 with no Owner notification, challenge or Relay call. See "Path_Check_Mode" in the [Guard README](../README.md#key-store-protection).
+
+These hooks protect only where the Crew gateway approves the call. A tool listed in `allowedTools` of another agent file never reaches the gate, so it is outside this protection.
 
 ### Coverage
 
-A Hooks-page hook runs at the Crew permission gate for every backend and every turn that admits tools, including Telegram and WhatsApp turns, before Crew's own approval and also under `/yolo`. It does not see pre-approved tools (listed in the running agent's `allowedTools`, or in an MCP server with `autoApprove` while `mcp.honour_auto_approve` is on). Run the bot with the Agent_Spec below to keep that list read-only. See the gap statements in `docs/threat-model.md`.
+A Hooks-page hook runs at the Crew permission gate for every backend and every turn that admits tools, including Telegram and WhatsApp turns, before Crew's own approval and also under `/yolo`. It does not see pre-approved tools (listed in the running agent's `allowedTools`, or in an MCP server with `autoApprove` while `mcp.honour_auto_approve` is on). Run the bot with the Agent_Spec below to keep that list empty. See the gap statements in `docs/threat-model.md`.
 
 ### Agent_Spec
 
-`agents/trick-or-trust.json` pre-approves only `fs_read`, `grep` and `glob`, and declares the `trick-or-trust` MCP server without `autoApprove`. Copy it to your Crew agents directory and run the Crew bot with it. Replace `{{TTT_MCP_SERVER_PATH}}` with the path of your Trick or Trust MCP server script. Do not add `web_fetch`, `web_search`, `send_message` or `@kirocrew-core` to `allowedTools`.
+`agents/trick-or-trust.json` pre-approves nothing (`allowedTools` is empty) and declares the `trick-or-trust` MCP server without `autoApprove`, so `fs_read`, `grep` and `glob` reach the gate and the Path_Check_Mode hooks. Copy it to your Crew agents directory and run the Crew bot with it. Replace `{{TTT_MCP_SERVER_PATH}}` with the path of your Trick or Trust MCP server script. Do not add `fs_read`, `grep`, `glob`, `web_fetch`, `web_search`, `send_message` or `@kirocrew-core` to `allowedTools`.
 
 ### Crew approval mode
 

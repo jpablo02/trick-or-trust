@@ -13,9 +13,10 @@ describe('shipped Agent_Spec', () => {
     expect(validateAgentSpec(readFileSync(FILE, 'utf8'))).toEqual([]);
   });
 
-  it('pre-approves only fs_read, grep and glob and has no autoApprove', () => {
+  it('pre-approves no tool, has no deniedPaths and no autoApprove', () => {
     const s = spec();
-    expect(s.allowedTools).toEqual(['fs_read', 'grep', 'glob']);
+    expect(s.allowedTools).toEqual([]);
+    expect('deniedPaths' in s).toBe(false);
     expect(Object.keys(s.mcpServers)).toContain('trick-or-trust');
     for (const e of Object.values(s.mcpServers)) expect('autoApprove' in e).toBe(false);
   });
