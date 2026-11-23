@@ -94,6 +94,16 @@ describe('Agent_CLI messages (Requirements 19.1, 19.3, 19.5)', () => {
     expect(bindTemplates['success']).toMatch(/^Binding stored/);
   });
 
+  it('has the scan fallback and Agent fingerprint messages, each within the limit', () => {
+    expect(bindTemplates['scanFallback']).toMatch(/one line/);
+    expect(bindMessages.agentFingerprint('AAAA-BBBB-CCCC-DDDD')).toBe('Agent fingerprint: AAAA-BBBB-CCCC-DDDD');
+    expect(bindMessages.ownerFingerprint('AAAA-BBBB-CCCC-DDDD')).toBe('Owner fingerprint: AAAA-BBBB-CCCC-DDDD');
+    for (const key of ['scanFallback', 'agentFingerprint']) {
+      expect(INTERPOLATION_FREE(bindTemplates[key] ?? '').length, key).toBeLessThanOrEqual(MAX_MESSAGE_LENGTH);
+      expect(bindTemplates[key], key).not.toMatch(/[\r\n]/);
+    }
+  });
+
   it('states a plain outcome on security messages', () => {
     for (const key of ['timedOut', 'rejected', 'subjectMismatch', 'ownerMismatch', 'notConfirmed', 'needOwnerFlag']) {
       expect(bindTemplates[key], key).toMatch(/Nothing was stored|No binding was stored/);

@@ -111,7 +111,7 @@ describe('runGuard', () => {
     expect(s.proc.stdoutText).toEqual([]);
     expect(s.proc.stderrText).toEqual([]);
     const telegram = s.scripted.requests.find((r) => r.url.startsWith('https://api.telegram.org/'));
-    expect(telegram?.body).toContain('Approve or decline in your Wallet: https://wallet.example/#/approve?');
+    expect(telegram?.body).toContain('\\nhttps://wallet.example/#/approve?');
     const line = JSON.parse(s.fs.read(LOG)?.trim() ?? '{}') as Record<string, unknown>;
     expect(line).toMatchObject({ decision: 'allow', tool: 'fs_write', challengeId: CHALLENGE_ID, reason: '' });
     expect(s.fs.read(LOG)).not.toContain('TOPSECRET');

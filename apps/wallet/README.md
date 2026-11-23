@@ -47,6 +47,26 @@ VITE_REGISTRY_DID=did:jwk:...
 VITE_DEMO_HOSTS=http://localhost:8788
 ```
 
+## Approving what your agent wants to run
+
+The approval link the Guard sends to Telegram (`#/approve?...`) opens a dedicated approval screen. It shows "Your agent wants to run:", the command in a monospace block, your agent's short fingerprint, and the time left. Approve and Deny are available at once. Deny also asks for your passkey, so nobody else can say no for you. After you decide, the screen shows a clear final message and a Close button. If delivery fails, Retry resends the same signed response.
+
+A request that expired or was already answered gets one friendly message. The Relay returns the same 404 for every unknown, expired or answered id, so the Wallet does not say which one it was.
+
+Long commands and hidden characters:
+
+- A long command is shown with its start and its end. The Wallet warns that part of it is hidden.
+- Invisible and direction-changing characters (the Trojan Source trick) are shown as `<U+XXXX>`, with a warning.
+- With either warning, Approve stays disabled until you tick "I understand part of this command is hidden or changed, and I still want to approve it." Deny always works.
+
+The text is rendered as plain text, never as HTML. The Wallet imports only `@trick-or-trust/guard/wire` from the Guard.
+
+## Binding a new agent
+
+On the Bindings screen, press "Bind a new agent" (also reachable at `#/bind`). `ttt-agent bind` prints one line, the Bind_Text (`trickortrust://bind?v=1&did=...&relay=...&id=...`). Scan its QR code, or paste the line into the Scan screen. The review step shows the agent fingerprint next to your owner fingerprint. Check that the agent fingerprint matches the one in your terminal, then press "Bind".
+
+The Identity screen has a Copy button for your DID (owner), shows your owner fingerprint, and shows "Issued by: Trick or Trust Registry" for credentials from the configured Registry.
+
 ## How the key is protected
 
 The unlock mode is chosen once, during setup, based on what the passkey supports.

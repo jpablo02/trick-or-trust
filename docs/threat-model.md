@@ -105,3 +105,34 @@ All of this is deterministic code with property-based tests. No LLM takes part i
 - **A decline only shortens the wait:** it can never grant anything. An attacker who forges or replays a decline gets at most an early denial of their own request. An invalid decline is ignored.
 - **A slow, patient agent:** a request spaced just beyond the cooldown and burst window is a normal request. The Owner still decides each one with a biometric signature.
 - **Local state can be deleted:** an attacker with write access to the agent store can delete `retry-denials.json` and reset the limits. Such an attacker already controls the agent's machine, which is outside this model.
+
+## Hidden commands in approval requests (Trojan Source and hidden tail)
+
+Scope: what the Owner reads on the Wallet approval screen and in the Telegram message before signing, for a request built by the Guard (`packages/guard`) and shown by the Wallet (`apps/wallet`). The signature check is not affected. The weak point is what the Owner can see.
+
+### Threats
+
+- **Trojan Source:** Unicode format characters (general category `Cf`) change how text displays without changing what it does. Bidirectional controls (U+202A to U+202E, U+2066 to U+2069) can reorder a command on screen, and zero-width characters (U+200B to U+200D, U+2060) and the byte order mark (U+FEFF) can be invisible. A command can look harmless and run something else. See [Trojan Source](https://trojansource.codes/) (CVE-2021-42574).
+- **Hidden tail:** a long command is cut to fit the Purpose limit (256 UTF-16 units). If only the start is shown, the dangerous part sits at the end and the Owner approves text they never saw.
+- **Hidden middle:** a head and tail view can still hide a dangerous middle.
+- **Habitual approval:** a warning alone does not stop an Owner who approves out of habit.
+
+### Mitigations
+
+- **Hidden characters are made visible:** `buildPurpose` removes control characters and replaces each `Cf` character with its escape `<U+XXXX>` (upper-case hexadecimal, at least four digits) before the length limit is applied. The result has no raw `Cf` character. The escape is applied before trimming, so a leading BOM does not vanish silently.
+- **Head and tail view:** a Purpose over the limit is returned as the start, the marker ` … ` and the end, never as a start followed by a bare `…`. The end part is at least 64 units. Cuts are made on whole code points and whole escapes, so no lone surrogate or half escape is shown.
+- **The Wallet does not trust the Guard:** it renders each `Cf` character it finds in a Purpose as its escape, so an older or hostile Guard cannot send raw bidirectional controls. The Purpose is shown as text in a monospace block that wraps, and is never interpreted as HTML.
+- **Shared inspector:** a pure function `inspectPurpose` in the browser-safe wire module reports `shortened` (the Purpose contains the marker) and `hiddenFound` (a `Cf` character or an escape is present). The Guard and the Wallet use the same code, so they agree. It never throws.
+- **Warnings:** the screen shows a long-command warning, a hidden-characters warning, or both, in `role="alert"` regions directly above the Purpose.
+- **Acknowledgement:** when the Purpose is shortened or has hidden characters, Approve stays disabled until the Owner ticks "I understand part of this command is hidden or changed, and I still want to approve it." Deny stays enabled. The checkbox state only enables the button. It is not added to the Challenge, the signed response or any Relay request.
+- **Telegram text:** the message is plain text, carries the Purpose verbatim with its start, marker and end, and contains no control or `Cf` character.
+- **Signals stay inside the signed Purpose:** the marker and the escapes are part of the signed `purpose` text. The Challenge shape, the Seal and the Relay protocol do not change.
+
+All of this is deterministic code with property-based tests. No LLM takes part in the decision.
+
+### Residual risks
+
+- **A false warning is possible:** if a real command contains the text ` … ` or `<U+202E>`, the Wallet shows the warning and asks for the tick. The cost is one extra click. A missed warning would be the dangerous case, so the check errs on the side of warning.
+- **The middle of a long command is still not shown:** the Owner sees the start and the end only. The acknowledgement makes the Owner accept that explicitly. An Owner who ticks without care can still approve a harmful command.
+- **Look-alike characters are not detected:** letters from other scripts that look like Latin letters (homoglyphs) are visible characters, not `Cf`, and are shown as they are.
+- **Fatigue is handled elsewhere:** repeated requests are limited by the approval fatigue controls above.

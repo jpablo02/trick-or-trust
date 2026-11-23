@@ -150,6 +150,11 @@ describe('Challenges list', () => {
     await screen.findByTestId('challenge-card');
     fireEvent.click(approveBtn());
     expect((await screen.findByTestId('challenge-response')).textContent).toMatch(/nonce-1|ey/);
+    const technical = screen.getByTestId('challenge-technical') as HTMLDetailsElement;
+    expect(technical.tagName).toBe('DETAILS');
+    expect(technical.open).toBe(false);
+    expect(technical.querySelector('summary')?.textContent).toBe('Technical details');
+    expect(technical.contains(screen.getByTestId('challenge-response'))).toBe(true);
     expect(rig.double.getCalls.length - before).toBe(1);
     expect((await rig.store.getChallenge('nonce-1'))?.state).toBe('approved');
   });

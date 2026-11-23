@@ -1,6 +1,23 @@
 export { buildApprovalLink, parseApprovalLink } from './approval-link.js';
 export type { ApprovalTarget, ApprovalLinkError, ApprovalLinkResult } from './approval-link.js';
-export { encodeBindPayload, decodeBindPayload, MAX_BIND_PAYLOAD_LENGTH } from './bind-payload.js';
+export {
+  encodeBindPayload,
+  decodeBindPayload,
+  MAX_BIND_PAYLOAD_LENGTH,
+  BIND_PAYLOAD_PREFIX,
+} from './bind-payload.js';
+export {
+  SHORTENED_MARKER,
+  isControlCodePoint,
+  isHiddenCodePoint,
+  hiddenEscape,
+  escapeHidden,
+  stripControls,
+  collapseRepeatedPurpose,
+  displayPurpose,
+  inspectPurpose,
+} from './purpose-inspect.js';
+export type { PurposeInspection } from './purpose-inspect.js';
 export type { BindPayload, BindPayloadError, BindPayloadResult } from './bind-payload.js';
 export {
   isChallengeId,

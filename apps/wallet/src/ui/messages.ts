@@ -53,6 +53,8 @@ export const labels = {
   confirmDelete: 'Yes, delete it',
   replaceCredential: 'Replace it',
   keepCredential: 'Keep the old one',
+  bindNewAgent: 'Bind a new agent',
+  copy: 'Copy',
   copyList: 'Copy the list',
   exportList: 'Export the list',
   resetList: 'Reset the list',
@@ -84,7 +86,9 @@ export const text = {
   },
   identity: {
     title: 'Your identity',
-    didLabel: 'Your DID',
+    didLabel: 'Your DID (owner)',
+    fingerprintLabel: 'Owner fingerprint',
+    copied: 'Copied to the clipboard.',
     noCredential: 'No credential yet. Get one from the Registry.',
     hasCredential: 'Your person credential is ready.',
   },
@@ -175,7 +179,7 @@ export const text = {
   scan: {
     hint: 'Point the camera at the QR code.',
     cameraDenied: 'No camera here. Paste the link below instead.',
-    pasteHelp: 'Paste the offer link you received.',
+    pasteHelp: 'Paste the offer link or the agent binding text.',
   },
   credentials: {
     title: 'Your credentials',
@@ -186,6 +190,8 @@ export const text = {
     empty: 'No credential yet. Scan the Registry QR code to get one.',
     loading: 'Opening your credentials...',
     deleted: 'Credential deleted.',
+    issuedByRegistry: 'Issued by: Trick or Trust Registry',
+    issuedByUnknown: 'Issued by: Unknown issuer',
   },
   offerReview: {
     replaceTitle: 'Replace your credential?',
@@ -293,6 +299,9 @@ export const errors = {
     timeout: 'The request took too long. Please try again.',
     generic: 'Something went wrong. Nothing was changed. Please try again.',
   },
+  identity: {
+    copyFailed: 'Could not copy. Select the DID and copy it by hand.',
+  },
   credentials: {
     loadFailed: 'Your credentials could not be loaded. Please try again.',
     deleteFailed: 'The credential was not deleted. It is still on this device.',
@@ -345,6 +354,8 @@ export const bindScreen = {
   agentField: 'Agent binding QR text',
   pasteHelp: 'Scan the binding QR code from your agent, or paste its text here.',
   fingerprint: 'Owner fingerprint',
+  agentFingerprint: 'Agent fingerprint',
+  checkAgentFingerprint: 'Check that the agent fingerprint matches the one in your terminal.',
   fingerprintHint: 'Check that your agent shows the same fingerprint for this binding.',
   next: 'Review the binding',
   confirmTitle: 'Bind this agent?',
@@ -406,6 +417,26 @@ export const guardUi = {
   qrNotValid: 'This QR code is not valid. Nothing was sent. Ask the agent for a new one.',
   noOwnerKey: 'No owner key yet. Create your key first. Nothing was signed.',
   notApproved: 'Not approved. Nothing was signed or sent.',
+  notFound: '⏰ This request expired or was already answered. If it was you, ask your agent to try again.',
+} as const;
+
+/** Approval screen strings (Requirement 13). Each is at most 120 characters. */
+export const guardApproval = {
+  heading: 'Your agent wants to run:',
+  from: 'From',
+  yourAgent: 'Your agent',
+  unknownFingerprint: 'unknown fingerprint',
+  details: 'Details',
+  technicalDetails: 'Technical details',
+  denyPasskeyLine: 'Confirm with your passkey so nobody else can say no for you.',
+  warnLong: '⚠️ Long command: part of it is hidden. Only approve if you expected this.',
+  warnHidden: '⚠️ Hidden characters were made visible in this command. Only approve if you expected this.',
+  ackLabel: 'I understand part of this command is hidden or changed, and I still want to approve it.',
+  ackHint: 'Tick the box above to enable Approve.',
+  sending: 'Sending your answer...',
+  approvedFinal: '✅ Approved. Your agent can go on.',
+  declinedFinal: '🚫 Declined. Your agent was told not to retry.',
+  declinedNotTold: 'Declined on this device, but your agent was not told. It may keep waiting.',
 } as const;
 
 /** PWA strings (task 19.1). Same word limits as `text` and `labels`. */

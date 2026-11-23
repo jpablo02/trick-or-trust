@@ -131,6 +131,27 @@ describe('GET /v1/challenges/:id and expiry', () => {
     expect(new Set(bodies).size).toBe(1);
     expect(bodies[0]).toBe('{"error":"not_found"}');
   });
+
+  it('answers byte-equal 404s (status, headers, body) for unknown, expired and answered ids', async () => {
+    const h = harness();
+    const expired = await create(h, 1000);
+    const answered = await create(h);
+    expect((await post(h.app, `/v1/challenges/${answered}/response`, { jws: 'a.b.c' })).status).toBe(202);
+    h.setNow(h.now() + 1000);
+    const snapshot = async (id: string) => {
+      const res = await h.app.request(`/v1/challenges/${id}`, { headers: { Origin: ORIGIN } });
+      return {
+        status: res.status,
+        headers: [...res.headers.entries()].sort(([a], [b]) => a.localeCompare(b)),
+        body: new Uint8Array(await res.arrayBuffer()),
+      };
+    };
+    const unknown = await snapshot('Z'.repeat(43));
+    expect(unknown.status).toBe(404);
+    expect(unknown.headers).toContainEqual(['cache-control', 'no-store']);
+    expect(await snapshot(expired)).toEqual(unknown);
+    expect(await snapshot(answered)).toEqual(unknown);
+  });
 });
 
 describe('POST /v1/challenges/:id/response', () => {

@@ -8,7 +8,24 @@ import { MemoryKeyStore } from '../../store/memory-store.js';
 import type { OwnerKeyRecord } from '../../store/types.js';
 import { generateTestKey } from '../../testing/keys.js';
 import { bindScreen, errors, guardUi, labels } from '../messages.js';
+import { clearPendingBind, peekPendingBind, setPendingBind } from '../pending-bind.js';
 import { Bind } from './Bind.js';
+
+const camera: { codes: string[] | undefined } = { codes: undefined };
+vi.mock('../../qr/scan.js', async (importActual) => ({
+  ...(await importActual<typeof import('../../qr/scan.js')>()),
+  openCamera: async (...args: unknown[]) => {
+    if (camera.codes === undefined) {
+      return (await importActual<typeof import('../../qr/scan.js')>()).openCamera(...(args as [HTMLVideoElement]));
+    }
+    return { getTracks: () => [] } as unknown as MediaStream;
+  },
+  scanQr: async function* () {
+    const codes = camera.codes ?? [];
+    camera.codes = undefined;
+    for (const code of codes) yield code;
+  },
+}));
 
 const deliver = vi.fn();
 vi.mock('../../flows/bind-agent.js', async (importActual) => ({
@@ -62,7 +79,11 @@ async function submit(text: string): Promise<void> {
   fireEvent.click(screen.getByRole('button', { name: bindScreen.next }));
 }
 
-beforeEach(() => deliver.mockReset());
+beforeEach(() => {
+  deliver.mockReset();
+  clearPendingBind();
+  camera.codes = undefined;
+});
 afterEach(() => cleanup());
 
 describe('Bind screen', () => {
@@ -178,5 +199,54 @@ describe('Bind screen', () => {
     await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(message));
     expect(screen.queryByTestId('bind-done')).toBeNull();
     expect(screen.getByTestId('bind-confirm')).toBeTruthy();
+  });
+
+  it('shows both fingerprint labels and the check line, with the agent fingerprint from the agent DID', async () => {
+    const { owner, agent } = await setup('prf');
+    await submit(payloadFor(agent.did));
+    const review = await screen.findByTestId('bind-confirm');
+    expect(review.textContent).toContain(bindScreen.agentFingerprint);
+    expect(review.textContent).toContain(bindScreen.fingerprint);
+    expect(review.textContent).toContain(bindScreen.checkAgentFingerprint);
+    const agentFp = await ownerFingerprint(agent.did);
+    const ownerFp = await ownerFingerprint(owner.did);
+    expect(agentFp.ok && ownerFp.ok).toBe(true);
+    expect(screen.getByTestId('bind-agent-fingerprint').textContent).toBe(agentFp.ok ? agentFp.value : '');
+    expect(screen.getByTestId('bind-fingerprint').textContent).toBe(ownerFp.ok ? ownerFp.value : '');
+    expect(screen.getByTestId('bind-agent-fingerprint').textContent).not.toBe(screen.getByTestId('bind-fingerprint').textContent);
+  });
+
+  it('shows the not-valid message and no review when the agent DID is not a valid did:jwk', async () => {
+    await setup('prf');
+    await submit(payloadFor('did:jwk:!!!not-base64'));
+    expect((await screen.findByRole('alert')).textContent).toBe(guardUi.qrNotValid);
+    expect(screen.queryByTestId('bind-confirm')).toBeNull();
+    expect(screen.queryByRole('button', { name: labels.bind })).toBeNull();
+    expect(deliver).not.toHaveBeenCalled();
+  });
+
+  it('prefills the pending Bind_Text, shows the review, clears it and waits for the Bind press', async () => {
+    const agent = await generateTestKey();
+    setPendingBind(payloadFor(agent.did));
+    await setup('prf', { });
+    expect(await screen.findByTestId('bind-confirm')).toBeTruthy();
+    await waitFor(() => expect(peekPendingBind()).toBeUndefined());
+    expect(deliver).not.toHaveBeenCalled();
+  });
+
+  it('prefills the field when the pending text fails a check, and still clears it', async () => {
+    setPendingBind(payloadFor((await generateTestKey()).did, 'https://evil.example'));
+    await setup('prf');
+    expect((await screen.findByRole('alert')).textContent).toBe(guardUi.host_not_allowed);
+    expect((screen.getByLabelText(bindScreen.agentField) as HTMLInputElement).value).toContain('evil.example');
+    expect(peekPendingBind()).toBeUndefined();
+  });
+
+  it('opens the review for a Bind_Text read by the camera', async () => {
+    const agent = await generateTestKey();
+    camera.codes = [payloadFor(agent.did)];
+    await setup('prf');
+    expect(await screen.findByTestId('bind-confirm')).toBeTruthy();
+    expect(screen.getByTestId('bind-agent').textContent).toBe(agent.did);
   });
 });

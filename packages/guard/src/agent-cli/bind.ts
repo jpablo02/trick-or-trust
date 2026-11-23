@@ -163,24 +163,26 @@ export async function runBind(deps: BindDeps, options: BindOptions): Promise<0 |
   if (!identity.ok) return fail(deps, identity.reason === 'unreadable' ? m.keyMissing : m.keyUnreadable);
   const { agentDid, publicJwk } = identity.value;
 
+  // Compute the Agent fingerprint before posting, so a failure leaves no offer behind (8.2).
+  const agentFp = await ownerFingerprint(agentDid);
+  if (!agentFp.ok) return fail(deps, m.keyUnreadable);
+
   // 2. Post the Binding_Offer. The pairing code stays in memory (design: Pairing code).
   const pairingCode = Buffer.from(deps.random(PAIRING_CODE_BYTES)).toString('base64url');
   const offerId = await postOffer(deps, relay, agentDid, pairingCode);
   if (offerId === undefined) return fail(deps, m.offerFailed);
   const postedAt = deps.clock.now();
 
-  // 3. Show the QR code and the same values as text (16.1, 16.2).
+  // 3. Show the QR code and the same Bind_Text as one line (8.1, 8.3).
+  const bindText = encodeBindPayload({ did: agentDid, relay, id: offerId });
   let qr: string;
   try {
-    qr = await QRCode.toString(encodeBindPayload({ did: agentDid, relay, id: offerId }), {
-      type: 'terminal',
-      small: true,
-    });
+    qr = await QRCode.toString(bindText, { type: 'terminal', small: true });
   } catch {
     return fail(deps, m.offerFailed);
   }
   deps.tty.write(
-    `${m.scanIntro}\n${qr}\n${m.scanFallback}\n  DID:   ${agentDid}\n  Relay: ${relay}\n  Offer: ${offerId}\n${m.waiting}\n`,
+    `${m.scanIntro}\n${qr}\n${m.scanFallback}\n${bindText}\n${m.agentFingerprint(agentFp.value)}\n${m.waiting}\n`,
   );
 
   // 4. Poll (16.4, 16.15).

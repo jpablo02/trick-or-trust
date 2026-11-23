@@ -89,10 +89,11 @@ describe('poll and purpose gaps', () => {
     });
   });
 
-  it('truncates a long target to exactly 256 characters ending with an ellipsis', () => {
+  it('shortens a long target to exactly 256 characters with head, marker and tail', () => {
     const text = buildPurpose('Bash', 'z'.repeat(500));
     expect(text).toHaveLength(256);
     expect(text.startsWith('Bash: z')).toBe(true);
-    expect(text.endsWith('…')).toBe(true);
+    expect(text).toContain(' … ');
+    expect(text.endsWith('z')).toBe(true);
   });
 });

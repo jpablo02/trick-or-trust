@@ -49,8 +49,13 @@ describe('fetchRelayChallenge', () => {
     expect(await fetchRelayChallenge(fetch, ORIGIN, ID)).toEqual({ ok: false, error: { code: 'unreachable' } });
   });
 
-  it('maps a non-200 status to rejected', async () => {
-    for (const status of [404, 500]) {
+  it('maps 404 to not_found', async () => {
+    const { fetch } = fakeFetch(async () => json(404, {}));
+    expect(await fetchRelayChallenge(fetch, ORIGIN, ID)).toEqual({ ok: false, error: { code: 'not_found' } });
+  });
+
+  it('maps every other non-200 status to rejected', async () => {
+    for (const status of [400, 403, 500, 503]) {
       const { fetch } = fakeFetch(async () => json(status, {}));
       expect(await fetchRelayChallenge(fetch, ORIGIN, ID)).toEqual({ ok: false, error: { code: 'rejected' } });
     }
@@ -91,14 +96,37 @@ describe('postRelayResponse', () => {
     expect(JSON.parse(init.body as string)).toEqual({ jws: 'a.b.c' });
   });
 
-  it('maps 4xx and 5xx to rejected, including 200', async () => {
-    for (const status of [400, 404, 409, 413, 503, 200]) {
+  it('maps 404 to not_found, 5xx to server_error, other statuses to rejected', async () => {
+    const expected: Array<[number, string]> = [
+      [404, 'not_found'],
+      [500, 'server_error'],
+      [503, 'server_error'],
+      [400, 'rejected'],
+      [403, 'rejected'],
+      [409, 'rejected'],
+      [413, 'rejected'],
+      [200, 'rejected'],
+    ];
+    for (const [status, code] of expected) {
       const { fetch } = fakeFetch(async () => new Response(null, { status }));
       expect(await postRelayResponse(fetch, ORIGIN, ID, { jws: 'a.b.c' } as never)).toEqual({
         ok: false,
-        error: { code: 'rejected' },
+        error: { code },
       });
     }
+  });
+
+  it('maps a post timeout to unreachable', async () => {
+    vi.useFakeTimers();
+    const { fetch } = fakeFetch(
+      (_url, init) =>
+        new Promise<Response>((_resolve, reject) => {
+          init.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+        }),
+    );
+    const pending = postRelayResponse(fetch, ORIGIN, ID, { jws: 'a.b.c' } as never);
+    await vi.advanceTimersByTimeAsync(RELAY_TIMEOUT_MS);
+    expect(await pending).toEqual({ ok: false, error: { code: 'unreachable' } });
   });
 
   it('maps host guard and network errors', async () => {

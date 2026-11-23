@@ -3,7 +3,7 @@ import { useApp } from '../../app-context.js';
 import { approveChallenge, denyChallenge, expireChallenge, receiveChallenge } from '../../flows/challenge.js';
 import type { ChallengeError } from '../../flows/challenge.js';
 import { approveChallengeWithMandate } from '../../flows/mandate.js';
-import { postRelayResponse, type RelayErrorCode } from '../../flows/relay.js';
+import { postRelayResponse } from '../../flows/relay.js';
 import type { ChallengeResponse } from '@trick-or-trust/seal';
 import type { MandateField, MandateFlowError } from '../../flows/mandate.js';
 import type { UnlockMode } from '../../store/types.js';
@@ -12,7 +12,8 @@ import {
   useIncomingChallenges,
   type IncomingChallenge,
 } from '../challenge-inbox.js';
-import { approvalsUi, errors, guardUi, labels, text } from '../messages.js';
+import { challengeErrorMessage, relayFailureMessage } from '../challenge-errors.js';
+import { approvalsUi, errors, guardApproval, guardUi, labels, text } from '../messages.js';
 import { PolicyNotice } from '../PolicyNotice.js';
 import { ProgressButton } from '../ProgressButton.js';
 import { useFlow, type FlowOutcome } from '../useFlow.js';
@@ -32,34 +33,6 @@ export const TICK_MS = 250;
 type Decision = 'approved' | 'denied' | 'expired';
 
 type Delivery = 'idle' | 'sending' | 'delivered' | 'failed';
-
-function relayFailureMessage(code: RelayErrorCode | 'expired'): string {
-  if (code === 'host_not_allowed') return guardUi.host_not_allowed;
-  if (code === 'expired') return guardUi.expired;
-  return guardUi.approvalNotDelivered;
-}
-
-function unlockMessage(reason: string): string {
-  if (reason === 'timeout') return errors.unlock.timeout;
-  if (reason === 'no_passkey') return errors.unlock.noPasskey;
-  return errors.unlock.notApproved;
-}
-
-function challengeErrorMessage(e: ChallengeError): string {
-  switch (e.code) {
-    case 'expired':
-      return errors.challenge.expired;
-    case 'already_decided':
-      return errors.challenge.reused;
-    case 'invalid_shape':
-    case 'unknown_challenge':
-      return errors.challenge.invalid;
-    case 'unlock_denied':
-      return unlockMessage(e.reason ?? '');
-    default:
-      return errors.challenge.failed;
-  }
-}
 
 function mandateErrorMessage(e: MandateFlowError): string {
   switch (e.code) {
@@ -258,10 +231,13 @@ function DecisionCard({
           <p>{requestsMandate ? text.mandate.done : text.challenge.approved}</p>
           {response !== undefined ? (
             <>
-              <p>{approvalsUi.responseLabel}</p>
-              <code data-testid="challenge-response" style={{ overflowWrap: 'anywhere' }}>
-                {response}
-              </code>
+              <details data-testid="challenge-technical">
+                <summary>{guardApproval.technicalDetails}</summary>
+                <p>{approvalsUi.responseLabel}</p>
+                <code data-testid="challenge-response" style={{ overflowWrap: 'anywhere' }}>
+                  {response}
+                </code>
+              </details>
             </>
           ) : null}
         </div>

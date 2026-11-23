@@ -109,9 +109,11 @@ describe('bind QR and text fallback (16.2, 16.3)', () => {
     expect(qr.split('\n').length).toBeGreaterThan(5);
     expect(qr).toMatch(/[▀▄█]/u);
     const text = first.slice(fallback);
-    expect(text).toContain(`DID:   ${agent.did}`);
-    expect(text).toContain(`Relay: ${RELAY}`);
-    expect(text).toContain(`Offer: ${OFFER_ID}`);
+    const url = new URL(text.split('\n')[1] ?? '');
+    expect(url.searchParams.get('did')).toBe(agent.did);
+    expect(url.searchParams.get('relay')).toBe(RELAY);
+    expect(url.searchParams.get('id')).toBe(OFFER_ID);
+    expect(text).toMatch(/^Agent fingerprint: /m);
     expect(text).toContain(bindMessages.waiting);
   });
 

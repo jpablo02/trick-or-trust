@@ -7,12 +7,30 @@ import { printOffer, PRE_AUTHORIZED_GRANT, type CredentialOffer } from '../../fl
 import { MemoryKeyStore } from '../../store/memory-store.js';
 import type { StoredPerson } from '../../store/types.js';
 import { generateTestKey } from '../../testing/keys.js';
+import { encodeBindPayload } from '@trick-or-trust/guard/wire';
 import { decodeFrame } from '../../qr/scan.js';
-import { errors, labels, text } from '../messages.js';
+import { errors, guardUi, labels, text } from '../messages.js';
+import { clearPendingBind, peekPendingBind } from '../pending-bind.js';
 import { clearPendingOffer, captureLaunchOffer, peekPendingOffer, readLaunchOffer, setPendingOffer } from '../pending-offer.js';
 import { Credentials } from './Credentials.js';
 import { OfferReview } from './OfferReview.js';
 import { Scan } from './Scan.js';
+
+const camera: { codes: string[] | undefined } = { codes: undefined };
+vi.mock('../../qr/scan.js', async (importActual) => ({
+  ...(await importActual<typeof import('../../qr/scan.js')>()),
+  openCamera: async (...args: unknown[]) => {
+    if (camera.codes === undefined) {
+      return (await importActual<typeof import('../../qr/scan.js')>()).openCamera(...(args as [HTMLVideoElement]));
+    }
+    return { getTracks: () => [] } as unknown as MediaStream;
+  },
+  scanQr: async function* () {
+    const codes = camera.codes ?? [];
+    camera.codes = undefined;
+    for (const code of codes) yield code;
+  },
+}));
 
 const runIssuance = vi.fn();
 vi.mock('../../flows/issuance.js', () => ({ runIssuance: (...args: unknown[]) => runIssuance(...args) }));
@@ -62,6 +80,8 @@ beforeEach(() => {
   fetchCalls = 0;
   runIssuance.mockReset();
   clearPendingOffer();
+  clearPendingBind();
+  camera.codes = undefined;
   window.location.hash = '';
 });
 afterEach(cleanup);
@@ -205,5 +225,47 @@ describe('OfferReview screen', () => {
     renderScreen(<OfferReview />, await makeServices());
     fireEvent.click(await screen.findByRole('button', { name: labels.getCredential }));
     expect((await screen.findByRole('alert')).textContent).toBe(errors.offerFlow.unlockFailed);
+  });
+});
+
+describe('Scan screen: Bind_Text', () => {
+  let bindText = '';
+  beforeEach(async () => {
+    bindText = encodeBindPayload({ did: (await generateTestKey()).did, relay: 'https://relay.example', id: 'A'.repeat(43) });
+  });
+
+  it('routes a pasted Bind_Text to the Bind screen without touching the offer', async () => {
+    renderScreen(<Scan />, await makeServices());
+    fireEvent.change(screen.getByLabelText(labels.linkField), { target: { value: `  ${bindText}  ` } });
+    fireEvent.click(screen.getByRole('button', { name: labels.openOffer }));
+    expect(window.location.hash).toBe('#/bind');
+    expect(peekPendingBind()).toBe(bindText);
+    expect(peekPendingOffer()).toBeUndefined();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('routes a camera-scanned Bind_Text to the Bind screen', async () => {
+    camera.codes = [bindText];
+    renderScreen(<Scan />, await makeServices());
+    await waitFor(() => expect(window.location.hash).toBe('#/bind'));
+    expect(peekPendingBind()).toBe(bindText);
+  });
+
+  it('shows the not-valid message for a broken Bind_Text and does not navigate', async () => {
+    renderScreen(<Scan />, await makeServices());
+    fireEvent.change(screen.getByLabelText(labels.linkField), { target: { value: 'trickortrust://bind?v=1' } });
+    fireEvent.click(screen.getByRole('button', { name: labels.openOffer }));
+    expect((await screen.findByRole('alert')).textContent).toBe(guardUi.qrNotValid);
+    expect(window.location.hash).toBe('');
+    expect(peekPendingBind()).toBeUndefined();
+  });
+
+  it('keeps the offer path for a camera-scanned offer link', async () => {
+    const link = printOffer(offer);
+    camera.codes = [link];
+    renderScreen(<Scan />, await makeServices());
+    await waitFor(() => expect(window.location.hash).toBe('#/offer'));
+    expect(peekPendingOffer()).toBe(link);
+    expect(peekPendingBind()).toBeUndefined();
   });
 });

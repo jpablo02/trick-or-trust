@@ -270,3 +270,54 @@ describe('docs added by this spec', () => {
     for (const doc of DOC_PATHS) expect(read(doc), doc).not.toMatch(/\bnpx\b/);
   });
 });
+
+describe('docs changed by wallet-approval-flow-ux', () => {
+  const CHANGED = [
+    'docs/local-e2e.md',
+    'docs/kiro-usage.md',
+    'docs/threat-model.md',
+    'packages/guard/README.md',
+    'apps/wallet/README.md',
+    'apps/relay/README.md',
+  ];
+
+  it('never use npx (Requirements 16.13, 17.7)', () => {
+    // The phrase "never `npx`" is a prohibition, not a use.
+    for (const doc of CHANGED) expect(read(doc).replace(/never `npx`/gi, ''), doc).not.toMatch(/\bnpx\b/);
+  });
+
+  it('local-e2e.md covers the Bind_Text line, the bind entry point and the warnings (17.1 to 17.3)', () => {
+    const md = read('docs/local-e2e.md');
+    expect(md).toContain('trickortrust://bind?');
+    expect(md).toContain('Bind a new agent');
+    expect(md).toContain('Long command');
+    expect(md).toContain('Hidden characters');
+    expect(md).toContain('Trojan Source');
+    expect(md).toContain('I understand part of this command is hidden or changed');
+  });
+
+  it('guard and wallet READMEs mention the Bind_Text line and "Bind a new agent" (17.4)', () => {
+    for (const doc of ['packages/guard/README.md', 'apps/wallet/README.md']) {
+      const md = read(doc);
+      expect(md, doc).toContain('trickortrust://bind?');
+      expect(md, doc).toContain('Bind a new agent');
+      expect(md, doc).toContain('Trojan Source');
+    }
+  });
+
+  it('wallet and relay READMEs state that the 404 stays identical (17.4)', () => {
+    expect(read('apps/relay/README.md')).toMatch(/404 stays identical/);
+    expect(read('apps/wallet/README.md')).toMatch(/same 404 for every/);
+  });
+
+  it('threat-model.md covers Trojan Source and the hidden tail (17.6)', () => {
+    const md = read('docs/threat-model.md');
+    expect(md).toContain('Trojan Source');
+    expect(md).toContain('Hidden tail');
+    expect(md).toMatch(/Acknowledgement/);
+  });
+
+  it('kiro-usage.md lists this spec (17.5)', () => {
+    expect(read('docs/kiro-usage.md')).toContain('.kiro/specs/wallet-approval-flow-ux');
+  });
+});

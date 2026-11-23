@@ -33,7 +33,7 @@ Related docs: [threat model](../../docs/threat-model.md), [Kiro usage](../../doc
    (In a project that installs the package, `pnpm exec ttt-agent <command>` does the same.)
 
    - `init` creates the agent key once.
-   - `bind` shows a QR code. The Owner scans it with the Wallet and signs the binding. Pass `--relay <origin>` or set `TTT_RELAY_ORIGIN`. `--owner <did:jwk>` is optional.
+   - `bind` shows a QR code. The Owner scans it with the Wallet and signs the binding. Pass `--relay <origin>` or set `TTT_RELAY_ORIGIN`. `--owner <did:jwk>` is optional. Under "Cannot scan?" it prints the Bind_Text on one line (`trickortrust://bind?v=1&did=...&relay=...&id=...`, the same value as the QR code) and an "Agent fingerprint:" line. Copy the one line and paste it into the Wallet's Scan screen, or start from "Bind a new agent" on the Bindings screen. Check that the agent fingerprint matches the one the Wallet shows.
    - `status` shows the agent identity and the binding state.
 
 4. Copy the hook config for your Kiro to its destination path:
@@ -83,6 +83,12 @@ TTT_WORKSPACE_ROOT=C:\dev\my-project
 ```
 
 Set `TTT_GUARD_ENV_FILE` in the process environment to use another path. The file may not name itself through `TTT_GUARD_ENV_FILE`. Keep it readable only by you.
+
+## What the Owner sees
+
+The Telegram message is plain text: "🔔 Your agent is waiting for your signature (about 4 min): " followed by the command and the approval link. The link opens the Wallet's approval screen with Approve and Deny.
+
+The Guard never hides the end of a command. A Purpose over 256 UTF-16 code units keeps its start and its end, joined by ` … `. The text shown in Telegram contains no control characters. Invisible and direction-changing characters (Trojan Source) are replaced by a visible `<U+XXXX>` escape. When the tool name and the target are the same text, it appears once. The Challenge shape and the Relay protocol do not change: the shortening and the escapes are part of the signed `purpose` text. The Wallet warns about both cases and requires a tick on an acknowledgement checkbox before Approve. The Relay's 404 stays identical for every unknown, expired or answered id.
 
 ## Approval fatigue limits
 

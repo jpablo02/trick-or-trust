@@ -91,3 +91,19 @@ describe('Property 38: bind payload round trip and total rejection', () => {
     );
   });
 });
+
+// Feature: wallet-approval-flow-ux, Property 9: The binding text is one line and round-trips
+// **Validates: Requirements 8.1, 8.6, 16.4**
+describe('Feature: wallet-approval-flow-ux, Property 9: The binding text is one line and round-trips', () => {
+  it('encodeBindPayload has no white space or line breaks and decodes back to the payload', () => {
+    fc.assert(
+      fc.property(payloadArb, (p) => {
+        const text = encodeBindPayload(p);
+        expect(text).not.toMatch(/\s/);
+        expect(text).not.toMatch(/[\r\n]/);
+        expect(decodeBindPayload(text)).toEqual({ ok: true, value: p });
+      }),
+      { numRuns: 100 },
+    );
+  });
+});
