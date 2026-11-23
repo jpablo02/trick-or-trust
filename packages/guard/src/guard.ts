@@ -52,6 +52,8 @@ import { within } from './within.js';
 export const HARD_DEADLINE_MS = 288_000;
 /** `verifyChallengeResponse` must answer within this time (Requirement 11). */
 export const VERIFY_TIMEOUT_MS = 5000;
+/** Written to stderr after an approved allow, once the decision is logged (Requirement 12). */
+export const APPROVED_LINE = 'Approved in your Wallet. Go ahead.';
 /** Smallest request timeout for a poll near the deadline (milliseconds). */
 export const MIN_POLL_TIMEOUT_MS = 50;
 
@@ -71,6 +73,8 @@ interface State {
   actionHash?: string;
   storeDir?: string;
   cooldownMs?: number;
+  /** True only after the Owner's answer verified (exit 0 from verifyAnswer). */
+  approved: boolean;
 }
 
 interface Flow {
@@ -110,7 +114,7 @@ function createFlow(deps: GuardDeps, startedAt: number): Flow {
     const value = deps.proc.env(name);
     if (value !== undefined && value !== '') secrets.push(value);
   }
-  return { deps, startedAt, env, state: { sensitive: false, tool: '', challengeId: '', secrets, logLocation } };
+  return { deps, startedAt, env, state: { sensitive: false, tool: '', challengeId: '', secrets, logLocation, approved: false } };
 }
 
 // ---- input ----------------------------------------------------------------------------------
@@ -359,7 +363,9 @@ async function approve(flow: Flow, hook: HookInput, config: GuardConfig, binding
   const jws = await awaitResponse(flow, config, id.value, challenge.value);
   if (!jws.ok) return jws.outcome;
   if (answerKind(jws.value) === 'decline') return verifyDecline(flow, jws.value, challenge.value, binding.ownerKey);
-  return verifyAnswer(flow, jws.value, challenge.value, binding.ownerKey);
+  const verified = await verifyAnswer(flow, jws.value, challenge.value, binding.ownerKey);
+  if (verified.exit === 0) flow.state.approved = true;
+  return verified;
 }
 
 // ---- flow, watchdog and exit ------------------------------------------------------------------
@@ -435,7 +441,16 @@ async function recordIfDenied(flow: Flow, outcome: Outcome): Promise<void> {
 async function finish(flow: Flow, outcome: Outcome): Promise<0 | 2> {
   await recordIfDenied(flow, outcome).catch(() => undefined);
   const final = flow.state.sensitive ? await recordDecision(flow, outcome) : outcome;
-  if (final.exit === 0) return 0;
+  if (final.exit === 0) {
+    if (flow.state.approved) {
+      try {
+        flow.deps.proc.stderr(`${APPROVED_LINE}\n`);
+      } catch {
+        // A stderr failure must not change the exit code.
+      }
+    }
+    return 0;
+  }
   flow.deps.proc.stderr(`${redact(denyReason(final.code, final.names), flow.state.secrets)}\n`);
   return 2;
 }

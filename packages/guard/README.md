@@ -92,6 +92,18 @@ The Telegram message is plain text: "🔔 Your agent is waiting for your signatu
 
 The Guard never hides the end of a command. A Purpose over 256 UTF-16 code units keeps its start and its end, joined by ` … `. The text shown in Telegram contains no control characters. Invisible and direction-changing characters (Trojan Source) are replaced by a visible `<U+XXXX>` escape. When the tool name and the target are the same text, it appears once. The Challenge shape and the Relay protocol do not change: the shortening and the escapes are part of the signed `purpose` text. The Wallet warns about both cases and requires a tick on an acknowledgement checkbox before Approve. The Relay's 404 stays identical for every unknown, expired or answered id.
 
+### Approval line on stderr
+
+When the Guard allows a sensitive call that the Owner approved in the Wallet, it writes one line to stderr: `Approved in your Wallet. Go ahead.` The exit code stays 0 and stdout stays empty.
+
+The line appears only after the Owner's signed answer verified and the decision entry was appended to the Guard log. It never appears:
+
+- when the Guard denies a call, for any reason;
+- for a call that is not sensitive;
+- in `--check-paths` mode.
+
+In those cases the Guard writes nothing to stderr on an allow, as before. A failure to write the line cannot change the exit code.
+
 ## Approval fatigue limits
 
 A compromised or prompt-injected agent can ask again and again until the Owner approves out of habit. The Guard limits this with plain code, no LLM.

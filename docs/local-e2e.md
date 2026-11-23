@@ -1,11 +1,24 @@
 # Local end-to-end run on Windows
 
+## Start here: run the Doctor
+
+Before you do anything else, run the Doctor from the repository root:
+
+```powershell
+pnpm ttt-doctor
+```
+
+It reads your setup and prints one `OK`, `WARN`, `FAIL` or `SKIP` line per check, with a one-line fix under each failure. It never prints a secret and never changes a file. **Run `pnpm ttt-doctor` again after each numbered setup step below** (add `--online` once the services from step 5 run). Many checks fail until their step is done, so an early `FAIL` is expected. `pnpm doctor` is a different, built-in pnpm command; always type `ttt-doctor`.
+
+When a failure line says "docs/local-e2e.md, step N", it points to the numbered step in this guide.
+
 This walks through the whole owner-approval flow on one PC: Registry, Relay, Wallet, the Guard and a Kiro Crew bot. Nothing here calls an LLM except the Crew bot itself (step 12).
 
 What you need:
 
 - Windows 10 or 11, Node.js 22 or newer, pnpm.
-- Chrome or Edge with Windows Hello (PIN, fingerprint or face). The Wallet uses a passkey, and `http://localhost` counts as a secure context.
+- Chrome or Edge with Windows Hello (PIN, fingerprint or face). The Wallet uses a passkey, and `http://localhost` counts as a secure context. Brave has no platform passkeys, so use Edge or Chrome.
+- **Microsoft Edge, first use:** Edge asks you to create a Microsoft Password Manager PIN before it can store the passkey. After that, the Wallet asks for a second passkey confirmation (the PRF step that unlocks the owner key). Expect two prompts the first time, and approve both.
 - A GitHub account (to create an OAuth app and sign in).
 - A Telegram account (to create a bot and receive approval links).
 - Kiro Crew installed, for step 12 only. Steps 1 to 11 need no Crew.
@@ -18,6 +31,18 @@ Run every command from the repository root in PowerShell, unless a step says oth
 | Relay | http://localhost:8788 | `apps/relay/.env` |
 | Wallet | http://localhost:5173 | `apps/wallet/.env.local` |
 | Guard | hook command run by Crew | `%USERPROFILE%\.trick-or-trust\guard.env` |
+
+### The three DIDs
+
+Three different `did:jwk:...` values appear in this guide. Do not mix them up.
+
+| DID | What it identifies | Where it is shown | Where to copy it |
+|---|---|---|---|
+| Owner DID | You, the human. It is the key of your Wallet. | Wallet, **Identity** screen (step 6) | Into `--owner` of `agent.js bind` (step 9) |
+| Agent DID | Your bot. It is the key made by `agent.js init`. | `node packages\guard\dist\bin\agent.js init` prints `Agent_Did:` (step 9); `status` also shows it | Nowhere by hand. It travels inside the Bind_Text that you paste into the Wallet (step 9) |
+| Registry issuer DID | The Registry, which signs person credentials. | `node scripts/gen-registry-key.mjs` prints `VITE_REGISTRY_DID=` (step 2); http://localhost:8787/registry-key shows the same value | Into `VITE_REGISTRY_DID` in `apps\wallet\.env.local` (step 4) |
+
+The Doctor compares the Registry issuer DID in `apps\wallet\.env.local` with the key in `apps\registry\.env` and fails if they differ.
 
 The three files in the repository are ignored by git (`.env`, `.env.*` and `guard.env`). The `*.example` files next to them are the templates. The Guard refuses a `guard.env` that sits inside a Git work tree, so that file lives in your user folder.
 
@@ -38,6 +63,8 @@ pnpm -r --filter "!@trick-or-trust/wallet" build
 
 The Wallet runs with `vite` (step 5), not from a production build.
 
+Run `pnpm ttt-doctor`. The tools and build checks should now be `OK`.
+
 ## 2. Create the Registry key
 
 ```powershell
@@ -53,6 +80,8 @@ VITE_REGISTRY_DID=did:jwk:...
 
 Keep this window open until step 3 and step 4 are done. `REGISTRY_KEY` is a private key. Do not commit it, paste it into chat or redirect the output into a file inside the repository.
 
+Run `pnpm ttt-doctor`. Nothing is written yet, so the Registry checks still fail until step 4.
+
 ## 3. Create the GitHub OAuth app
 
 1. GitHub, Settings, Developer settings, OAuth Apps, New OAuth App.
@@ -61,6 +90,8 @@ Keep this window open until step 3 and step 4 are done. `REGISTRY_KEY` is a priv
 4. Register it. Copy the Client ID, then generate and copy a client secret.
 
 More detail is in [apps/registry/README.md](../apps/registry/README.md).
+
+Run `pnpm ttt-doctor`. The `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` checks pass once step 4 puts the values in `apps\registry\.env`.
 
 ## 4. Write the settings files
 
@@ -78,6 +109,8 @@ Edit them in a text editor:
 - `apps\relay\.env`: no change. It allows CORS from `http://localhost:5173`, which is the Wallet.
 
 The Wallet reads its settings when Vite starts. After any change to `.env.local`, stop and restart the Wallet.
+
+Run `pnpm ttt-doctor`. The Registry, Wallet and Relay settings checks should now be `OK`, including the check that `VITE_REGISTRY_DID` matches `REGISTRY_KEY`.
 
 ## 5. Start the services
 
@@ -109,11 +142,17 @@ Check the Registry key: open http://localhost:8787/registry-key. Its `did` must 
 
 Registry and Relay keep everything in memory. A restart drops pending sessions and challenges, which is safe: you simply start that step again.
 
+Run `pnpm ttt-doctor --online` in a fourth window. The Registry, Relay and Wallet checks should be `OK`. The Telegram check passes only after step 10.
+
 ## 6. Create the owner key in the Wallet
 
 1. Open http://localhost:5173 in Chrome or Edge.
 2. Press **Create my key** and approve the Windows Hello prompt. The Wallet registers a passkey and creates your owner key.
 3. Open **Identity**. It shows your Owner DID (`did:jwk:...`). Keep this tab handy.
+
+On Microsoft Edge the first use asks you to create a Microsoft Password Manager PIN, and then asks for a second passkey confirmation (PRF) before the owner key is ready. Approve both prompts.
+
+Run `pnpm ttt-doctor`. The Wallet itself is not checked by the Doctor, so no result changes here.
 
 ## 7. Allow the hosts
 
@@ -121,6 +160,8 @@ The Wallet talks only to hosts you list. In **Settings**, under **Allowed hosts*
 
 - `http://localhost:8787` (Registry)
 - `http://localhost:8788` (Relay)
+
+Run `pnpm ttt-doctor`. The Doctor does not read the browser's allowed hosts, so no result changes here.
 
 ## 8. Get the person credential
 
@@ -130,6 +171,8 @@ The Wallet talks only to hosts you list. In **Settings**, under **Allowed hosts*
 4. Review the offer and press **Get my credential**. Expected: "Treat received! Your credential is saved."
 
 **Identity** now says "Your person credential is ready."
+
+Run `pnpm ttt-doctor`. The credential lives in the Wallet, so no result changes here.
 
 ## 9. Create the agent key and bind it (`ttt-agent`)
 
@@ -157,7 +200,7 @@ node packages\guard\dist\bin\agent.js status
 
 Expected: a `protection: strong` line. `weak` or `mode-only` means a protection step did not apply. `status` prints a remedy line for each failed condition. Fix those and run `protect` again.
 
-Start the binding. Replace the DID with the Owner DID from the Wallet **Identity** screen (the `--owner` pin is optional but recommended):
+Start the binding. Replace the DID with the Owner DID from the Wallet **Identity** screen, not the Agent DID or the Registry issuer DID (the `--owner` pin is optional but recommended):
 
 ```powershell
 node packages\guard\dist\bin\agent.js bind --relay http://localhost:8788 --owner did:jwk:PASTE_YOUR_OWNER_DID
@@ -182,30 +225,37 @@ node packages\guard\dist\bin\agent.js status
 
 Expected: `Binding status: valid`.
 
+Run `pnpm ttt-doctor`. The agent key, protection level and binding checks should be `OK`.
+
 ## 10. Create the Telegram bot and `guard.env`
 
 1. In Telegram, talk to `@BotFather`, send `/newbot` and follow the prompts. Copy the bot token.
-2. Open a chat with your new bot and send it any message (a bot cannot message you first).
-3. Find your chat id. Replace the token and run:
-
-   ```powershell
-   (Invoke-RestMethod "https://api.telegram.org/botPASTE_TOKEN/getUpdates").result.message.chat.id
-   ```
-
-   The number printed is `TTT_TELEGRAM_CHAT_ID`.
-4. Create the Guard settings outside the repository:
+2. Create the Guard settings outside the repository, and paste the bot token into `TTT_TELEGRAM_BOT_TOKEN`:
 
    ```powershell
    New-Item -ItemType Directory -Force "$env:USERPROFILE\.trick-or-trust" | Out-Null
    Copy-Item packages\guard\guard.env.example "$env:USERPROFILE\.trick-or-trust\guard.env"
    notepad "$env:USERPROFILE\.trick-or-trust\guard.env"
    ```
-5. In that file set:
+3. **Send your bot a new message** (any text) from your Telegram account, right now. A bot cannot message you first, and `getUpdates` only lists recent messages, so an old message can give an old or empty chat id.
+4. Read your chat id. This command reads the token from `guard.env` into a variable, so you never type it and it is never in the command line:
+
+   ```powershell
+   $line = Get-Content "$env:USERPROFILE\.trick-or-trust\guard.env" | Where-Object { $_ -match '^TTT_TELEGRAM_BOT_TOKEN=' } | Select-Object -First 1
+   $token = ($line -split '=', 2)[1].Trim().Trim('"').Trim("'")
+   (Invoke-RestMethod "https://api.telegram.org/bot$token/getUpdates").result.message.chat.id | Select-Object -Last 1
+   Remove-Variable token, line
+   ```
+
+   The number printed is `TTT_TELEGRAM_CHAT_ID`. If nothing prints, send the bot another message and run it again. Do not paste the output of a failed call into chat, because an error can echo the URL.
+5. In `guard.env` set:
    - `TTT_TELEGRAM_BOT_TOKEN` and `TTT_TELEGRAM_CHAT_ID` from the steps above.
    - `TTT_WORKSPACE_ROOT` to the absolute path of this repository, for example `D:\proyectos2026\kiroween\trick-or-trust`. It must exist.
    - Leave `TTT_RELAY_ORIGIN=http://localhost:8788`, `TTT_WALLET_URL=http://localhost:5173` and `TTT_GUARD_DEV=1`. `TTT_GUARD_DEV=1` is what lets the Guard use an `http://localhost` Relay. Without it the Guard denies and says the Relay must use https.
 
 The file holds the bot token. Do not commit it or share it. One `NAME=value` per line; any other line makes the Guard deny.
+
+Run `pnpm ttt-doctor` (and `pnpm ttt-doctor --online` to test the bot token). All Guard settings checks should be `OK`.
 
 ## 11. Test the approval without Crew
 
@@ -265,11 +315,13 @@ Other denials to try, each with exit code `2`:
 
 The Guard log is `%USERPROFILE%\.trick-or-trust\agent\guard.log` unless you set `TTT_GUARD_LOG`.
 
+Run `pnpm ttt-doctor`. The last-decisions section now lists the most recent Guard decisions (time, allow or deny, tool name).
+
 ## 12. Connect Kiro Crew
 
 ### 12a. hooks.json with `GUARD_ROOT`
 
-> **Quit Crew completely before you write `hooks.json`.** Crew keeps its hooks in memory and writes them back to `%USERPROFILE%\.kiro\crew\hooks.json` when it exits, so a file you edit while Crew runs is silently overwritten. Closing the Crew window does not stop the gateway: it keeps running in the background with the old hooks. Do this in order:
+> **After every change to `hooks.json`, quit Crew from the tray and start it again.** Quit Crew completely before you write `hooks.json`. Crew keeps its hooks in memory and writes them back to `%USERPROFILE%\.kiro\crew\hooks.json` when it exits, so a file you edit while Crew runs is silently overwritten. Closing the Crew window does not stop the gateway: it keeps running in the background with the old hooks. Do this in order:
 >
 > 1. Quit Crew from the tray icon (right-click, **Quit**).
 > 2. Confirm no Crew process is running (for example, `Get-Process | Where-Object { $_.ProcessName -match 'crew' }` returns nothing, and the tray icon is gone).
@@ -301,7 +353,9 @@ Use the Hooks page or `~/.kiro/crew/hooks.json` only. Hooks defined in an agent 
 
 1. Copy `packages\guard\agents\trick-or-trust.json` to your Crew agents directory and run the bot with that agent. It pre-approves only `fs_read`, `grep` and `glob`. Replace `{{TTT_MCP_SERVER_PATH}}` with your MCP server script, or remove the `trick-or-trust` MCP entry if you have none.
 2. Set the Crew approval mode to `auto` on your channel. Crew's own prompt goes to the chat a thief would control; your Wallet signature is the real approval.
-3. Restart the Crew gateway so it loads the hooks.
+3. Restart the Crew gateway so it loads the hooks: quit Crew from the tray and start it again.
+
+Run `pnpm ttt-doctor`. The hooks checks should be `OK`. A `WARN` saying Crew may still use old hooks means Crew was not quit from the tray and started again after the last `hooks.json` change.
 
 ### 12c. Test from the chat
 

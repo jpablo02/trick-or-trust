@@ -2,7 +2,7 @@ import { issueBinding, signChallenge, type Challenge } from '@trick-or-trust/sea
 import { beforeAll, describe, expect, it } from 'vitest';
 import { denyReason } from './core/deny.js';
 import type { GuardDeps, Network } from './deps.js';
-import { COOLDOWN_CODES, runGuard } from './guard.js';
+import { APPROVED_LINE, COOLDOWN_CODES, runGuard } from './guard.js';
 import { AGENT_KEY_FILE, BINDING_FILE } from './keystore.js';
 import {
   agentKey,
@@ -109,7 +109,7 @@ describe('runGuard', () => {
     expect(await runGuard(s.deps)).toBe(0);
 
     expect(s.proc.stdoutText).toEqual([]);
-    expect(s.proc.stderrText).toEqual([]);
+    expect(s.proc.stderrText).toEqual([`${APPROVED_LINE}\n`]);
     const telegram = s.scripted.requests.find((r) => r.url.startsWith('https://api.telegram.org/'));
     expect(telegram?.body).toContain('\\nhttps://wallet.example/#/approve?');
     const line = JSON.parse(s.fs.read(LOG)?.trim() ?? '{}') as Record<string, unknown>;

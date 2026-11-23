@@ -75,3 +75,5 @@ The unlock mode is chosen once, during setup, based on what the passkey supports
 - **Policy mode.** The passkey does not support PRF. The key is stored as a non-exportable browser key. The Wallet asks for a fresh fingerprint or face check before each use. This is a check enforced by the Wallet on this device. The browser does not tie the key itself to the passkey.
 
 In both modes the private key never leaves the device and cannot be exported. If the browser lacks passkeys with biometrics, WebCrypto or IndexedDB, the Wallet says which capability is missing and creates nothing.
+
+If the browser has no built-in (platform) authenticator, the setup screen shows: "This browser has no WebAuthn passkey support with a built-in (platform) authenticator. Try Microsoft Edge or Google Chrome." Open the Wallet in Microsoft Edge or Google Chrome and run the setup again. The messages for the other missing capabilities are unchanged. The Wallet's check of which browsers are accepted is also unchanged; only the advice in the message is new.

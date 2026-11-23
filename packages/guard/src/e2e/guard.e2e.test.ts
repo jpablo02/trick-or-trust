@@ -5,7 +5,7 @@ import { createChallenge, signChallenge } from '@trick-or-trust/seal';
 import { describe, expect, it } from 'vitest';
 import { denyReason } from '../core/deny.js';
 import type { GuardDeps } from '../deps.js';
-import { runGuard } from '../guard.js';
+import { APPROVED_LINE, runGuard } from '../guard.js';
 import { createFakeProcess, createFakeStdin } from '../testing/io.js';
 import {
   createE2eHarness,
@@ -45,7 +45,7 @@ describe('guard e2e', () => {
     h.respondWith(h.keys.owner);
     const run = await h.runGuard({ argv: ASSUME });
     expect(run.exitCode, stderrOf(run)).toBe(0);
-    expect(stderrOf(run)).toBe('');
+    expect(stderrOf(run)).toBe(`${APPROVED_LINE}\n`);
     expect(h.telegram.messages).toHaveLength(1);
     expect(lastLog(run)).toMatchObject({ decision: 'allow', tool: 'sendMessage', reason: '' });
     expect(typeof lastLog(run)?.['challengeId']).toBe('string');

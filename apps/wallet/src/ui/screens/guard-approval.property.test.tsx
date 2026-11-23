@@ -256,7 +256,8 @@ describe('Feature: wallet-approval-flow-ux, Property 14: Each Challenge starts u
           for (let i = 0; i < steps.length; i++) {
             const step = steps[i]!;
             if (i > 0) view.rerender(shown(rig, `p14-${tag}-${i}`, step.purpose, T0 + 90_000));
-            await screen.findByRole('button', { name: labels.deny });
+            // Approve renders only after the async audience fingerprint resolves; Deny renders at once.
+            await screen.findByRole('button', { name: labels.approve });
             // A different Challenge always starts unticked, whatever the box held before.
             const boxes = screen.queryAllByRole('checkbox') as HTMLInputElement[];
             for (const b of boxes) expect(b.checked).toBe(false);

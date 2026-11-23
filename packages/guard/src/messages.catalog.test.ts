@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { HELP_LINES, HELP_TEXT, CLI_MESSAGES, INIT_MESSAGES, STATUS_MESSAGES, bindMessages } from './agent-cli/messages.js';
 import { DENY_CODES, DENY_REASON_MAX_LENGTH, denyReason } from './core/deny.js';
+import { APPROVED_LINE } from './guard.js';
 import { buildApprovalText } from './notifier.js';
 
 const MAX_MESSAGE_LENGTH = 120;
@@ -125,6 +126,15 @@ describe('Agent_CLI messages (Requirements 19.1, 19.3, 19.5)', () => {
     expect(STATUS_MESSAGES.notValid).toMatch(/not valid/);
     expect(INIT_MESSAGES.gitRefused).toMatch(/no key was written/);
     expect(INIT_MESSAGES.invalidKey).toMatch(/not changed/);
+  });
+});
+
+describe('Approval line on stderr (Requirement 12)', () => {
+  it('is one short plain line without banned words', () => {
+    expect(APPROVED_LINE).toBe('Approved in your Wallet. Go ahead.');
+    expect(APPROVED_LINE.length).toBeLessThanOrEqual(MAX_MESSAGE_LENGTH);
+    expect(APPROVED_LINE).not.toMatch(BANNED);
+    expect(APPROVED_LINE).not.toMatch(/[\r\n]/);
   });
 });
 

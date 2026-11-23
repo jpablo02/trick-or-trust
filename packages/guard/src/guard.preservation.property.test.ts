@@ -6,6 +6,7 @@ import { decodeProtectedHeader } from 'jose';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { actionHash } from './cooldown.js';
+import { APPROVED_LINE } from './guard.js';
 import { callJson, ownerMessages, relayPosts, seedDenials, waitForLink, ASSUME } from './e2e/fatigue-support.js';
 import { createE2eHarness, E2E_START_MS, E2E_STORE, type E2eHarness } from './e2e/harness.js';
 
@@ -54,7 +55,7 @@ describe('Preservation: calls outside the cooldown and burst limit follow the ex
         h.respondWith(h.keys.owner);
         const run = await h.runGuard({ argv: ASSUME, stdin: callJson(tool, input) });
         expect(run.exitCode, run.stderr.join('')).toBe(0);
-        expect(run.stderr.join('')).toBe('');
+        expect(run.stderr.join('')).toBe(`${APPROVED_LINE}\n`);
         expect(relayPosts(h)).toBe(1);
         expect(ownerMessages(h)).toBe(1);
         expect(run.log).toHaveLength(1);

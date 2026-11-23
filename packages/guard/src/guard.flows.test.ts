@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { actionHash } from './cooldown.js';
 import { denyReason, type DenyCode } from './core/deny.js';
 import { NetworkError, type GuardDeps, type Network, type Stdin } from './deps.js';
-import { HARD_DEADLINE_MS, runGuard } from './guard.js';
+import { APPROVED_LINE, HARD_DEADLINE_MS, runGuard } from './guard.js';
 import { AGENT_KEY_FILE, BINDING_FILE } from './keystore.js';
 import {
   agentKey,
@@ -334,7 +334,7 @@ describe('runGuard: --assume-sensitive and the Policy file', () => {
     expect(await runGuard(s.deps)).toBe(0);
 
     expect(opened.filter((p) => p.startsWith('/p/'))).toEqual([]);
-    expect(s.proc.stderrText).toEqual([]);
+    expect(s.proc.stderrText).toEqual([`${APPROVED_LINE}\n`]);
   });
 
   it('in Policy mode an invalid Policy file denies before any config, network or log', async () => {
@@ -360,7 +360,7 @@ describe('runGuard: same decision from the three config wrappers', () => {
     await bind(approved.fs);
     expect(await runGuard(approved.deps)).toBe(0);
     expect(approved.proc.stdoutText).toEqual([]);
-    expect(approved.proc.stderrText).toEqual([]);
+    expect(approved.proc.stderrText).toEqual([`${APPROVED_LINE}\n`]);
     expect(logEntries(approved.fs)).toMatchObject([{ decision: 'allow', tool: 'sendMessage' }]);
 
     const masked = setup({ argv: [...argv], poll: [{ sign: attacker }] });
@@ -501,7 +501,7 @@ describe('runGuard: signed decline', () => {
 
     expect(await runGuard(s.deps)).toBe(0);
 
-    expect(s.proc.stderrText).toEqual([]);
+    expect(s.proc.stderrText).toEqual([`${APPROVED_LINE}\n`]);
     expect(s.fs.read(DENIALS)).toBeUndefined();
   });
 });
@@ -577,5 +577,98 @@ describe('runGuard: which denials start a cooldown', () => {
     s.fs.fail('writeFileAtomic');
 
     expectDenied(s, await runGuard(s.deps), 'owner_no_answer');
+  });
+});
+
+describe('runGuard: approval line (Requirement 12)', () => {
+  it('writes the line once on stderr and exits 0 for an approved sensitive call', async () => {
+    const s = setup({ poll: [{ sign: owner }] });
+    await bind(s.fs);
+
+    expect(await runGuard(s.deps)).toBe(0);
+
+    expect(s.proc.stdoutText).toEqual([]);
+    expect(s.proc.stderrText).toEqual([`${APPROVED_LINE}\n`]);
+    expect(logEntries(s.fs)).toMatchObject([{ decision: 'allow' }]);
+  });
+
+  it('writes the line after the log entry was appended', async () => {
+    const s = setup({ poll: [{ sign: owner }] });
+    await bind(s.fs);
+    const events: string[] = [];
+    const deps: GuardDeps = {
+      ...s.deps,
+      fs: {
+        ...s.deps.fs,
+        appendFile: async (p, d, m) => {
+          await s.fs.appendFile(p, d, m);
+          events.push('append');
+        },
+      },
+      proc: {
+        ...s.proc,
+        stderr: (text) => {
+          events.push('stderr');
+          s.proc.stderr(text);
+        },
+      },
+    };
+
+    expect(await runGuard(deps)).toBe(0);
+
+    expect(events).toEqual(['append', 'stderr']);
+  });
+
+  it('writes the deny text and not the approval line when the log append fails', async () => {
+    const s = setup({ poll: [{ sign: owner }] });
+    await bind(s.fs);
+    s.fs.fail('appendFile');
+
+    expectDenied(s, await runGuard(s.deps), 'log_unavailable');
+    expect(s.proc.stderrText.join('')).not.toContain(APPROVED_LINE);
+  });
+
+  it.each([
+    ['declined', (): PollStep => ({ decline: owner })],
+    ['expired', (): PollStep => ({ sign: owner, advanceMs: 280_500 })],
+    ['mismatched', (): PollStep => ({ sign: attacker })],
+  ])('writes no approval line for a %s answer', async (_name, step) => {
+    const s = setup({ poll: [step()] });
+    await bind(s.fs);
+
+    expect(await runGuard(s.deps)).toBe(2);
+
+    expect(s.proc.stdoutText).toEqual([]);
+    expect(s.proc.stderrText).toHaveLength(1);
+    expect(s.proc.stderrText.join('')).not.toContain(APPROVED_LINE);
+  });
+
+  it.each([
+    ['a non-sensitive call', READ_ONLY_CALL, [] as string[]],
+    ['a --check-paths call', JSON.stringify({ tool_name: 'fs_read', tool_input: { path: '/work/readme.md' } }), ['--check-paths=fs_read']],
+  ])('writes nothing to stdout or stderr for %s', async (_name, stdinText, argv) => {
+    const s = setup({ stdinText, argv });
+
+    expect(await runGuard(s.deps)).toBe(0);
+
+    expect(s.proc.stdoutText).toEqual([]);
+    expect(s.proc.stderrText).toEqual([]);
+  });
+
+  it('still exits 0 when writing to stderr throws', async () => {
+    const s = setup({ poll: [{ sign: owner }] });
+    await bind(s.fs);
+    const deps: GuardDeps = {
+      ...s.deps,
+      proc: {
+        ...s.proc,
+        stderr: () => {
+          throw new Error('EPIPE');
+        },
+      },
+    };
+
+    expect(await runGuard(deps)).toBe(0);
+    expect(logEntries(s.fs)).toMatchObject([{ decision: 'allow' }]);
   });
 });
