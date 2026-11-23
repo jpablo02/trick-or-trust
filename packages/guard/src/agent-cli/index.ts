@@ -4,6 +4,7 @@ import { resolveStoreDir } from '../keystore.js';
 import { runBind } from './bind.js';
 import { runInit, type AgentCliDeps } from './init.js';
 import { CLI_MESSAGES, HELP_TEXT, fill } from './messages.js';
+import { runProtect } from './protect.js';
 import { runStatus } from './status.js';
 
 export interface AgentCliRunDeps extends AgentCliDeps {
@@ -58,12 +59,13 @@ export async function runAgentCli(deps: AgentCliRunDeps, argv: readonly string[]
     deps.tty.write(HELP_TEXT);
     return 0;
   }
-  if (command === 'init' || command === 'status') {
+  if (command === 'init' || command === 'status' || command === 'protect') {
     if (rest.length > 0) {
       deps.tty.writeError(`${fill(CLI_MESSAGES.unexpectedArgument, { argument: rest[0] as string })}\n`);
       return 1;
     }
-    return command === 'init' ? runInit(deps) : runStatus(deps);
+    if (command === 'init') return runInit(deps);
+    return command === 'status' ? runStatus(deps) : runProtect(deps);
   }
   if (command === 'bind') {
     const parsed = parseBindFlags(rest);

@@ -9,7 +9,8 @@
 // Default directory: `<homedir>/.trick-or-trust/agent`. `TTT_AGENT_STORE` (merged by the config
 // loader into `GuardConfig.agentStore`) overrides it.
 import { isPublicJwk, jwkToDid, type Did, type PublicJwk } from '@trick-or-trust/seal';
-import type { Fs } from './deps.js';
+import { parseKeyFile, type KeyFile, type KeyFileV2 } from './core/key-file.js';
+import type { Dpapi, Fs } from './deps.js';
 
 export const AGENT_KEY_FILE = 'agent-key.json';
 export const BINDING_FILE = 'binding.json';
@@ -66,25 +67,64 @@ function parseJson(text: string): unknown {
   }
 }
 
-/** Reads `agent-key.json` and returns the public identity only. */
-export async function readAgentIdentity(fs: Fs, storeDir: string): Promise<StoreResult<AgentIdentity>> {
+/** Reads and parses `agent-key.json` (V1 or V2). `unreadable`: cannot read. `malformed`: bad content. */
+export async function readKeyFile(fs: Fs, storeDir: string): Promise<StoreResult<KeyFile>> {
   let text: string;
   try {
     text = await fs.readFile(joinPath(fs, storeDir, AGENT_KEY_FILE), MAX_STORE_FILE_BYTES);
   } catch {
     return { ok: false, reason: 'unreadable' };
   }
-  const data = parseJson(text);
-  if (!isRecord(data) || data['v'] !== STORE_FORMAT_VERSION) return { ok: false, reason: 'malformed' };
-  const jwk = data['privateJwk'];
-  if (!isRecord(jwk) || typeof jwk['d'] !== 'string' || jwk['d'].length === 0) {
-    return { ok: false, reason: 'malformed' };
+  const parsed = parseKeyFile(text);
+  return parsed.ok ? { ok: true, value: parsed.value } : { ok: false, reason: 'malformed' };
+}
+
+const UNREADABLE = { ok: false, reason: 'unreadable' } as const;
+const MALFORMED = { ok: false, reason: 'malformed' } as const;
+
+function identityOf(publicJwk: PublicJwk): StoreResult<AgentIdentity> {
+  const did = jwkToDid(publicJwk);
+  if (!did.ok) return MALFORMED;
+  return { ok: true, value: { agentDid: did.value, publicJwk } };
+}
+
+/** Recovers the private JWK from a V2 blob, derives its public identity and drops the key. No fallback. */
+async function identityFromBlob(fs: Fs, key: KeyFileV2, dpapi: Dpapi | undefined): Promise<StoreResult<AgentIdentity>> {
+  if (dpapi === undefined || fs.platform() !== 'win32') return UNREADABLE;
+  try {
+    const plain = await dpapi.unprotect(key.blob);
+    if (!plain.ok) return UNREADABLE;
+    const jwk: unknown = JSON.parse(Buffer.from(plain.value, 'base64').toString('utf8'));
+    if (!isRecord(jwk) || typeof jwk['d'] !== 'string' || jwk['d'].length === 0) return UNREADABLE;
+    const recovered = { kty: jwk['kty'], crv: jwk['crv'], x: jwk['x'], y: jwk['y'] };
+    if (!isPublicJwk(recovered)) return UNREADABLE;
+    const did = jwkToDid(recovered);
+    if (!did.ok || did.value !== key.did) return UNREADABLE;
+    if (recovered.kty !== key.publicJwk.kty || recovered.crv !== key.publicJwk.crv) return UNREADABLE;
+    if (recovered.x !== key.publicJwk.x || recovered.y !== key.publicJwk.y) return UNREADABLE;
+    return { ok: true, value: { agentDid: did.value, publicJwk: key.publicJwk } };
+  } catch {
+    return UNREADABLE;
   }
-  const candidate = { kty: jwk['kty'], crv: jwk['crv'], x: jwk['x'], y: jwk['y'] };
-  if (!isPublicJwk(candidate)) return { ok: false, reason: 'malformed' };
-  const did = jwkToDid(candidate);
-  if (!did.ok) return { ok: false, reason: 'malformed' };
-  return { ok: true, value: { agentDid: did.value, publicJwk: candidate } };
+}
+
+/**
+ * Reads `agent-key.json` and returns the public identity only. V1 reads the plain key; V2 unprotects
+ * the blob through `dpapi` (Windows only) and requires the recovered key to match `did` and `publicJwk`.
+ */
+export async function readAgentIdentity(
+  fs: Fs,
+  storeDir: string,
+  dpapi?: Dpapi,
+): Promise<StoreResult<AgentIdentity>> {
+  const file = await readKeyFile(fs, storeDir);
+  if (!file.ok) return file;
+  const key = file.value;
+  if (key.v === 1) {
+    const { kty, crv, x, y } = key.privateJwk;
+    return identityOf({ kty, crv, x, y });
+  }
+  return identityFromBlob(fs, key, dpapi);
 }
 
 /**

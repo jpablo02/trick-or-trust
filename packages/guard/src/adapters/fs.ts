@@ -1,6 +1,7 @@
 // Real Fs adapter over node:fs/promises. Writes are atomic: temp file in the same directory, then rename.
 import { randomBytes } from 'node:crypto';
 import { appendFile, chmod, mkdir, open, realpath, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { realpath as realpathCb } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, basename } from 'node:path';
 import type { Fs } from '../deps.js';
@@ -41,6 +42,11 @@ export function createFs(): Fs {
       await mkdir(path, { recursive: true, mode });
     },
     realpath: (path) => realpath(path),
+    // `fs.promises.realpath` has no `.native`; the callback `fs.realpath.native` is the OS-backed one.
+    realpathNative: (path) =>
+      new Promise<string>((resolve, reject) => {
+        realpathCb.native(path, (error, resolved) => (error === null ? resolve(resolved) : reject(error)));
+      }),
     async stat(path) {
       const info = await stat(path).catch(() => undefined);
       return info === undefined ? undefined : { size: info.size, mtimeMs: info.mtimeMs, mode: info.mode };

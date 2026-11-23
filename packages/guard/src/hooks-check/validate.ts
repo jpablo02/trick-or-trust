@@ -10,7 +10,15 @@ export type Violation = {
 };
 
 export const ASSUME_SENSITIVE_FLAG = '--assume-sensitive';
-export const CREW_MATCHERS: readonly string[] = ['execute_bash', 'fs_write', '*trick-or-trust*'];
+export const CHECK_PATHS_FLAG = '--check-paths';
+/** Read-only tools the Guard checks by path; they must never be pre-approved in the Agent_Spec. */
+export const PROTECTED_TOOLS: readonly string[] = ['fs_read', 'grep', 'glob'];
+export const CREW_MATCHERS: readonly string[] = [
+  'execute_bash',
+  'fs_write',
+  '*trick-or-trust*',
+  ...PROTECTED_TOOLS,
+];
 export const CREW_FIELDS: readonly string[] = [
   'id',
   'name',
@@ -21,7 +29,7 @@ export const CREW_FIELDS: readonly string[] = [
   'enabled',
 ];
 export const CREW_COMMAND_REGEX =
-  /^node "(?:[A-Za-z]:[\\/]|\/)[^"\r\n&|<>;%^`$]*[\\/]packages[\\/]guard[\\/]dist[\\/]bin[\\/]guard\.js" --assume-sensitive$/;
+  /^node "(?:[A-Za-z]:[\\/]|\/)[^"\r\n&|<>;%^`$]*[\\/]packages[\\/]guard[\\/]dist[\\/]bin[\\/]guard\.js" (?:--assume-sensitive|--check-paths=(?:fs_read|grep|glob))$/;
 
 const AGENT_SPEC_LABEL = 'Crew agent spec';
 const GUARD_BIN = /(?:^|[\s"'/\\])ttt-guard(?:$|[\s"'])|guard\.js/;
@@ -178,13 +186,17 @@ export function validateCrewHooks(input: unknown, guardRoot: string): Violation[
       if (typeof c !== 'string') {
         add(id, 'command must be a string');
       } else {
-        if (!c.split(/\s+/).includes(ASSUME_SENSITIVE_FLAG)) {
-          add(id, `command lacks ${ASSUME_SENSITIVE_FLAG}`);
+        // A missing or unknown matcher is reported above; only a known matcher fixes the flag.
+        if (typeof matcher === 'string' && CREW_MATCHERS.includes(matcher)) {
+          const expectedFlag = PROTECTED_TOOLS.includes(matcher)
+            ? `${CHECK_PATHS_FLAG}=${matcher}`
+            : ASSUME_SENSITIVE_FLAG;
+          if (!c.split(/\s+/).includes(expectedFlag)) add(id, `command lacks ${expectedFlag}`);
         }
         if (!CREW_COMMAND_REGEX.test(c)) {
           add(
             id,
-            'command must be one plain `node "<absolute path>/packages/guard/dist/bin/guard.js" --assume-sensitive` with no operators, redirection or variable assignment',
+            'command must be one plain `node "<absolute path>/packages/guard/dist/bin/guard.js" --assume-sensitive` (or `--check-paths=<fs_read|grep|glob>` matching the matcher) with no operators, redirection or variable assignment',
           );
         } else {
           const m = /^node "([^"]*)" /.exec(c);
@@ -229,7 +241,9 @@ export function validateAgentSpec(input: unknown): Violation[] {
       add('allowedTools must be an array');
     } else {
       for (const tool of allowed) {
-        if (typeof tool !== 'string' || !readOnly.includes(tool)) {
+        if (typeof tool === 'string' && PROTECTED_TOOLS.includes(tool)) {
+          add(`allowedTools entry ${JSON.stringify(tool)} is protected by the Guard and must not be pre-approved`);
+        } else if (typeof tool !== 'string' || !readOnly.includes(tool)) {
           add(`allowedTools entry ${JSON.stringify(tool)} is not a read-only tool`);
         }
       }

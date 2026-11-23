@@ -37,6 +37,13 @@ export interface MemoryFs extends Fs {
   seedFile(path: string, data: string, mode?: number): void;
   seedDir(path: string, mode?: number): void;
   seedSymlink(path: string, target: string): void;
+  /** Directory junction (win32). Resolves like a symlink. */
+  seedJunction(path: string, target: string): void;
+  /**
+   * Registers an 8.3 short-name alias for an existing long path (e.g. `C:\PROGRA~1` for `C:\Program Files`).
+   * `realpathNative` expands it; `realpath` keeps the alias text, like Node's JS realpath.
+   */
+  seedShortName(alias: string, longPath: string): void;
   /** Raw content or undefined, following symlinks. */
   read(path: string): string | undefined;
   modeOf(path: string): number | undefined;
@@ -62,6 +69,7 @@ export function createMemoryFs(options: MemoryFsOptions = {}): MemoryFs {
   const cwdValue = options.cwd ?? (win ? 'C:\\work' : '/work');
   const homeValue = options.homedir ?? (win ? 'C:\\Users\\tester' : '/home/tester');
   const nodes = new Map<string, { display: string; node: Node }>();
+  const aliases = new Map<string, string>(); // key of 8.3 alias path -> long path
   const faults = new Map<string, { error: Error; times: number }>();
   const calls: Record<string, number> = {};
 
@@ -102,7 +110,7 @@ export function createMemoryFs(options: MemoryFsOptions = {}): MemoryFs {
   const rootExists = (root: string): boolean => (win ? drives.has(root.slice(0, 1)) : true);
 
   /** Resolves symlinks in every component. `followLast` false keeps a final symlink. */
-  const resolve = (path: string, followLast = true): Resolved => {
+  const resolve = (path: string, followLast = true, mode: { usedAlias: boolean } = { usedAlias: false }): Resolved => {
     let { root, segs } = split(path, cwdValue);
     let hops = 0;
     for (;;) {
@@ -110,6 +118,16 @@ export function createMemoryFs(options: MemoryFsOptions = {}): MemoryFs {
       let restart = false;
       for (let i = 0; i < segs.length; i++) {
         const prefix = join(root, segs.slice(0, i + 1));
+        const aliasTarget = aliases.get(keyOf(prefix));
+        if (aliasTarget !== undefined) {
+          if (++hops > MAX_LINKS) throw new FsError('ELOOP', path);
+          mode.usedAlias = true;
+          const t = split(aliasTarget, cwdValue);
+          root = t.root;
+          segs = [...t.segs, ...segs.slice(i + 1)];
+          restart = true;
+          break;
+        }
         const entry = nodes.get(keyOf(prefix));
         const isLast = i === segs.length - 1;
         if (entry?.node.kind === 'symlink' && (!isLast || followLast)) {
@@ -207,6 +225,15 @@ export function createMemoryFs(options: MemoryFsOptions = {}): MemoryFs {
     },
     async realpath(path) {
       enter('realpath', path);
+      const mode = { usedAlias: false };
+      const r = resolve(path, true, mode);
+      if (r.node === undefined) throw new FsError('ENOENT', path);
+      if (!mode.usedAlias) return r.display;
+      const { root, segs } = split(path, cwdValue);
+      return join(root, segs);
+    },
+    async realpathNative(path) {
+      enter('realpathNative', path);
       const r = resolve(path);
       if (r.node === undefined) throw new FsError('ENOENT', path);
       return r.display;
@@ -250,6 +277,13 @@ export function createMemoryFs(options: MemoryFsOptions = {}): MemoryFs {
       const r = resolve(path, false);
       ensureDirs(parentOf(r.display), 0o755);
       nodes.set(r.key, { display: r.display, node: { kind: 'symlink', target, mode: 0o777, mtimeMs: now() } });
+    },
+    seedJunction(path, target) {
+      api.seedSymlink(path, target);
+    },
+    seedShortName(alias, longPath) {
+      const { root, segs } = split(alias, cwdValue);
+      aliases.set(keyOf(join(root, segs)), longPath);
     },
     read(path) {
       const n = resolve(path).node;

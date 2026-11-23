@@ -39,11 +39,32 @@ export interface Fs {
   exists(path: string): Promise<boolean>;
   mkdirp(path: string, mode: number): Promise<void>;
   realpath(path: string): Promise<string>;
+  /** Like `realpath` but through the OS (`realpath.native`): expands Windows 8.3 short names. */
+  realpathNative(path: string): Promise<string>;
   stat(path: string): Promise<{ size: number; mtimeMs: number; mode: number } | undefined>;
   cwd(): string;
   homedir(): string; // os.homedir(): USERPROFILE on Windows, HOME on POSIX
   isDirectory(path: string): Promise<boolean>;
   platform(): 'posix' | 'win32';
+}
+
+export interface RunResult {
+  code: number | null;
+  stdout: string;
+  timedOut: boolean;
+}
+
+export interface ProcessRunner {
+  /** execFile semantics: no shell, `args` is an array. `input` goes to stdin. Never rejects. */
+  run(file: string, args: readonly string[], opts: { input?: string; timeoutMs: number }): Promise<RunResult>;
+}
+
+export type DpapiErrorCode = 'dpapi_unsupported' | 'dpapi_failed' | 'dpapi_timeout' | 'dpapi_bad_output';
+export type DpapiResult = { ok: true; value: string } | { ok: false; code: DpapiErrorCode };
+
+export interface Dpapi {
+  protect(plainBase64: string): Promise<DpapiResult>; // returns blob base64
+  unprotect(blobBase64: string): Promise<DpapiResult>; // returns plain base64
 }
 
 export interface Stdin {
@@ -74,5 +95,8 @@ export interface GuardDeps {
   fs: Fs;
   stdin: Stdin;
   proc: Process;
+  runner?: ProcessRunner;
+  /** Injected DPAPI. When absent and `runner` is set, the Guard builds one from the runner. */
+  dpapi?: Dpapi;
   random: (bytes: number) => Uint8Array; // used for pairing codes only; the Seal makes nonces
 }

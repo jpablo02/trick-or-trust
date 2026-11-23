@@ -59,6 +59,7 @@ describe('Fs adapter', () => {
       return; // symlinks not permitted here
     }
     expect(await fs.realpath(link)).toBe(await fs.realpath(join(dir, 'x')));
+    expect(await fs.realpathNative(link)).toBe(await fs.realpathNative(join(dir, 'x')));
   });
 
   it('reports platform and homedir', () => {

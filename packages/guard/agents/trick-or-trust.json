@@ -1,9 +1,9 @@
 {
   "name": "trick-or-trust",
-  "description": "Kiro Crew agent whose only pre-approved tools are read-only. Everything else asks the Guard.",
+  "description": "Kiro Crew agent with no pre-approved tools. Every tool call goes through the Guard.",
   "prompt": "You act for your Owner. Sensitive actions need the Owner's approval in the Wallet.",
   "tools": ["*"],
-  "allowedTools": ["fs_read", "grep", "glob"],
+  "allowedTools": [],
   "mcpServers": {
     "trick-or-trust": { "command": "node", "args": ["{{TTT_MCP_SERVER_PATH}}"] }
   }

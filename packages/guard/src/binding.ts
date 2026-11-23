@@ -12,7 +12,7 @@ import {
 } from '@trick-or-trust/seal';
 import type { DenyCode } from './core/deny.js';
 import { denyCodeForSealFailure } from './core/deny.js';
-import type { Clock, Fs } from './deps.js';
+import type { Clock, Dpapi, Fs } from './deps.js';
 import { readAgentIdentity, readBindingCredential, resolveStoreDir } from './keystore.js';
 
 /** `verifyBinding` must answer within this time (Requirement 12.5). */
@@ -26,6 +26,8 @@ export interface LoadBindingInput {
   readonly agentStore?: string | undefined;
   /** `TTT_GUARD_REVOCATIONS` after config merge. */
   readonly revocationsPath?: string | undefined;
+  /** Needed to read a V2 (DPAPI-protected) key file. */
+  readonly dpapi?: Dpapi | undefined;
 }
 
 export interface LoadedBinding {
@@ -79,7 +81,7 @@ export async function loadBinding(input: LoadBindingInput): Promise<LoadBindingR
   const { clock, fs } = input;
   const storeDir = resolveStoreDir(fs, input.agentStore);
 
-  const identity = await readAgentIdentity(fs, storeDir);
+  const identity = await readAgentIdentity(fs, storeDir, input.dpapi);
   if (!identity.ok) return deny('key_store_unreadable');
 
   const credential = await readBindingCredential(fs, storeDir);
