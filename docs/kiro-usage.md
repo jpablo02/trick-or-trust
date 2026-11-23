@@ -140,3 +140,14 @@ Threat model notes for this spec (Trojan Source and hidden-tail risks) are in [t
 | MCP | none | No MCP servers were used while building this feature. | |
 
 The residual risks (same-user malware, the shell as a separate path, the `grep` workspace limit) are in [threat-model.md](threat-model.md).
+
+## Doctor command (`pnpm ttt-doctor`)
+
+| Feature | Artifact | Description | Link |
+|---|---|---|---|
+| Spec (feature) | `.kiro/specs/doctor-command` | Requirements, design and tasks for a read-only diagnostic command, run as `pnpm ttt-doctor` (root script `ttt-doctor`, code in `tools/doctor`). It checks the local setup of the Owner's agent: tools (Node), Wallet DID, Guard settings and key files, the Crew gateway, the Guard log and the Crew hooks, then prints a report and sets the exit code. Tasks were executed one at a time from `tasks.md`, each traced to requirements. | [doctor-command](../.kiro/specs/doctor-command) |
+| Guard hook family verified | Six Crew `PreToolUse` hooks: `packages/guard/hooks/crew-hooks.json` | The Doctor checks that the Crew hooks are installed and valid: `Trick or Trust Guard: shell` (`execute_bash`), `file writes` (`fs_write`), `Trick or Trust MCP tools` (`*trick-or-trust*`), `fs_read`, `grep` and `glob`. Hook checks are covered by `hooks.valid.property.test.ts` (the shipped config passes) and `hooks.mutations.property.test.ts` (removing or altering a hook is reported). | [hooks](../packages/guard/hooks) |
+| Property-based testing: no secret printed | `tools/doctor/src/leak.secret.property.test.ts`, `leak.argv.property.test.ts` | fast-check tests that generate secret values (private JWK fields, keys, tokens) in the files and environment the Doctor reads, and assert that no report line, error message or exit path prints them. `leak.argv.property.test.ts` covers command-line arguments. Related: `formats.jwk.property.test.ts`, `report.property.test.ts`, `scan.*.property.test.ts`. | [tools/doctor/src](../tools/doctor/src) |
+| Property-based testing: fail closed | `tools/doctor/src/runner.exit.property.test.ts`, `runner.isolation.property.test.ts` | The exit code is non-zero whenever any check fails, errors or cannot complete, and a check that throws is reported as a failure and does not stop the other checks. Related: `crew-gateway.*.property.test.ts`, `agent-status.*.property.test.ts`, `guard-log.property.test.ts`, `args.property.test.ts`. | [tools/doctor/src](../tools/doctor/src) |
+| Steering | `.kiro/steering/product.md`, `tech.md`, `structure.md` | Fail closed, deterministic checks with no LLM, no secrets in output, tests next to code, and `pnpm` scripts only. | [steering](../.kiro/steering) |
+| MCP | none | No MCP servers were used while building this feature. | |

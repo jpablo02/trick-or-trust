@@ -103,6 +103,96 @@ describe('checkPlatform: missing capabilities (Requirement 1.9)', () => {
   }
 });
 
+describe('checkPlatform: exact messages (Requirements 13.1, 13.2, 13.3)', () => {
+  const OLD_WEBAUTHN =
+    'This browser has no WebAuthn passkey support with a built-in (platform) authenticator.';
+
+  beforeEach(() => {
+    webauthn.supported = true;
+    webauthn.platform = true;
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('webauthn message is the old sentence followed by the browser hint', async () => {
+    webauthn.platform = false;
+    const r = await checkPlatform();
+    expect(r).toEqual({
+      ok: false,
+      reason: 'webauthn',
+      message: `${OLD_WEBAUTHN} Try Microsoft Edge or Google Chrome.`,
+    });
+  });
+
+  it('webauthn is still reported for no WebAuthn support, no platform authenticator and a throw', async () => {
+    for (const setup of [
+      () => {
+        webauthn.supported = false;
+      },
+      () => {
+        webauthn.platform = false;
+      },
+      () => {
+        webauthn.platform = 'throw';
+      },
+    ]) {
+      webauthn.supported = true;
+      webauthn.platform = true;
+      setup();
+      const r = await checkPlatform();
+      expect(r.ok).toBe(false);
+      if (!r.ok) {
+        expect(r.reason).toBe('webauthn');
+        expect(r.message).toBe(`${OLD_WEBAUTHN} Try Microsoft Edge or Google Chrome.`);
+      }
+    }
+  });
+
+  it('the other four messages are unchanged', async () => {
+    const fail = (method: 'generateKey' | 'importKey', algo: string): void => {
+      const original = crypto.subtle[method].bind(crypto.subtle) as (...a: unknown[]) => Promise<unknown>;
+      vi.spyOn(crypto.subtle, method).mockImplementation(((...args: unknown[]) => {
+        const a = args[method === 'generateKey' ? 0 : 2] as { name?: string } | string;
+        const n = typeof a === 'string' ? a : a?.name;
+        return n === algo ? Promise.reject(new Error('unsupported')) : original(...args);
+      }) as never);
+    };
+
+    fail('generateKey', 'ECDSA');
+    expect(await checkPlatform()).toEqual({
+      ok: false,
+      reason: 'es256',
+      message: 'This browser cannot do ES256 (ECDSA P-256) signatures.',
+    });
+    vi.restoreAllMocks();
+
+    fail('generateKey', 'AES-GCM');
+    expect(await checkPlatform()).toEqual({
+      ok: false,
+      reason: 'aes-gcm',
+      message: 'This browser cannot do AES-GCM encryption.',
+    });
+    vi.restoreAllMocks();
+
+    fail('importKey', 'HKDF');
+    expect(await checkPlatform()).toEqual({
+      ok: false,
+      reason: 'hkdf',
+      message: 'This browser cannot do HKDF key derivation.',
+    });
+    vi.restoreAllMocks();
+
+    vi.stubGlobal('indexedDB', undefined);
+    expect(await checkPlatform()).toEqual({
+      ok: false,
+      reason: 'indexeddb',
+      message: 'This browser has no IndexedDB storage.',
+    });
+  });
+});
+
 describe('PRF_Mode record (Requirements 1.5, 1.7)', () => {
   const salt = crypto.getRandomValues(new Uint8Array(32));
   const output = prf();

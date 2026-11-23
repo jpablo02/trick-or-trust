@@ -23,3 +23,4 @@ export { runInit, type AgentCliDeps, type InitOptions } from './agent-cli/init.j
 export { runStatus } from './agent-cli/status.js';
 export { runBind, type BindDeps, type BindOptions } from './agent-cli/bind.js';
 export { CLI_MESSAGES, HELP_TEXT } from './agent-cli/messages.js';
+export { STATUS_MESSAGES } from './agent-cli/init-messages.js';

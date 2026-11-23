@@ -6,11 +6,12 @@ import { randomBytes } from 'node:crypto';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { VAR_AGENT_STORE, VAR_LOG } from './config/types.js';
+import { denyReason } from './core/deny.js';
 import { printKeyFileV2 } from './core/key-file.js';
 import type { GuardDeps } from './deps.js';
 import { callJson, ownerMessages, relayPosts, ASSUME } from './e2e/fatigue-support.js';
 import { createE2eHarness, type E2eHarness } from './e2e/harness.js';
-import { runGuard } from './guard.js';
+import { APPROVED_LINE, runGuard } from './guard.js';
 import { AGENT_KEY_FILE, BINDING_FILE } from './keystore.js';
 import { createFakeDpapi } from './testing/dpapi.js';
 import { createMemoryFs } from './testing/fs.js';
@@ -140,6 +141,49 @@ describe('Property 19: Calls that do not name the store keep their decision', ()
         expect(v1).toEqual(expected);
         expect(v2).toEqual(expected);
       }),
+      { numRuns: 100 },
+    );
+  }, 600_000);
+});
+
+// Feature: doctor-command, Property 17: Guard decisions and streams are unchanged except for the approval line
+// **Validates: Requirements 12.1, 12.2, 12.3, 12.4, 12.5, 12.6, 12.7**
+describe('Property 17: Guard decisions and streams are unchanged except for the approval line', () => {
+  it('stdout is always empty; stderr is the approval line only for an approved sensitive allow that was logged', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        arbName,
+        arbInput,
+        fc.constantFrom<Answer | 'nonsensitive'>('owner', 'attacker', 'silent', 'nonsensitive'),
+        async (tool, input, answer) => {
+          const h = await createE2eHarness();
+          h.respondWith(answer === 'owner' ? h.keys.owner : answer === 'attacker' ? h.keys.attacker : undefined);
+          const stdin = answer === 'nonsensitive' ? callJson('fs_read', input) : callJson(tool, input);
+          const run = await h.runGuard({ argv: answer === 'nonsensitive' ? [] : ASSUME, stdin });
+          const stderr = run.stderr.join('');
+          const logged = run.log.some((e) => e['decision'] === 'allow');
+
+          // Stdout is always empty (Requirements 12.2, 12.6).
+          expect(run.proc.stdoutText).toEqual([]);
+
+          if (answer === 'owner') {
+            // Approved sensitive allow with a successful log append: exit 0 and exactly the approval line.
+            expect(run.exitCode).toBe(0);
+            expect(logged).toBe(true);
+            expect(run.stderr).toEqual([`${APPROVED_LINE}\n`]);
+          } else if (answer === 'nonsensitive') {
+            // Pre-change behavior: allow, nothing written anywhere.
+            expect(run.exitCode).toBe(0);
+            expect(run.stderr).toEqual([]);
+            expect(run.log).toEqual([]);
+          } else {
+            // Denials keep their exit code and their own message, never the approval line.
+            expect(run.exitCode).toBe(2);
+            expect(stderr).not.toContain(APPROVED_LINE);
+            expect(stderr).toBe(`${denyReason(answer === 'attacker' ? 'signature_mismatch' : 'owner_no_answer')}\n`);
+          }
+        },
+      ),
       { numRuns: 100 },
     );
   }, 600_000);

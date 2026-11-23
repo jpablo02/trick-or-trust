@@ -38,7 +38,7 @@ const MISSING_MESSAGES: Record<MissingCapability, string> = {
   'aes-gcm': 'This browser cannot do AES-GCM encryption.',
   hkdf: 'This browser cannot do HKDF key derivation.',
   indexeddb: 'This browser has no IndexedDB storage.',
-  webauthn: 'This browser has no WebAuthn passkey support with a built-in (platform) authenticator.',
+  webauthn: 'This browser has no WebAuthn passkey support with a built-in (platform) authenticator. Try Microsoft Edge or Google Chrome.',
 };
 
 function missing(reason: MissingCapability): PlatformCheck {

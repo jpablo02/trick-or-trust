@@ -1,6 +1,7 @@
 // Smoke test for the Relay-chaos generator, the oracle and the chaos runner (task 11.1).
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { APPROVED_LINE } from '../guard.js';
 import {
   arbBody,
   arbChaosAnswer,
@@ -37,7 +38,7 @@ describe('runGuardWithChaos and the oracle', () => {
     const run = await runGuardWithChaos({ script: [{ kind: 'signed', signer: 'owner', target: 'posted', delayMs: 0 }] });
     expect(run.exitCode).toBe(0);
     expect(run.stdout).toEqual([]);
-    expect(run.stderr).toEqual([]);
+    expect(run.stderr).toEqual([`${APPROVED_LINE}\n`]);
     expect(run.log).toMatchObject([{ decision: 'allow' }]);
     expect(run.requests.some((r) => r.url.endsWith('/response'))).toBe(true);
     const expected = await expectedAllow({
