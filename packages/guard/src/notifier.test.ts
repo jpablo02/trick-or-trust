@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { NetworkError, type Network } from './deps.js';
-import { buildApprovalText, NOTIFY_TIMEOUT_MS, sendApproval } from './notifier.js';
+import { APPROVAL_NOTICE_PREFIX, buildApprovalText, NOTIFY_TIMEOUT_MS, sendApproval } from './notifier.js';
 import { createScriptedNetwork } from './testing/network.js';
 import { createVirtualClock } from './testing/clock.js';
 
@@ -9,21 +9,26 @@ const chatId = '987654321';
 const text = buildApprovalText('Bash: ls', 'https://relay.example/a#abc');
 
 describe('buildApprovalText', () => {
-  it('carries purpose and link on two lines', () => {
-    expect(text).toBe(
-      'Trick or treat? Your agent wants to: Bash: ls\nApprove or decline in your Wallet: https://relay.example/a#abc',
-    );
+  it('carries prefix, purpose and link on two lines', () => {
+    expect(text).toBe(`${APPROVAL_NOTICE_PREFIX}Bash: ls\nhttps://relay.example/a#abc`);
   });
 
-  it('removes control characters and truncates at 256 with an ellipsis', () => {
-    const out = buildApprovalText(`a\u0007b${'x'.repeat(400)}`, 'L');
-    const purpose = out.split('\n')[0]!.replace('Trick or treat? Your agent wants to: ', '');
-    expect(purpose).toHaveLength(256);
-    expect(purpose.endsWith('…')).toBe(true);
-    expect(purpose.startsWith('ab')).toBe(true);
+  it('uses the exact fixed prefix', () => {
+    expect(APPROVAL_NOTICE_PREFIX).toBe('🔔 Your agent is waiting for your signature (about 4 min): ');
+    expect(text.startsWith('🔔 Your agent is waiting for your signature (about 4 min): Bash: ls')).toBe(true);
+  });
+
+  it('puts the link alone on the second line', () => {
+    const lines = text.split('\n');
+    expect(lines).toHaveLength(2);
+    expect(lines[1]).toBe('https://relay.example/a#abc');
+  });
+
+  it('removes controls, escapes hidden characters and applies no length cut', () => {
+    const out = buildApprovalText(`a\u0007b\u202Ec${'x'.repeat(400)}`, 'L');
+    expect(out).toBe(`${APPROVAL_NOTICE_PREFIX}ab<U+202E>c${'x'.repeat(400)}\nL`);
   });
 });
-
 describe('sendApproval', () => {
   it('posts the exact JSON to the Telegram endpoint with a 5 s timeout', async () => {
     const net = createScriptedNetwork(createVirtualClock());

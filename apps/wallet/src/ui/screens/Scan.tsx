@@ -1,14 +1,23 @@
 import { useEffect, useRef, useState, type JSX } from 'react';
 import { parseOffer } from '../../flows/offer.js';
 import { openCamera, scanQr } from '../../qr/scan.js';
-import { errors, labels, text } from '../messages.js';
+import { errors, guardUi, labels, text } from '../messages.js';
+import { setPendingBind } from '../pending-bind.js';
 import { setPendingOffer } from '../pending-offer.js';
+import { classifyScanned } from '../scan-input.js';
 import { ProgressButton } from '../ProgressButton.js';
 import { routeHash } from '../router.js';
 import { ScreenFrame } from './ScreenFrame.js';
 
-/** Validates the raw offer and opens the review screen. Returns an error message otherwise. */
-function openOffer(raw: string): string | undefined {
+/** Routes a scanned or pasted text: binding text to the Bind screen, anything else as an offer. */
+function openScanned(raw: string): string | undefined {
+  const kind = classifyScanned(raw);
+  if (kind.kind === 'bind') {
+    setPendingBind(kind.text);
+    window.location.hash = routeHash('bind');
+    return undefined;
+  }
+  if (kind.kind === 'bind_invalid') return guardUi.qrNotValid;
   const parsed = parseOffer(raw);
   if (!parsed.ok) return errors.offer.invalidOffer;
   setPendingOffer(raw);
@@ -41,7 +50,7 @@ export function Scan(): JSX.Element {
       }
       setCameraOn(true);
       for await (const code of scanQr(video, { signal: abort.signal })) {
-        const problem = openOffer(code);
+        const problem = openScanned(code);
         if (problem === undefined) return;
         setError(problem);
       }
@@ -52,7 +61,7 @@ export function Scan(): JSX.Element {
     };
   }, []);
 
-  const submit = (): void => setError(openOffer(pasted));
+  const submit = (): void => setError(openScanned(pasted));
 
   return (
     <ScreenFrame id="scan" title={labels.scanQr}>

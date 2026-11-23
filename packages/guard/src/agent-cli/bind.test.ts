@@ -1,5 +1,21 @@
 import { issueBinding } from '@trick-or-trust/seal';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { encodeBindPayload } from '../wire/index.js';
+import { bindMessages } from './bind-messages.js';
+
+const qrInputs: string[] = [];
+vi.mock('qrcode', async (importOriginal) => {
+  const original = await importOriginal<{ default: { toString: (...a: unknown[]) => Promise<string> } }>();
+  return {
+    default: {
+      ...original.default,
+      toString: (text: string, ...rest: unknown[]) => {
+        qrInputs.push(text);
+        return original.default.toString(text, ...rest);
+      },
+    },
+  };
+});
 import { AGENT_KEY_FILE, BINDING_FILE } from '../keystore.js';
 import {
   agentKey,
@@ -88,9 +104,6 @@ describe('runBind', () => {
     expect(s.world.clock.sleeps).toContain(2000);
 
     const out = s.tty.written.join('');
-    expect(out).toContain(agent.did);
-    expect(out).toContain(RELAY);
-    expect(out).toContain(OFFER_ID);
     expect(out).not.toContain(body.pairingCode);
     expect(out).toMatch(/Owner fingerprint: ([0-9A-F]{4}-){3}[0-9A-F]{4}/);
     expect(s.tty.prompts).toHaveLength(0);
@@ -100,6 +113,39 @@ describe('runBind', () => {
     expect(stored.credential.length).toBeGreaterThan(0);
     expect(s.world.fs.modeOf(s.bindingPath)).toBe(0o600);
     expect(s.tty.written.join('')).toContain('Binding stored');
+  });
+
+  it('prints the fallback as one line equal to the QR input, with the Agent fingerprint on its own line', async () => {
+    qrInputs.length = 0;
+    const s = await setup({ owner: owner.did });
+    expect(await s.run()).toBe(0);
+    const expected = encodeBindPayload({ did: agent.did, relay: RELAY, id: OFFER_ID });
+    expect(qrInputs).toEqual([expected]);
+
+    const lines = s.tty.written.join('').split('\n');
+    const at = lines.indexOf(bindMessages.scanFallback);
+    expect(at).toBeGreaterThan(-1);
+    expect(lines[at + 1]).toBe(expected);
+    expect(lines.filter((l) => l === expected)).toHaveLength(1);
+
+    const agentFp = lines.filter((l) => l.startsWith('Agent fingerprint:'));
+    expect(agentFp).toHaveLength(1);
+    expect(agentFp[0]).toMatch(/^Agent fingerprint: ([0-9A-F]{4}-){3}[0-9A-F]{4}$/);
+    expect(lines.filter((l) => l.startsWith('Owner fingerprint:'))).toHaveLength(1);
+    expect(lines.some((l) => /^(DID|Relay|Offer):/.test(l))).toBe(false);
+  });
+
+  it('posts no offer when the Agent fingerprint cannot be computed', async () => {
+    const s = await setup({ owner: owner.did });
+    s.world.fs.seedFile(
+      `${STORE}/${AGENT_KEY_FILE}`,
+      JSON.stringify({ v: 1, privateJwk: { ...agent.privateJwk, x: '!' } }),
+      0o600,
+    );
+    expect(await s.run()).toBe(1);
+    expect(s.world.net.requests).toHaveLength(0);
+    expect(s.tty.written).toHaveLength(0);
+    expect(s.tty.errors.join('')).toContain(bindMessages.keyUnreadable);
   });
 
   it('stores after the user types y without --owner', async () => {

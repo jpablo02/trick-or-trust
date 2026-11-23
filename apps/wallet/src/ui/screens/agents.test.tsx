@@ -10,6 +10,12 @@ import { GrantLedger } from '../../unlock/grant-ledger.js';
 import { errors, labels, text } from '../messages.js';
 import { Agents } from './Agents.js';
 
+const holder = vi.hoisted(() => ({ store: undefined as unknown }));
+
+vi.mock('../../store/idb-store.js', () => ({
+  IdbKeyStore: { open: async () => holder.store },
+}));
+
 vi.mock('@simplewebauthn/browser', () => ({
   browserSupportsWebAuthn: () => true,
   platformAuthenticatorIsAvailable: async () => true,
@@ -61,6 +67,81 @@ function item(id: string): HTMLElement {
 }
 
 afterEach(cleanup);
+
+async function renderEmpty(): Promise<void> {
+  const { gate } = makeGate({ ok: true, grant: GRANT });
+  const services: AppServices = {
+    store: new MemoryKeyStore(),
+    ledger: new GrantLedger(),
+    gate,
+    port: {} as never,
+    clock: () => NOW,
+    fetch: globalThis.fetch,
+    config: loadWalletConfig({}),
+    refreshHosts: async () => {},
+  };
+  render(
+    <AppProvider services={services}>
+      <Agents />
+    </AppProvider>,
+  );
+  await screen.findByTestId('agents-empty');
+}
+
+describe('Agents screen: Bind a new agent', () => {
+  it('is visible with an empty list and navigates to #/bind', async () => {
+    window.location.hash = '#/agents';
+    await renderEmpty();
+    fireEvent.click(screen.getByRole('button', { name: labels.bindNewAgent }));
+    expect(window.location.hash).toBe('#/bind');
+  });
+
+  it('is visible with a non-empty list and navigates to #/bind', async () => {
+    window.location.hash = '#/agents';
+    await setup();
+    fireEvent.click(screen.getByRole('button', { name: labels.bindNewAgent }));
+    expect(window.location.hash).toBe('#/bind');
+  });
+
+  it('is visible when the revocation list is damaged', async () => {
+    await setup({ listText: 'garbage' });
+    expect(screen.getByRole('button', { name: labels.bindNewAgent })).toBeTruthy();
+  });
+});
+
+describe('Shell routing around Agents', () => {
+  async function mountApp(withOwner: boolean, hash: string): Promise<void> {
+    const store = new MemoryKeyStore();
+    if (withOwner) {
+      await store.createOwnerIfAbsent(
+        {
+          mode: 'prf',
+          wrapped: new Uint8Array([1]),
+          iv: new Uint8Array(12),
+          publicJwk: { kty: 'EC', crv: 'P-256', x: 'x', y: 'y' },
+          did: 'did:jwk:owner',
+          createdAt: 0,
+        },
+        { credentialId: new Uint8Array([1]), rpId: 'localhost', mode: 'prf', prfSupported: true },
+      );
+    }
+    holder.store = store;
+    window.location.hash = hash;
+    const { App } = await import('../../App.js');
+    render(<App />);
+  }
+
+  it('keeps #/bind reachable by URL', async () => {
+    await mountApp(true, '#/bind');
+    expect(await screen.findByTestId('screen-bind')).toBeTruthy();
+  });
+
+  it('still sends an Owner-less wallet to onboarding', async () => {
+    await mountApp(false, '#/agents');
+    expect(await screen.findByTestId('screen-onboarding')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: labels.bindNewAgent })).toBeNull();
+  });
+});
 
 describe('Agents screen', () => {
   it('lists id, kind, Agent_Did, expiry and derived status', async () => {

@@ -2,7 +2,8 @@ import { didToJwk } from '@trick-or-trust/seal';
 import { isOfferId, isRelayOrigin } from './relay-shapes.js';
 
 export const MAX_BIND_PAYLOAD_LENGTH = 4096;
-const PREFIX = 'trickortrust://bind?';
+export const BIND_PAYLOAD_PREFIX = 'trickortrust://bind?';
+const PREFIX = BIND_PAYLOAD_PREFIX;
 
 export interface BindPayload {
   did: string;

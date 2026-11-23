@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type JSX } from 'react';
 import { useApp } from '../../app-context.js';
+import type { ConfigResult } from '../../config.js';
 import type { StoredPerson } from '../../store/types.js';
 import { errors, labels, text } from '../messages.js';
 import { ProgressButton } from '../ProgressButton.js';
@@ -7,6 +8,16 @@ import { routeHash } from '../router.js';
 import { ScreenFrame } from './ScreenFrame.js';
 
 type Loaded = { state: 'loading' } | { state: 'failed' } | { state: 'ready'; persons: StoredPerson[] };
+
+/**
+ * Label for the issuer of a person credential. It is the Registry label only when the
+ * configuration is valid and the issuer equals the configured Registry DID (fail closed).
+ */
+export function issuerLabel(issuer: string, config: ConfigResult): string {
+  return config.ok && issuer === config.value.registryDid
+    ? text.credentials.issuedByRegistry
+    : text.credentials.issuedByUnknown;
+}
 
 /** Credentials list read from the Key_Store only. It makes no network request (Requirement 9.2). */
 export function Credentials(): JSX.Element {
@@ -81,7 +92,12 @@ export function Credentials(): JSX.Element {
                 <dt>{text.credentials.name}</dt>
                 <dd>{p.name}</dd>
                 <dt>{text.credentials.issuer}</dt>
-                <dd>{p.issuer}</dd>
+                <dd>
+                  <details>
+                    <summary data-testid="issuer-label">{issuerLabel(p.issuer, services.config)}</summary>
+                    <code style={{ overflowWrap: 'anywhere' }}>{p.issuer}</code>
+                  </details>
+                </dd>
                 <dt>{text.credentials.expires}</dt>
                 <dd>
                   <time dateTime={new Date(p.expiresAt).toISOString()}>

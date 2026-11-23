@@ -6,7 +6,7 @@ import { runAgentCli } from '../agent-cli/index.js';
 import { BINDING_FILE } from '../keystore.js';
 import { createFakeTty, type FakeTty } from '../testing/io.js';
 import type { TestKey } from '../testing/keys.js';
-import { encodeBindPayload } from '../wire/index.js';
+import { BIND_PAYLOAD_PREFIX } from '../wire/index.js';
 import { createE2eHarness, E2E_RELAY_ORIGIN, E2E_STORE, type E2eHarness } from './harness.js';
 
 const BINDING_PATH = `${E2E_STORE}/${BINDING_FILE}`;
@@ -51,10 +51,9 @@ async function bindFlow(
   });
   run.catch(() => undefined);
 
-  await until(() => tty.written.join('').includes('Offer: ') || finished, 'the binding offer');
+  await until(() => tty.written.join('').includes(BIND_PAYLOAD_PREFIX) || finished, 'the binding offer');
   const text = tty.written.join('');
-  const field = (label: string): string => new RegExp(`${label}:\\s+(\\S+)`).exec(text)?.[1] ?? '';
-  const payload = encodeBindPayload({ did: field('DID'), relay: field('Relay'), id: field('Offer') });
+  const payload = new RegExp(`${BIND_PAYLOAD_PREFIX.replace('?', '\\?')}\\S+`).exec(text)?.[0] ?? '';
   if (options.deliver !== undefined && !finished) await options.deliver(payload);
 
   for (let i = 0; i < MAX_TICKS && !finished; i++) {
@@ -80,7 +79,7 @@ describe('binding e2e', () => {
     const out = await bindFlow(h, { lines: ['y'], deliver: deliverWith(h, h.keys.owner, 30 * DAY_MS) });
 
     expect(out.exitCode, out.stderr).toBe(0);
-    expect(out.stdout).toContain(h.keys.agent.did);
+    expect(out.stdout).toMatch(/Agent fingerprint: \S+/);
     expect(out.stdout).toMatch(/Owner fingerprint: \S+/);
     expect(out.tty.prompts).toHaveLength(1);
     const stored = JSON.parse(h.fs.read(BINDING_PATH) ?? 'null') as { v: number; credential: string };

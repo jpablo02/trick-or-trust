@@ -3,6 +3,8 @@ import {
   BANNED_WORDS,
   MAX_CHARS_GUARD,
   MAX_WORDS_LONG,
+  bindScreen,
+  guardApproval,
   guardUi,
   MAX_WORDS_TEXT,
   errors,
@@ -43,7 +45,7 @@ describe('messages', () => {
       path.startsWith('errors.binding.') ||
       /\bbind(s|ing|ings)?\b|\bbound\b/i.test(s);
     // "Bind" is the required primary button label (Requirement 14.10).
-    const exempt = new Set(['labels.bind']);
+    const exempt = new Set(['labels.bind', 'labels.bindNewAgent']);
     for (const [path, s] of all) {
       if (exempt.has(path) || !aboutStep(path, s)) continue;
       expect(/\bbindings?\b/i.test(s), `${path}: ${s}`).toBe(true);
@@ -61,6 +63,38 @@ describe('messages', () => {
     }
     expect(guardUi.bindingDelivered).toMatch(/binding/i);
     expect(guardUi.qrNotValid).toMatch(/QR code is not valid/);
+  });
+
+  it('keeps guardApproval messages within 120 characters and banned-word free', () => {
+    const re = new RegExp(`\\b(${BANNED_WORDS.join('|')})(s|ed|ing)?\\b`, 'i');
+    const entries = flatten(guardApproval, 'guardApproval');
+    expect(entries.length).toBe(15);
+    for (const [path, s] of entries) {
+      expect(s.trim().length, path).toBeGreaterThan(0);
+      expect(s.length, path).toBeLessThanOrEqual(MAX_CHARS_GUARD);
+      expect(re.test(s), path).toBe(false);
+    }
+  });
+
+  it('defines the new approval-flow messages with the exact texts', () => {
+    expect(guardUi.notFound).toBe(
+      '⏰ This request expired or was already answered. If it was you, ask your agent to try again.',
+    );
+    expect(bindScreen.agentFingerprint).toBe('Agent fingerprint');
+    expect(bindScreen.fingerprint).toBe('Owner fingerprint');
+    expect(bindScreen.checkAgentFingerprint).toBe(
+      'Check that the agent fingerprint matches the one in your terminal.',
+    );
+    expect(bindScreen.checkAgentFingerprint.length).toBeLessThanOrEqual(MAX_CHARS_GUARD);
+    expect(labels.bindNewAgent).toBe('Bind a new agent');
+    expect(labels.copy).toBe('Copy');
+    expect(text.identity.didLabel).toBe('Your DID (owner)');
+    expect(text.identity.fingerprintLabel).toBe('Owner fingerprint');
+    expect(text.identity.copied).toBe('Copied to the clipboard.');
+    expect(errors.identity.copyFailed).toBe('Could not copy. Select the DID and copy it by hand.');
+    expect(text.credentials.issuedByRegistry).toBe('Issued by: Trick or Trust Registry');
+    expect(text.credentials.issuedByUnknown).toBe('Issued by: Unknown issuer');
+    expect(text.scan.pasteHelp).toBe('Paste the offer link or the agent binding text.');
   });
 
   it('keeps the PRF loss notice within 30 words and names the consequences', () => {

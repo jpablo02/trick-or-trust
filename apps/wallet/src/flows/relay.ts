@@ -6,7 +6,17 @@ import type { PendingChallenge } from './challenge.js';
 
 /** Relay transport for the Approve flow (Requirements 17.1, 17.2, 17.7, 17.8). */
 
-export type RelayErrorCode = 'host_not_allowed' | 'unreachable' | 'rejected' | 'malformed';
+export type RelayErrorCode =
+  | 'host_not_allowed'
+  | 'unreachable'
+  | 'rejected'
+  | 'malformed'
+  | 'not_found'
+  | 'server_error';
+
+/** Only transient failures are worth retrying. */
+export const isRetryable = (code: RelayErrorCode): boolean =>
+  code === 'unreachable' || code === 'server_error';
 
 export interface RelayError {
   code: RelayErrorCode;
@@ -71,6 +81,7 @@ export async function fetchRelayChallenge(
   if (!sent.ok) return sent;
 
   const res = sent.value;
+  if (res.status === 404) return fail('not_found');
   if (res.status !== 200) return fail('rejected');
   let body: unknown;
   try {
@@ -102,5 +113,9 @@ export async function postRelayResponse(
     cache: 'no-store',
   });
   if (!sent.ok) return sent;
-  return sent.value.status === 202 ? { ok: true, value: true } : fail('rejected');
+  const status = sent.value.status;
+  if (status === 202) return { ok: true, value: true };
+  if (status === 404) return fail('not_found');
+  if (status >= 500 && status <= 599) return fail('server_error');
+  return fail('rejected');
 }

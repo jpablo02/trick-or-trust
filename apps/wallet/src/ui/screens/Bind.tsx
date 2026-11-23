@@ -12,6 +12,7 @@ import {
 import { openCamera, scanQr } from '../../qr/scan.js';
 import type { UnlockMode } from '../../store/types.js';
 import { bindScreen, errors, guardUi, labels, text } from '../messages.js';
+import { clearPendingBind, peekPendingBind } from '../pending-bind.js';
 import { PolicyNotice } from '../PolicyNotice.js';
 import { ProgressButton } from '../ProgressButton.js';
 import { useFlow, type FlowOutcome } from '../useFlow.js';
@@ -50,6 +51,7 @@ function deliveryErrorMessage(error: DeliverBindingError): string {
 interface Review {
   offer: BindOffer;
   fingerprint: string;
+  agentFingerprint: string;
 }
 
 /** Binding screen: read the agent QR, show what will be signed, confirm with the passkey, deliver to the Relay. */
@@ -57,7 +59,8 @@ export function Bind(): JSX.Element {
   const { services } = useApp();
   const [mode, setMode] = useState<UnlockMode | undefined>(undefined);
   const [loadFailed, setLoadFailed] = useState(false);
-  const [pasted, setPasted] = useState('');
+  const [initialPending] = useState<string | undefined>(() => peekPendingBind());
+  const [pasted, setPasted] = useState(initialPending ?? '');
   const [review, setReview] = useState<Review | undefined>(undefined);
   const [error, setError] = useState<string | undefined>(undefined);
   const [cameraOn, setCameraOn] = useState(false);
@@ -91,14 +94,23 @@ export function Bind(): JSX.Element {
       return false;
     }
     const fp = await ownerFingerprint(prepared.value.ownerDid);
-    if (!fp.ok) {
+    const agentFp = await ownerFingerprint(prepared.value.agentDid as Did);
+    if (!fp.ok || !agentFp.ok) {
       setError(guardUi.qrNotValid);
       return false;
     }
     setError(undefined);
-    setReview({ offer: prepared.value, fingerprint: fp.value });
+    setReview({ offer: prepared.value, fingerprint: fp.value, agentFingerprint: agentFp.value });
     return true;
   };
+
+  // Text handed over by the Scan screen: prefill, check, then consume it.
+  useEffect(() => {
+    if (initialPending === undefined) return;
+    void check(initialPending).finally(() => clearPendingBind());
+    // Runs once on mount; `check` only reads services and setters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const waitingForInput = mode !== undefined && review === undefined && !delivered;
   useEffect(() => {
@@ -199,9 +211,13 @@ export function Bind(): JSX.Element {
             {bindScreen.agent}: <code data-testid="bind-agent">{review.offer.agentDid}</code>
           </p>
           <p>
+            {bindScreen.agentFingerprint}:{' '}
+            <code data-testid="bind-agent-fingerprint">{review.agentFingerprint}</code>
+          </p>
+          <p>
             {bindScreen.fingerprint}: <code data-testid="bind-fingerprint">{review.fingerprint}</code>
           </p>
-          <p>{bindScreen.fingerprintHint}</p>
+          <p>{bindScreen.checkAgentFingerprint}</p>
           <p data-testid="bind-lifetime">
             {bindScreen.validity}: {bindScreen.validityOption[30]}
           </p>

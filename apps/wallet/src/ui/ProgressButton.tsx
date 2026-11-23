@@ -10,6 +10,8 @@ export interface ProgressButtonProps {
   disabled?: boolean;
   type?: 'button' | 'submit';
   onClick?: MouseEventHandler<HTMLButtonElement>;
+  /** Id of the element that describes this button. */
+  describedBy?: string | undefined;
 }
 
 /**
@@ -23,6 +25,7 @@ export function ProgressButton({
   disabled = false,
   type = 'button',
   onClick,
+  describedBy,
 }: ProgressButtonProps): JSX.Element {
   return (
     <button
@@ -30,6 +33,7 @@ export function ProgressButton({
       className={`btn btn-${variant}`}
       disabled={busy || disabled}
       aria-busy={busy}
+      aria-describedby={describedBy}
       onClick={onClick}
     >
       {busy ? <span className="spinner" role="progressbar" aria-label={text.progress.working} /> : null}

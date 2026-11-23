@@ -13,6 +13,7 @@ import type { UnlockDenial } from '../../unlock/gate.js';
 import { errors, labels, text } from '../messages.js';
 import { PolicyNotice } from '../PolicyNotice.js';
 import { ProgressButton } from '../ProgressButton.js';
+import { routeHash } from '../router.js';
 import { useFlow, type FlowOutcome } from '../useFlow.js';
 import { ScreenFrame } from './ScreenFrame.js';
 
@@ -171,6 +172,12 @@ export function Agents(): JSX.Element {
   return (
     <ScreenFrame id="agents" title={text.binding.list}>
       {policy ? <PolicyNotice /> : null}
+      <ProgressButton
+        label={labels.bindNewAgent}
+        onClick={() => {
+          window.location.hash = routeHash('bind');
+        }}
+      />
       {loaded.state === 'loading' ? <p role="status">{text.revocation.loading}</p> : null}
       {loaded.state === 'failed' ? <p role="alert">{errors.revocation.loadFailed}</p> : null}
       {message !== undefined ? <p role={message.ok ? 'status' : 'alert'}>{message.text}</p> : null}

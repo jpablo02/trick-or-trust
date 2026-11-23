@@ -1,9 +1,9 @@
 import { NetworkError, type Network } from './deps.js';
 import { redact, type DenyCode } from './core/deny.js';
+import { escapeHidden, stripControls } from './wire/index.js';
 
 /** The send attempt must complete within this time (Requirement 10.5). */
 export const NOTIFY_TIMEOUT_MS = 5000;
-const PURPOSE_MAX_LENGTH = 256;
 const TELEGRAM_ORIGIN = 'https://api.telegram.org';
 
 export interface ApprovalMessage {
@@ -18,16 +18,13 @@ export interface NotifyError {
   readonly detail: string;
 }
 
-// eslint-disable-next-line no-control-regex
-const CONTROL_CHARS = /[\u0000-\u001f\u007f-\u009f]/g;
+/** Fixed notice that starts every Telegram approval message. */
+export const APPROVAL_NOTICE_PREFIX = '🔔 Your agent is waiting for your signature (about 4 min): ';
 
-/** Plain-text message (no markup): purpose without control characters, cut at 256 characters with `…`. */
-export function buildApprovalText(purpose: string, approvalLink: string): string {
-  let clean = purpose.replace(CONTROL_CHARS, '');
-  if (clean.length > PURPOSE_MAX_LENGTH) clean = `${clean.slice(0, PURPOSE_MAX_LENGTH - 1)}…`;
-  return `Trick or treat? Your agent wants to: ${clean}\nApprove or decline in your Wallet: ${approvalLink}`;
+/** Plain-text message (no markup): notice, purpose without control characters and with hidden characters escaped (no length cut), a newline, the link. */
+export function buildApprovalText(purpose: string, link: string): string {
+  return `${APPROVAL_NOTICE_PREFIX}${escapeHidden(stripControls(purpose))}\n${link}`;
 }
-
 function fail(detail: string, secrets: readonly string[]): NotifyError {
   return { code: 'notify_failed', detail: redact(detail, secrets) };
 }

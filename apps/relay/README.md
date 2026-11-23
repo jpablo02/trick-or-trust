@@ -23,12 +23,14 @@ All routes live under `/v1`. Every response, including errors, carries `Cache-Co
 | Method and path | Caller | Success | Notes |
 |---|---|---|---|
 | `POST /v1/challenges` | Guard | `201 {"id"}` | Body `{"challenge": {nonce, audience, purpose, expiresAt}}`. `400` if malformed, already expired, or `expiresAt` is more than 300 s ahead. `503` when the store is full. |
-| `GET /v1/challenges/:id` | Wallet | `200 {"challenge"}` | `404` if unknown, expired, answered or delivered. Same body in every 404 case. |
-| `POST /v1/challenges/:id/response` | Wallet | `202` | Body `{"jws": "<signed response>"}`. `400` if malformed, `404` if unknown or expired, `409` if a response is already stored. |
+| `GET /v1/challenges/:id` | Wallet | `200 {"challenge"}` | `404` if unknown, expired, answered or delivered. The 404 stays identical (same status, same body) for every unknown, expired or answered id. |
+| `POST /v1/challenges/:id/response` | Wallet | `202` | Body `{"jws": "<signed response>"}`. `400` if malformed, `404` if unknown or expired (the same identical 404), `409` if a response is already stored. |
 | `GET /v1/challenges/:id/response` | Guard | `200 {"jws"}` | Long poll. Holds the request up to 25 s, then `204` (poll again). `410` when the Challenge expires, `404` if unknown, `503` when too many polls are held. Delivery deletes the Challenge and response. |
 | `POST /v1/bindings` | Agent CLI | `201 {"id"}` | Body `{"agentDid", "pairingCode"}`. `agentDid` must be a valid `did:jwk`. `pairingCode` is 43 base64url characters. `400` otherwise. |
 | `POST /v1/bindings/:id/credential` | Wallet | `202` | Body `{"credential": "<string>"}`. `404` if unknown or expired, `409` if already delivered. |
 | `GET /v1/bindings/:id/credential` | Agent CLI | `200 {"credential"}` | Requires header `X-Pairing-Code`. `204` while no credential is stored. Delivery deletes the offer and credential. The pairing code is never returned and is not accepted in the URL. |
+
+The Relay protocol, status codes and rate limits are unchanged by the approval screen. The 404 stays identical for every unknown, expired or answered id, so the Relay never reveals which case applies. The Wallet maps any 404 to one friendly message ("This request expired or was already answered") and does not say which cause it was.
 
 Common error answers:
 

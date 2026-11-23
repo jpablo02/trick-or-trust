@@ -34,7 +34,8 @@ Do not run a plain `pnpm -r build` once the `.env` files from step 4 exist. The 
 
 ```powershell
 pnpm -r --filter "!@trick-or-trust/wallet" build
-```n
+```
+
 The Wallet runs with `vite` (step 5), not from a production build.
 
 ## 2. Create the Registry key
@@ -146,13 +147,14 @@ Start the binding. Replace the DID with the Owner DID from the Wallet **Identity
 node packages\guard\dist\bin\agent.js bind --relay http://localhost:8788 --owner did:jwk:PASTE_YOUR_OWNER_DID
 ```
 
-The command prints a QR code, then the line "Cannot scan? Paste these values into the Wallet:" followed by text, and waits up to 5 minutes. Both the QR and the text are on your PC, so use the text:
+The command prints a QR code, then the line "Cannot scan? Copy the one line below and paste it into the Wallet." and waits up to 5 minutes. Below that line it prints the Bind_Text: one line with no spaces that starts with `trickortrust://bind?v=1&did=...&relay=...&id=...`, followed by `Agent fingerprint: XXXX-XXXX-XXXX-XXXX`. The QR code and the text are both on your PC, so use the text. Copy the whole Bind_Text line.
 
 The Wallet needs a valid person credential from step 8 before it will create a binding. Without one it shows "You need a valid person credential before you can create a binding." Get a credential first, then continue.
 
-1. In the Wallet open http://localhost:5173/#/bind.
-2. Paste the text into **Agent binding QR text**, press **Review the binding**, check that the fingerprint matches the one in the terminal and the 30-day lifetime, and press **Bind**. Approve with Windows Hello.
-3. Expected in the Wallet: "Treat delivered! The binding reached the Relay." Expected in the terminal: `Binding stored. The agent is bound to its Owner until <date>.`
+1. In the Wallet open **Agents** and press **Bind a new agent**. (You can also open http://localhost:5173/#/scan directly.)
+2. On the Scan screen paste the Bind_Text line into the field and press **Open the offer**. The Wallet recognises the `trickortrust://bind?` start, opens the binding screen and fills **Agent binding QR text** for you. If the text is damaged, the Wallet shows "This QR code is not valid" and stays on Scan. Pasting the text straight into **Agent binding QR text** on http://localhost:5173/#/bind still works.
+3. Check the review. It shows **Agent fingerprint** and **Owner fingerprint** on separate lines. The agent fingerprint must match the `Agent fingerprint:` line in the terminal. If it does not, stop: someone swapped the text. Also check the 30-day lifetime, then press **Bind** and approve with Windows Hello.
+4. Expected in the Wallet: "Treat delivered! The binding reached the Relay." Expected in the terminal: `Binding stored. The agent is bound to its Owner until <date>.`
 
 Without `--owner`, the terminal asks you to compare fingerprints and type `y`.
 
@@ -200,10 +202,32 @@ This runs the Guard exactly as a hook would. `--assume-sensitive` treats every c
 $LASTEXITCODE
 ```
 
-1. Telegram shows: `Trick or treat? Your agent wants to: ... Approve or decline in your Wallet: http://localhost:5173/#/approve?...`.
+1. Telegram shows one plain-text message: `🔔 Your agent is waiting for your signature (about 4 min): echo hello`, then the approval link `http://localhost:5173/#/approve?...` on the next line. The full command is shown, with no length cut.
 2. Click the link on this PC (Telegram Desktop or Telegram Web opens the browser). A link opened on a phone cannot reach `localhost`.
-3. In the Wallet check the request and approve with Windows Hello. Expected: "Treat delivered! Your approval reached the Relay and the agent can go on."
-4. The Guard exits and `$LASTEXITCODE` is `0`: the call is allowed.
+3. The Wallet opens the approval screen directly, with the request, a countdown, and **Approve** and **Deny** buttons. There is no extra Approvals list step.
+4. Press **Approve** and confirm with Windows Hello. Expected: "✅ Approved. Your agent can go on." The only button left is **Close**.
+5. The Guard exits and `$LASTEXITCODE` is `0`: the call is allowed.
+
+If a delivery to the Relay fails (network error, timeout or a server error) before the request expires, the screen says it was not delivered and shows **Retry**. Retry resends the same signed answer without asking for the passkey again.
+
+#### Deny
+
+Run the 11a command again and press **Deny** in the Wallet. Under the button the Wallet says "Confirm with your passkey so nobody else can say no for you.", so Deny also asks for Windows Hello. Expected: "🚫 Declined. Your agent was told not to retry." The Guard exits with `$LASTEXITCODE` `2`. If you cancel the passkey prompt, the Wallet says it declined on this device but the agent was not told, and the request is not approved.
+
+#### Long commands and hidden characters
+
+The Wallet never asks you to approve text you cannot see.
+
+- A very long command shows its start and its end, joined by ` … `, and the warning "⚠️ Long command: part of it is hidden. Only approve if you expected this."
+- Hidden characters (for example zero-width characters or text-direction controls, the Trojan Source trick) are shown as visible `<U+XXXX>` codes, with the warning "⚠️ Hidden characters were made visible in this command. Only approve if you expected this."
+- When either warning shows, **Approve** stays disabled until you tick "I understand part of this command is hidden or changed, and I still want to approve it." Each new request starts unticked. **Deny** is always available.
+
+To see it, send a long command, for example:
+
+```powershell
+$long = 'echo ' + ('a' * 400)
+(@{ tool_name = 'echo long'; tool_input = @{ command = $long } } | ConvertTo-Json -Compress) | node packages\guard\dist\bin\guard.js --assume-sensitive
+```
 
 ### 11b. Let a second request expire
 
@@ -216,7 +240,7 @@ $LASTEXITCODE
 
 After about 280 seconds the Guard stops waiting. Expected: `Denied: the owner did not answer in time, so no ghost let this action through. Ask again.` and `$LASTEXITCODE` is `2`.
 
-Then open the link from that second Telegram message. Expected in the Wallet: "Too slow, ghost! This request expired and was not approved." A challenge is single use and time limited, so a late or repeated approval cannot be replayed.
+Then open the link from that second Telegram message. Expected in the Wallet: "⏰ This request expired or was already answered. If it was you, ask your agent to try again." The Relay answers the same way for an expired, an answered and an unknown request, so the message does not say which one applies, and there is no Retry. If you open a request while it is still live and let the countdown run out on screen, the Wallet shows "Too slow, ghost! This request expired and was not approved." and hides Approve and Deny. A challenge is single use and time limited, so a late or repeated approval cannot be replayed. Opening the link of the request you already approved in 11a gives the same "expired or was already answered" message.
 
 Other denials to try, each with exit code `2`:
 

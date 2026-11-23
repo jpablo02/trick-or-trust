@@ -9,6 +9,8 @@ import { createUnlockGate } from '../../unlock/gate.js';
 import { GrantLedger } from '../../unlock/grant-ledger.js';
 import { runSetup } from '../../flows/setup.js';
 import { errors, explanations, labels, text } from '../messages.js';
+import { generateTestKey } from '../../testing/keys.js';
+import { Credentials } from './Credentials.js';
 import { Identity } from './Identity.js';
 import { Onboarding } from './Onboarding.js';
 import { Settings } from './Settings.js';
@@ -134,6 +136,101 @@ describe('Identity', () => {
     await setUpOwner(rig);
     renderScreen(rig, <Identity />);
     expect(await screen.findByTestId('policy-notice')).toBeTruthy();
+  });
+
+  it('labels the DID as the owner DID', async () => {
+    const rig = makeRig(true);
+    await setUpOwner(rig);
+    renderScreen(rig, <Identity />);
+    await screen.findByTestId('owner-did');
+    expect(screen.getByText(text.identity.didLabel).textContent).toBe('Your DID (owner)');
+  });
+
+  it('shows the owner fingerprint row', async () => {
+    const rig = makeRig(true);
+    await setUpOwner(rig);
+    renderScreen(rig, <Identity />);
+    const row = await screen.findByTestId('owner-fingerprint');
+    expect(row.textContent).toContain(text.identity.fingerprintLabel);
+    expect(row.querySelector('code')?.textContent?.length ?? 0).toBeGreaterThan(0);
+  });
+
+  describe('Copy', () => {
+    const original = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+    afterEach(() => {
+      if (original !== undefined) Object.defineProperty(navigator, 'clipboard', original);
+      else Reflect.deleteProperty(navigator, 'clipboard');
+    });
+
+    it('copies the DID and announces success with role=status', async () => {
+      const writeText = vi.fn(async () => undefined);
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+      const rig = makeRig(true);
+      await setUpOwner(rig);
+      const owner = await rig.store.getOwner();
+      renderScreen(rig, <Identity />);
+      fireEvent.click(await screen.findByRole('button', { name: labels.copy }));
+      const status = await screen.findByText(text.identity.copied);
+      expect(status.getAttribute('role')).toBe('status');
+      expect(writeText).toHaveBeenCalledWith(owner?.did);
+    });
+
+    it('announces failure with role=alert when the clipboard rejects', async () => {
+      const writeText = vi.fn(async () => {
+        throw new Error('denied');
+      });
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+      const rig = makeRig(true);
+      await setUpOwner(rig);
+      renderScreen(rig, <Identity />);
+      fireEvent.click(await screen.findByRole('button', { name: labels.copy }));
+      const alert = await screen.findByText(errors.identity.copyFailed);
+      expect(alert.getAttribute('role')).toBe('alert');
+      expect(screen.queryByText(text.identity.copied)).toBeNull();
+    });
+  });
+});
+
+describe('Credentials issuer', () => {
+  async function renderWithPerson(issuer: string, registryDid: string | undefined): Promise<void> {
+    const rig = makeRig(false);
+    if (registryDid !== undefined) {
+      rig.services.config = loadWalletConfig({ VITE_REGISTRY_ORIGIN: 'https://registry.example', VITE_REGISTRY_DID: registryDid });
+    }
+    await rig.store.replacePerson(issuer, {
+      id: 'p1',
+      issuer,
+      name: 'Ada',
+      expiresAt: Date.now() + 86_400_000,
+      token: 't',
+    });
+    renderScreen(rig, <Credentials />);
+  }
+
+  it('shows "Issued by" the Registry when the issuer equals the configured Registry DID', async () => {
+    const key = await generateTestKey();
+    await renderWithPerson(key.did, key.did);
+    expect((await screen.findByTestId('issuer-label')).textContent).toBe(text.credentials.issuedByRegistry);
+  });
+
+  it('shows an unknown issuer when the issuer differs or the config is invalid', async () => {
+    const key = await generateTestKey();
+    const other = await generateTestKey();
+    await renderWithPerson(key.did, other.did);
+    expect((await screen.findByTestId('issuer-label')).textContent).toBe(text.credentials.issuedByUnknown);
+    cleanup();
+    await renderWithPerson(key.did, undefined);
+    expect((await screen.findByTestId('issuer-label')).textContent).toBe(text.credentials.issuedByUnknown);
+  });
+
+  it('keeps the issuer DID inside a closed details element', async () => {
+    const key = await generateTestKey();
+    await renderWithPerson(key.did, key.did);
+    const summary = await screen.findByTestId('issuer-label');
+    const details = summary.closest('details');
+    expect(details).not.toBeNull();
+    expect(details?.open).toBe(false);
+    expect(details?.querySelector('code')?.textContent).toBe(key.did);
   });
 });
 
