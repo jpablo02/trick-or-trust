@@ -195,7 +195,7 @@ describe('decision log edges', () => {
     const text = fs.read('/store/guard.log') ?? '';
     expect(text).not.toContain(TOKEN);
     expect(text).not.toContain('rm -rf');
-    expect(Object.keys(JSON.parse(text) as object)).toEqual(['at', 'decision', 'tool', 'challengeId', 'reason']);
+    expect(Object.keys(JSON.parse(text) as object)).toEqual(['at', 'decision', 'tool', 'challengeId', 'reason', 'fields']);
   });
 
   it('a failed append leaves no entry and returns log_unavailable without throwing', async () => {

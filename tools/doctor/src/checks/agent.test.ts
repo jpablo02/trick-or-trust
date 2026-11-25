@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createCheckContext } from '../check-context.js';
 import type { AgentStatus } from '../ports.js';
-import { createFakeAgent, createFakePorts } from '../testing/fakes.js';
-import { agentBindingCheck, agentChecks, agentKeyCheck, agentProtectionCheck } from './agent.js';
+import { createFakeAgent, createFakeClock, createFakePorts } from '../testing/fakes.js';
+import { agentBindingCheck, agentBindingExpiryCheck, agentChecks, agentKeyCheck, agentProtectionCheck } from './agent.js';
 
 // Validates: Requirements 8.2-8.6
 
@@ -16,6 +16,7 @@ describe('agent checks', () => {
       ['agent.key', 'required'],
       ['agent.protection', 'warning'],
       ['agent.binding', 'required'],
+      ['agent.binding.expiry', 'warning'],
     ]);
   });
 
@@ -90,6 +91,73 @@ describe('agent checks', () => {
       const text = JSON.stringify(r);
       expect(text).not.toMatch(/did:jwk|eyJ|~|"d"\s*:/);
     }
+  });
+
+  describe('agent.binding.expiry', () => {
+    const DAY = 86_400_000;
+    const NOW = Date.UTC(2030, 0, 1);
+    const at = async (offsetMs: number | undefined) => {
+      const status: AgentStatus = {
+        keyReadable: true,
+        binding: 'valid',
+        ...(offsetMs === undefined ? {} : { expires: new Date(NOW + offsetMs).toISOString() }),
+      };
+      const ports = createFakePorts({ agent: createFakeAgent(status), clock: createFakeClock(NOW) });
+      return agentBindingExpiryCheck.run(createCheckContext({ root: 'C:\\repo', online: false, ports, secrets }));
+    };
+
+    it('warns at exactly 7 days with the bind fix', async () => {
+      const r = await at(7 * DAY);
+      expect(r.status).toBe('warn');
+      expect(r.fix).toBe('Run "ttt-agent bind" again.');
+    });
+
+    it('is ok at 7 days plus 1 second', async () => {
+      const r = await at(7 * DAY + 1000);
+      expect(r.status).toBe('ok');
+      expect(r.fix).toBeUndefined();
+    });
+
+    it('warns for an already expired binding reported as valid', async () => {
+      expect((await at(-DAY)).status).toBe('warn');
+    });
+
+    it('is ok when expires is absent', async () => {
+      const r = await at(undefined);
+      expect(r.status).toBe('ok');
+      expect(r.detail).toBe('Binding has more than 7 days left or no expiry date');
+    });
+
+    it('is skipped when there is no valid binding or the key is unreadable', async () => {
+      for (const s of [
+        { keyReadable: true, binding: 'none' },
+        { keyReadable: true, binding: 'not-valid' },
+        { keyReadable: true, binding: 'unreadable' },
+        { keyReadable: false, binding: 'unknown' },
+      ] as const) {
+        const r = await agentBindingExpiryCheck.run(ctx(s));
+        expect(r.status).toBe('skip');
+        expect(r.fix).toBeUndefined();
+      }
+    });
+
+    it('agent.binding itself stays ok (never warns) when the binding is about to expire', async () => {
+      const status: AgentStatus = {
+        keyReadable: true,
+        binding: 'valid',
+        expires: new Date(NOW + DAY).toISOString(),
+      };
+      const ports = createFakePorts({ agent: createFakeAgent(status), clock: createFakeClock(NOW) });
+      const r = await agentBindingCheck.run(createCheckContext({ root: 'C:\\repo', online: false, ports, secrets }));
+      expect(r.status).toBe('ok');
+      expect(r.fix).toBeUndefined();
+    });
+
+    it('shows only the date in the warning', async () => {
+      const r = await at(3 * DAY);
+      expect(r.detail).toContain('2030-01-04');
+      expect(r.detail).not.toMatch(/\d{2}:\d{2}/);
+    });
   });
 
   it('agent.binding fails with bind fix otherwise', async () => {

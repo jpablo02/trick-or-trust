@@ -1,0 +1,281 @@
+{
+  "pbtResults": {
+    "1. Write bug condition exploration tests": {
+      "status": "passed",
+      "failingExample": "actionHash('executeBash', {command:'echo a', explanation:''}) !== actionHash('executeBash', {command:'echo a', explanation:' '}) (fast-check counterexample [\"\", \" \"])",
+      "lastRunTimestamp": 1795574101086
+    },
+    "2. Write preservation property tests (BEFORE implementing fix)": {
+      "status": "passed",
+      "lastRunTimestamp": 1795574236951
+    },
+    "3.11 Verify bug condition exploration tests now pass": {
+      "status": "passed",
+      "lastRunTimestamp": 1795575733347
+    }
+  },
+  "executionHistory": {
+    "1. Write bug condition exploration tests": [
+      {
+        "executionId": "600776b7-d1da-494f-8345-bebcc324cd9b",
+        "chatSessionId": "sess_8be44b14-8bd9-4c86-bf3f-90d3beba108e",
+        "timestamp": 1795574039131
+      },
+      {
+        "executionId": "600776b7-d1da-494f-8345-bebcc324cd9b",
+        "chatSessionId": "sess_8be44b14-8bd9-4c86-bf3f-90d3beba108e",
+        "timestamp": 1795574044454
+      },
+      {
+        "executionId": "600776b7-d1da-494f-8345-bebcc324cd9b",
+        "chatSessionId": "sess_8be44b14-8bd9-4c86-bf3f-90d3beba108e",
+        "timestamp": 1795574111041
+      }
+    ],
+    "2. Write preservation property tests (BEFORE implementing fix)": [
+      {
+        "executionId": "600776b7-d1da-494f-8345-bebcc324cd9b",
+        "chatSessionId": "sess_8be44b14-8bd9-4c86-bf3f-90d3beba108e",
+        "timestamp": 1795574039376
+      },
+      {
+        "executionId": "600776b7-d1da-494f-8345-bebcc324cd9b",
+        "chatSessionId": "sess_8be44b14-8bd9-4c86-bf3f-90d3beba108e",
+        "timestamp": 1795574113098
+      },
+      {
+        "executionId": "600776b7-d1da-494f-8345-bebcc324cd9b",
+        "chatSessionId": "sess_8be44b14-8bd9-4c86-bf3f-90d3beba108e",
+        "timestamp": 1795574246894
+      }
+    ],
+    "3.1 Add the action key module (H31)": [
+      {
+        "executionId": "600776b7-d1da-494f-8345-bebcc324cd9b",
+        "chatSessionId": "sess_8be44b14-8bd9-4c86-bf3f-90d3beba108e",
+        "timestamp": 1795574039512
+      },
+      {
+        "executionId": "600776b7-d1da-494f-8345-bebcc324cd9b",
+        "chatSessionId": "sess_8be44b14-8bd9-4c86-bf3f-90d3beba108e",
+        "timestamp": 1795574248760
+      },
+      {
+        "executionId": "600776b7-d1da-494f-8345-bebcc324cd9b",
+        "chatSessionId": "sess_8be44b14-8bd9-4c86-bf3f-90d3beba108e",
+        "timestamp": 1795574463942
+      }
+    ],
+    "3.2 Add field names to the decision log (H31 diagnosis)": [
+      {
+        "executionId": "600776b7-d1da-494f-8345-bebcc324cd9b",
+        "chatSessionId": "sess_8be44b14-8bd9-4c86-bf3f-90d3beba108e",
+        "timestamp": 1795574039631
+      },
+      {
+        "executionId": "600776b7-d1da-494f-8345-bebcc324cd9b",
+        "chatSessionId": "sess_8be44b14-8bd9-4c86-bf3f-90d3beba108e",
+        "timestamp": 1795574466120
+      },
+      {
+        "executionId": "600776b7-d1da-494f-8345-bebcc324cd9b",
+        "chatSessionId": "sess_8be44b14-8bd9-4c86-bf3f-90d3beba108e",
+        "timestamp": 1795574624903
+      }
+    ],
+    "3.3 Split missing and undecryptable key results (H33)": [
+      {
+        "executionId": "600776b7-d1da-494f-8345-bebcc324cd9b",
+        "chatSessionId": "sess_8be44b14-8bd9-4c86-bf3f-90d3beba108e",
+        "timestamp": 1795574039766
+      },
+      {
+        "executionId": "600776b7-d1da-494f-8345-bebcc324cd9b",
+        "chatSessionId": "sess_8be44b14-8bd9-4c86-bf3f-90d3beba108e",
+        "timestamp": 1795574627569
+      },
+      {
+        "executionId": "600776b7-d1da-494f-8345-bebcc324cd9b",
+        "chatSessionId": "sess_8be44b14-8bd9-4c86-bf3f-90d3beba108e",
+        "timestamp": 1795574742709
+      }
+    ],
+    "3.4 Wire the Dpapi into bind through a shared helper and audit callers (H33)": [
+      {
+        "executionId": "600776b7-d1da-494f-8345-bebcc324cd9b",
+        "chatSessionId": "sess_8be44b14-8bd9-4c86-bf3f-90d3beba108e",
+        "timestamp": 1795574039891
+      },
+      {
+        "executionId": "600776b7-d1da-494f-8345-bebcc324cd9b",
+        "chatSessionId": "sess_8be44b14-8bd9-4c86-bf3f-90d3beba108e",
+        "timestamp": 1795574745180
+      },
+      {
+        "executionId": "600776b7-d1da-494f-8345-bebcc324cd9b",
+        "chatSessionId": "sess_8be44b14-8bd9-4c86-bf3f-90d3beba108e",
+        "timestamp": 1795574870408
+      }
+    ],
+    "3.5 Add the fingerprint hint to bind (H32)": [
+      {
+        "executionId": "600776b7-d1da-494f-8345-bebcc324cd9b",
+        "chatSessionId": "sess_8be44b14-8bd9-4c86-bf3f-90d3beba108e",
+        "timestamp": 1795574040027
+      },
+      {
+        "executionId": "600776b7-d1da-494f-8345-bebcc324cd9b",
+        "chatSessionId": "sess_8be44b14-8bd9-4c86-bf3f-90d3beba108e",
+        "timestamp": 1795574872749
+      },
+      {
+        "executionId": "600776b7-d1da-494f-8345-bebcc324cd9b",
+        "chatSessionId": "sess_8be44b14-8bd9-4c86-bf3f-90d3beba108e",
+        "timestamp": 1795574967743
+      }
+    ],
+    "3.6 Add the doctor 7-day binding expiry WARN": [
+      {
+        "executionId": "600776b7-d1da-494f-8345-bebcc324cd9b",
+        "chatSessionId": "sess_8be44b14-8bd9-4c86-bf3f-90d3beba108e",
+        "timestamp": 1795574040149
+      },
+      {
+        "executionId": "600776b7-d1da-494f-8345-bebcc324cd9b",
+        "chatSessionId": "sess_8be44b14-8bd9-4c86-bf3f-90d3beba108e",
+        "timestamp": 1795574969781
+      },
+      {
+        "executionId": "600776b7-d1da-494f-8345-bebcc324cd9b",
+        "chatSessionId": "sess_8be44b14-8bd9-4c86-bf3f-90d3beba108e",
+        "timestamp": 1795575008845
+      }
+    ],
+    "3.7 Write unit tests for the new behavior": [
+      {
+        "executionId": "600776b7-d1da-494f-8345-bebcc324cd9b",
+        "chatSessionId": "sess_8be44b14-8bd9-4c86-bf3f-90d3beba108e",
+        "timestamp": 1795574040277
+      },
+      {
+        "executionId": "600776b7-d1da-494f-8345-bebcc324cd9b",
+        "chatSessionId": "sess_8be44b14-8bd9-4c86-bf3f-90d3beba108e",
+        "timestamp": 1795575010850
+      },
+      {
+        "executionId": "600776b7-d1da-494f-8345-bebcc324cd9b",
+        "chatSessionId": "sess_8be44b14-8bd9-4c86-bf3f-90d3beba108e",
+        "timestamp": 1795575187329
+      }
+    ],
+    "3.8 Write property-based tests for the new behavior": [
+      {
+        "executionId": "600776b7-d1da-494f-8345-bebcc324cd9b",
+        "chatSessionId": "sess_8be44b14-8bd9-4c86-bf3f-90d3beba108e",
+        "timestamp": 1795574040416
+      },
+      {
+        "executionId": "600776b7-d1da-494f-8345-bebcc324cd9b",
+        "chatSessionId": "sess_8be44b14-8bd9-4c86-bf3f-90d3beba108e",
+        "timestamp": 1795575191436
+      },
+      {
+        "executionId": "600776b7-d1da-494f-8345-bebcc324cd9b",
+        "chatSessionId": "sess_8be44b14-8bd9-4c86-bf3f-90d3beba108e",
+        "timestamp": 1795575453659
+      }
+    ],
+    "3.9 Write the architecture test and integration tests": [
+      {
+        "executionId": "600776b7-d1da-494f-8345-bebcc324cd9b",
+        "chatSessionId": "sess_8be44b14-8bd9-4c86-bf3f-90d3beba108e",
+        "timestamp": 1795574040532
+      },
+      {
+        "executionId": "600776b7-d1da-494f-8345-bebcc324cd9b",
+        "chatSessionId": "sess_8be44b14-8bd9-4c86-bf3f-90d3beba108e",
+        "timestamp": 1795575455956
+      },
+      {
+        "executionId": "600776b7-d1da-494f-8345-bebcc324cd9b",
+        "chatSessionId": "sess_8be44b14-8bd9-4c86-bf3f-90d3beba108e",
+        "timestamp": 1795575657366
+      }
+    ],
+    "3.10 Update the documentation": [
+      {
+        "executionId": "600776b7-d1da-494f-8345-bebcc324cd9b",
+        "chatSessionId": "sess_8be44b14-8bd9-4c86-bf3f-90d3beba108e",
+        "timestamp": 1795574040666
+      },
+      {
+        "executionId": "600776b7-d1da-494f-8345-bebcc324cd9b",
+        "chatSessionId": "sess_8be44b14-8bd9-4c86-bf3f-90d3beba108e",
+        "timestamp": 1795575661426
+      },
+      {
+        "executionId": "600776b7-d1da-494f-8345-bebcc324cd9b",
+        "chatSessionId": "sess_8be44b14-8bd9-4c86-bf3f-90d3beba108e",
+        "timestamp": 1795575713889
+      }
+    ],
+    "3.11 Verify bug condition exploration tests now pass": [
+      {
+        "executionId": "600776b7-d1da-494f-8345-bebcc324cd9b",
+        "chatSessionId": "sess_8be44b14-8bd9-4c86-bf3f-90d3beba108e",
+        "timestamp": 1795574040801
+      },
+      {
+        "executionId": "600776b7-d1da-494f-8345-bebcc324cd9b",
+        "chatSessionId": "sess_8be44b14-8bd9-4c86-bf3f-90d3beba108e",
+        "timestamp": 1795575717858
+      },
+      {
+        "executionId": "600776b7-d1da-494f-8345-bebcc324cd9b",
+        "chatSessionId": "sess_8be44b14-8bd9-4c86-bf3f-90d3beba108e",
+        "timestamp": 1795575739205
+      }
+    ],
+    "3.12 Verify preservation tests still pass": [
+      {
+        "executionId": "600776b7-d1da-494f-8345-bebcc324cd9b",
+        "chatSessionId": "sess_8be44b14-8bd9-4c86-bf3f-90d3beba108e",
+        "timestamp": 1795574040943
+      },
+      {
+        "executionId": "600776b7-d1da-494f-8345-bebcc324cd9b",
+        "chatSessionId": "sess_8be44b14-8bd9-4c86-bf3f-90d3beba108e",
+        "timestamp": 1795575741220
+      },
+      {
+        "executionId": "600776b7-d1da-494f-8345-bebcc324cd9b",
+        "chatSessionId": "sess_8be44b14-8bd9-4c86-bf3f-90d3beba108e",
+        "timestamp": 1795575766171
+      }
+    ],
+    "4. Checkpoint - Ensure all tests, typecheck and build pass": [
+      {
+        "executionId": "600776b7-d1da-494f-8345-bebcc324cd9b",
+        "chatSessionId": "sess_8be44b14-8bd9-4c86-bf3f-90d3beba108e",
+        "timestamp": 1795574041080
+      },
+      {
+        "executionId": "600776b7-d1da-494f-8345-bebcc324cd9b",
+        "chatSessionId": "sess_8be44b14-8bd9-4c86-bf3f-90d3beba108e",
+        "timestamp": 1795575768335
+      },
+      {
+        "executionId": "600776b7-d1da-494f-8345-bebcc324cd9b",
+        "chatSessionId": "sess_8be44b14-8bd9-4c86-bf3f-90d3beba108e",
+        "timestamp": 1795576008945
+      }
+    ],
+    "3. Fix for unstable retry hash, protected key in bind, fingerprint hint and doctor expiry warning": [
+      {
+        "executionId": "600776b7-d1da-494f-8345-bebcc324cd9b",
+        "chatSessionId": "sess_8be44b14-8bd9-4c86-bf3f-90d3beba108e",
+        "timestamp": 1795575766305
+      }
+    ]
+  }
+}

@@ -37,7 +37,7 @@ describe('Preservation: calls outside the cooldown and burst limit follow the ex
         // Decision log: one line, the five fields, a deny, the tool name, a challenge id and no tool_input.
         expect(run.log).toHaveLength(1);
         const entry = run.log[0] ?? {};
-        expect(Object.keys(entry).sort()).toEqual(['at', 'challengeId', 'decision', 'reason', 'tool']);
+        expect(Object.keys(entry).sort()).toEqual(['at', 'challengeId', 'decision', 'fields', 'reason', 'tool']);
         expect(entry['decision']).toBe('deny');
         expect(entry['tool']).toBe(tool);
         expect(typeof entry['challengeId']).toBe('string');
@@ -184,6 +184,79 @@ describe('Preservation: non-sensitive calls', () => {
       { numRuns: 5 },
     );
   });
+});
+
+// ---- guard-retry-key-bind-fixes, task 2: action hash and denial record preservation ----------
+// Observed on unfixed code and required to hold after the fix: executed content that differs gives a
+// different hash, byte-identical repeats hit the cooldown, and the record file keeps its shape.
+// Generated values are single alphanumeric tokens and keys avoid the descriptive field names.
+// **Validates: Requirements 3.1, 3.2, 3.4**
+const arbToken = fc.stringMatching(/^[A-Za-z0-9]{1,12}$/);
+const arbPlainKey = fc.stringMatching(/^k[a-z]{1,5}$/);
+const HEX64 = /^[0-9a-f]{64}$/;
+
+describe('Preservation: different executed content gives a different action hash', () => {
+  it('a different command, working directory, path, content, operation or offset is a new action', () => {
+    fc.assert(
+      fc.property(arbToken, arbToken, arbToken, arbToken, (a, b, c, d) => {
+        fc.pre(a !== b);
+        const shell = (command: string, cwd?: string): string =>
+          actionHash('Bash', cwd === undefined ? { command } : { command, cwd });
+        expect(shell(a)).toMatch(HEX64);
+        expect(shell(a)).not.toBe(shell(b));
+        expect(shell(a, c)).not.toBe(shell(a, d === c ? `${d}x` : d));
+        expect(shell(a, c)).not.toBe(shell(a));
+
+        const write = (p: string, content: string, op?: string): string =>
+          actionHash('fs_write', op === undefined ? { path: p, content } : { path: p, content, operation: op });
+        expect(write(a, c)).not.toBe(write(b, c));
+        expect(write(a, c)).not.toBe(write(a, c + 'x'));
+        expect(write(a, c, 'create')).not.toBe(write(a, c, 'append'));
+
+        const read = (offset: number): string => actionHash('fs_read', { path: a, offset });
+        expect(read(0)).not.toBe(read(10));
+      }),
+      { numRuns: 100 },
+    );
+  });
+
+  it('a different tool name with the same non-shell input is a different action; key order is ignored', () => {
+    fc.assert(
+      fc.property(arbName, arbName, fc.dictionary(arbPlainKey, arbToken, { minKeys: 1, maxKeys: 4 }), (t1, t2, input) => {
+        fc.pre(t1 !== t2);
+        expect(actionHash(t1, input)).not.toBe(actionHash(t2, input));
+        const reversed = Object.fromEntries(Object.entries(input).reverse());
+        expect(actionHash(t1, reversed)).toBe(actionHash(t1, input));
+      }),
+      { numRuns: 100 },
+    );
+  });
+});
+
+describe('Preservation: byte-identical repeats hit the cooldown and the record keeps its shape', () => {
+  it('after a denial the same call is refused again with no new post; the file holds only hashes and times', async () => {
+    await fc.assert(
+      fc.asyncProperty(arbName, fc.dictionary(arbPlainKey, arbToken, { minKeys: 1, maxKeys: 3 }), async (tool, input) => {
+        const h = await createE2eHarness();
+        h.respondWith(h.keys.attacker);
+        const first = await h.runGuard({ argv: ASSUME, stdin: callJson(tool, input) });
+        expect(first.exitCode).toBe(2);
+        const posts = relayPosts(h);
+        const raw = JSON.parse(h.fs.read(RECORDS) ?? '') as { version: number; entries: Record<string, unknown>[] };
+        expect(raw.version).toBe(1);
+        expect(raw.entries).toHaveLength(1);
+        expect(Object.keys(raw.entries[0] ?? {}).sort()).toEqual(['at', 'h']);
+        expect(String(raw.entries[0]?.['h'])).toMatch(HEX64);
+        expect(typeof raw.entries[0]?.['at']).toBe('number');
+
+        const second = await h.runGuard({ argv: ASSUME, stdin: callJson(tool, input) });
+        expect(second.exitCode).toBe(2);
+        expect(relayPosts(h) - posts).toBe(0);
+        expect(ownerMessages(h)).toBe(1);
+      }),
+      { numRuns: 3 },
+    );
+  }, 120_000);
 });
 
 // ---- Expired cooldown and unusable record files (task 3.9) ----------------------------------

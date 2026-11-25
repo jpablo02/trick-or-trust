@@ -62,6 +62,49 @@ describe('Property 1 (exploration): a denied action repeated inside the cooldown
     expect(ownerMessages(h)).toBe(1);
   }, 60_000);
 
+  it('same executed content with a new explanation or spacing is retry_cooldown; other content is a new request', async () => {
+    const arbWords = fc.array(fc.stringMatching(/^[a-z]{1,6}$/), { minLength: 1, maxLength: 3 });
+    await fc.assert(
+      fc.asyncProperty(
+        arbWords,
+        fc.stringMatching(/^[A-Za-z ]{0,12}$/),
+        fc.stringMatching(/^[A-Za-z ]{0,12}$/),
+        fc.stringMatching(/^[ \t]{1,3}$/),
+        fc.integer({ min: 1, max: 599 }),
+        async (words, explanationA, explanationB, gap, delaySeconds) => {
+          const command = words.join(' ');
+          const h = await createE2eHarness();
+          h.respondWith(undefined);
+          const first = await h.runGuard({
+            argv: ASSUME,
+            stdin: callJson('executeBash', { command, explanation: explanationA }),
+          });
+          expect(first.exitCode).toBe(2);
+          const postsBefore = relayPosts(h);
+          const messagesBefore = ownerMessages(h);
+          await h.clock.advance(delaySeconds * 1000);
+
+          const repeat = await h.runGuard({
+            argv: ASSUME,
+            stdin: callJson('executeBash', { explanation: explanationB, command: ` ${words.join(gap)} ` }),
+          });
+          expect(repeat.exitCode).toBe(2);
+          expect(stderrOf(repeat)).toContain('Denied again');
+          expect(relayPosts(h) - postsBefore).toBe(0);
+          expect(ownerMessages(h) - messagesBefore).toBe(0);
+
+          const other = await h.runGuard({
+            argv: ASSUME,
+            stdin: callJson('executeBash', { command: `${command} other`, explanation: explanationB }),
+          });
+          expect(stderrOf(other)).not.toContain('Denied again');
+          expect(relayPosts(h) - postsBefore).toBe(1);
+        },
+      ),
+      { numRuns: 3 },
+    );
+  }, 120_000);
+
   it('denyReason(owner_no_answer) tells the agent not to retry and never says "Ask again"', () => {
     const text = denyReason('owner_no_answer');
     expect(text).toContain(RETRY_HINT);

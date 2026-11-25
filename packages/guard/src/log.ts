@@ -17,7 +17,12 @@ export interface DecisionLogEntry {
   readonly challengeId: string;
   /** Empty on allow. */
   readonly reason: string;
+  /** Names of the tool_input fields, never values. Written sorted and deduplicated. */
+  readonly fields?: readonly string[];
 }
+
+export const MAX_LOG_FIELD_LENGTH = 64;
+export const MAX_LOG_FIELDS = 32;
 
 export type LogResult = { readonly ok: true } | { readonly ok: false; readonly code: Extract<DenyCode, 'log_unavailable'> };
 
@@ -39,15 +44,19 @@ export function resolveLogPath(location: LogLocation, fs: Pick<Fs, 'homedir' | '
   return store.endsWith('/') || store.endsWith('\\') ? `${store}guard.log` : `${store}${sep}guard.log`;
 }
 
-/** Builds the single JSON line (with trailing newline). Only the five named fields are written. */
+/** Builds the single JSON line (with trailing newline): the five named fields plus the sorted tool_input field names. */
 export function formatLogLine(entry: DecisionLogEntry, secrets: readonly string[]): string {
   const tool = redact(entry.tool, secrets).slice(0, MAX_LOG_TOOL_LENGTH);
+  const fields = [...new Set((entry.fields ?? []).map((n) => redact(n, secrets).slice(0, MAX_LOG_FIELD_LENGTH)))]
+    .sort()
+    .slice(0, MAX_LOG_FIELDS);
   return `${JSON.stringify({
     at: entry.at,
     decision: entry.decision,
     tool,
     challengeId: entry.challengeId,
     reason: entry.reason,
+    fields,
   })}\n`;
 }
 

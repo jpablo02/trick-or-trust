@@ -39,7 +39,7 @@ export interface AgentIdentity {
 
 export type StoreResult<T> =
   | { readonly ok: true; readonly value: T }
-  | { readonly ok: false; readonly reason: 'unreadable' | 'missing' | 'malformed' };
+  | { readonly ok: false; readonly reason: 'unreadable' | 'missing' | 'malformed' | 'undecryptable' };
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -67,11 +67,16 @@ function parseJson(text: string): unknown {
   }
 }
 
-/** Reads and parses `agent-key.json` (V1 or V2). `unreadable`: cannot read. `malformed`: bad content. */
+/**
+ * Reads and parses `agent-key.json` (V1 or V2). `missing`: no such file. `unreadable`: the file
+ * exists but cannot be read. `malformed`: bad content.
+ */
 export async function readKeyFile(fs: Fs, storeDir: string): Promise<StoreResult<KeyFile>> {
+  const path = joinPath(fs, storeDir, AGENT_KEY_FILE);
   let text: string;
   try {
-    text = await fs.readFile(joinPath(fs, storeDir, AGENT_KEY_FILE), MAX_STORE_FILE_BYTES);
+    if (!(await fs.exists(path))) return { ok: false, reason: 'missing' };
+    text = await fs.readFile(path, MAX_STORE_FILE_BYTES);
   } catch {
     return { ok: false, reason: 'unreadable' };
   }
@@ -79,7 +84,7 @@ export async function readKeyFile(fs: Fs, storeDir: string): Promise<StoreResult
   return parsed.ok ? { ok: true, value: parsed.value } : { ok: false, reason: 'malformed' };
 }
 
-const UNREADABLE = { ok: false, reason: 'unreadable' } as const;
+const UNDECRYPTABLE = { ok: false, reason: 'undecryptable' } as const;
 const MALFORMED = { ok: false, reason: 'malformed' } as const;
 
 function identityOf(publicJwk: PublicJwk): StoreResult<AgentIdentity> {
@@ -90,21 +95,21 @@ function identityOf(publicJwk: PublicJwk): StoreResult<AgentIdentity> {
 
 /** Recovers the private JWK from a V2 blob, derives its public identity and drops the key. No fallback. */
 async function identityFromBlob(fs: Fs, key: KeyFileV2, dpapi: Dpapi | undefined): Promise<StoreResult<AgentIdentity>> {
-  if (dpapi === undefined || fs.platform() !== 'win32') return UNREADABLE;
+  if (dpapi === undefined || fs.platform() !== 'win32') return UNDECRYPTABLE;
   try {
     const plain = await dpapi.unprotect(key.blob);
-    if (!plain.ok) return UNREADABLE;
+    if (!plain.ok) return UNDECRYPTABLE;
     const jwk: unknown = JSON.parse(Buffer.from(plain.value, 'base64').toString('utf8'));
-    if (!isRecord(jwk) || typeof jwk['d'] !== 'string' || jwk['d'].length === 0) return UNREADABLE;
+    if (!isRecord(jwk) || typeof jwk['d'] !== 'string' || jwk['d'].length === 0) return UNDECRYPTABLE;
     const recovered = { kty: jwk['kty'], crv: jwk['crv'], x: jwk['x'], y: jwk['y'] };
-    if (!isPublicJwk(recovered)) return UNREADABLE;
+    if (!isPublicJwk(recovered)) return UNDECRYPTABLE;
     const did = jwkToDid(recovered);
-    if (!did.ok || did.value !== key.did) return UNREADABLE;
-    if (recovered.kty !== key.publicJwk.kty || recovered.crv !== key.publicJwk.crv) return UNREADABLE;
-    if (recovered.x !== key.publicJwk.x || recovered.y !== key.publicJwk.y) return UNREADABLE;
+    if (!did.ok || did.value !== key.did) return UNDECRYPTABLE;
+    if (recovered.kty !== key.publicJwk.kty || recovered.crv !== key.publicJwk.crv) return UNDECRYPTABLE;
+    if (recovered.x !== key.publicJwk.x || recovered.y !== key.publicJwk.y) return UNDECRYPTABLE;
     return { ok: true, value: { agentDid: did.value, publicJwk: key.publicJwk } };
   } catch {
-    return UNREADABLE;
+    return UNDECRYPTABLE;
   }
 }
 

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Safe output: the only place where printable text is written.
  *
  * `SafeDetail` and `FixLine` are branded strings that only the constructors in this
@@ -101,6 +101,9 @@ export const MESSAGES = {
   protectionModeOnly: 'Protection level: mode-only',
   protectionUnknown: 'Protection level is unknown',
   bindingValid: 'Binding is valid',
+  bindingExpiresSoon: 'Binding expires within 7 days',
+  expiryOk: 'Binding has more than 7 days left or no expiry date',
+  expiryNoBinding: 'No valid binding to check',
   bindingNotValid: 'Binding is not valid',
   bindingNone: 'No binding found',
   bindingUnreadable: 'Binding cannot be read',
@@ -198,6 +201,7 @@ export const FIXES = {
   agentInit: 'Run "ttt-agent init".',
   agentProtect: 'Run "ttt-agent protect".',
   agentBind: 'Run "ttt-agent bind".',
+  agentBindAgain: 'Run "ttt-agent bind" again.',
   // Hooks
   hooksFile:
     'Write ~/.kiro/crew/hooks.json as shown in docs/local-e2e.md, step 12a, with Crew quit.',
@@ -275,6 +279,13 @@ export const detail = {
   expires: (isoDate: string): SafeDetail => {
     const m = /^(\d{4}-\d{2}-\d{2})(?:T[0-9:.]+Z?)?$/.exec(isoDate);
     return m ? asDetail(`${MESSAGES.bindingValid}, expires ${m[1]}`) : asDetail(MESSAGES.bindingValid);
+  },
+  /** "Binding expires within 7 days, expires 2026-11-30"; the date is shown only if well formed. */
+  expiresSoon: (isoDate: string): SafeDetail => {
+    const m = /^(\d{4}-\d{2}-\d{2})(?:T[0-9:.]+Z?)?$/.exec(isoDate);
+    return m
+      ? asDetail(`${MESSAGES.bindingExpiresSoon}, expires ${m[1]}`)
+      : asDetail(MESSAGES.bindingExpiresSoon);
   },
   /** Protection level as fixed text. */
   protection: (level: string): SafeDetail => {

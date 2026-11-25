@@ -22,6 +22,8 @@ export const STATUS_MESSAGES = {
   noBinding: 'No binding exists yet. Run "ttt-agent bind" to ask your owner for one.',
   noKey: 'No agent key found in {path}. Run "ttt-agent init" first.',
   keyUnreadable: 'The agent key in {path} could not be read, so the binding was not checked.',
+  keyUndecryptable:
+    'The agent key in {path} exists but cannot be decrypted. Do not run "ttt-agent init": it would replace the key.',
   bindingUnreadable: 'The binding file in {path} could not be read. Status: not valid.',
   protection: 'protection: {level}',
   remedyAcl: 'Fix: the key store is not limited to your user and SYSTEM. Run "ttt-agent protect".',

@@ -67,7 +67,7 @@ describe('decision log', () => {
         expect(run.exitCode, l).toBe(o.label === 'allow' ? 0 : 2);
         expect(run.log, l).toHaveLength(1);
         const entry = run.log[0] as Record<string, unknown>;
-        expect(Object.keys(entry).sort(), l).toEqual(['at', 'challengeId', 'decision', 'reason', 'tool']);
+        expect(Object.keys(entry).sort(), l).toEqual(['at', 'challengeId', 'decision', 'fields', 'reason', 'tool']);
         expect(entry['decision'], l).toBe(run.exitCode === 0 ? 'allow' : 'deny');
         expect(entry['challengeId'], l).toBe(run.posted === undefined ? '' : CHAOS_CHALLENGE_ID);
         if (run.exitCode === 0) expect(entry['reason'], l).toBe('');

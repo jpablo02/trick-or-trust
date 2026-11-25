@@ -1,8 +1,17 @@
 import { issueBinding, serializeRevocationList, revoke, emptyRevocationList } from '@trick-or-trust/seal';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { loadBinding } from './binding.js';
+import { printKeyFileV2 } from './core/key-file.js';
 import { AGENT_KEY_FILE, BINDING_FILE, resolveStoreDir } from './keystore.js';
-import { agentKey, attackerKey, createMemoryFs, createVirtualClock, ownerKey, type MemoryFs } from './testing/index.js';
+import {
+  agentKey,
+  attackerKey,
+  createFakeDpapi,
+  createMemoryFs,
+  createVirtualClock,
+  ownerKey,
+  type MemoryFs,
+} from './testing/index.js';
 
 const STORE = '/home/tester/.trick-or-trust/agent';
 const DAY = 86_400_000;
@@ -159,5 +168,39 @@ describe('loadBinding', () => {
         code: 'revocation_unreadable',
       });
     });
+  });
+});
+
+describe('loadBinding with a protected (v2) key', () => {
+  const WIN = 'C:\\Users\\tester\\.trick-or-trust\\agent';
+  async function winSetup(dpapi: ReturnType<typeof createFakeDpapi>) {
+    const fs = createMemoryFs({ platform: 'win32' });
+    const blob = await dpapi.protect(Buffer.from(JSON.stringify(agent.privateJwk), 'utf8').toString('base64'));
+    if (!blob.ok) throw new Error('fake protect failed');
+    fs.seedFile(
+      `${WIN}\\${AGENT_KEY_FILE}`,
+      printKeyFileV2({ v: 2, protection: 'dpapi', did: agent.did, publicJwk: agent.publicJwk, blob: blob.value }),
+    );
+    const issued = await issue(agent.did);
+    fs.seedFile(`${WIN}\\${BINDING_FILE}`, bindingFile(issued.credential));
+    return { fs, issued };
+  }
+  const clock = createVirtualClock(1_700_000_000_000, false);
+
+  it('loads the binding when the Dpapi works', async () => {
+    const dpapi = createFakeDpapi();
+    const { fs, issued } = await winSetup(dpapi);
+    expect(await loadBinding({ clock, fs, dpapi })).toEqual({
+      ok: true,
+      value: { ownerKey: owner.publicJwk, agentDid: agent.did, bindingId: issued.id },
+    });
+  });
+
+  it('fails closed with key_store_unreadable when the key cannot be decrypted', async () => {
+    const dpapi = createFakeDpapi();
+    const { fs } = await winSetup(dpapi);
+    dpapi.failWith('dpapi_failed');
+    expect(await loadBinding({ clock, fs, dpapi })).toEqual({ ok: false, code: 'key_store_unreadable' });
+    expect(await loadBinding({ clock, fs })).toEqual({ ok: false, code: 'key_store_unreadable' });
   });
 });

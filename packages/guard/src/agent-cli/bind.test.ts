@@ -16,10 +16,12 @@ vi.mock('qrcode', async (importOriginal) => {
     },
   };
 });
+import { printKeyFileV2 } from '../core/key-file.js';
 import { AGENT_KEY_FILE, BINDING_FILE } from '../keystore.js';
 import {
   agentKey,
   attackerKey,
+  createFakeDpapi,
   createFakeTty,
   createTestWorld,
   ownerKey,
@@ -186,6 +188,24 @@ describe('runBind', () => {
     expect(s.tty.errors.join('')).toContain('--owner');
   });
 
+  it.each(['C616-3C8C-EBF1-E354', 'c616-3c8c-ebf1-e354', '  C616-3C8C-EBF1-E354 '])(
+    'prints the fingerprint hint for --owner %j, with no network call',
+    async (value) => {
+      const s = await setup({ owner: value });
+      expect(await s.run()).toBe(1);
+      expect(s.world.net.requests).toHaveLength(0);
+      expect(s.tty.errors.join('')).toContain(bindMessages.ownerIsFingerprint);
+      expect(s.tty.errors.join('')).not.toContain(bindMessages.ownerInvalid);
+    },
+  );
+
+  it('keeps ownerInvalid for a non-fingerprint invalid value', async () => {
+    const s = await setup({ owner: 'nonsense' });
+    expect(await s.run()).toBe(1);
+    expect(s.tty.errors.join('')).toContain(bindMessages.ownerInvalid);
+    expect(s.tty.errors.join('')).not.toContain(bindMessages.ownerIsFingerprint);
+  });
+
   it('prints both fingerprints and stores nothing when the Owner differs from the pin', async () => {
     const s = await setup({ owner: other.did });
     expect(await s.run()).toBe(1);
@@ -236,5 +256,62 @@ describe('runBind', () => {
     s.world.fs.seedFile(`${STORE}/${AGENT_KEY_FILE}`, 'garbage', 0o600);
     expect(await s.run()).toBe(1);
     expect(s.world.net.requests).toHaveLength(0);
+  });
+});
+
+describe('runBind with a protected (v2) key', () => {
+  const WIN_STORE = 'C:\\s';
+
+  async function v2World(post: NetStep = { status: 500, body: '{}' }) {
+    const world = createTestWorld({ fs: { platform: 'win32' } });
+    const dpapi = createFakeDpapi();
+    const blob = await dpapi.protect(Buffer.from(JSON.stringify(agent.privateJwk), 'utf8').toString('base64'));
+    if (!blob.ok) throw new Error('fake protect failed');
+    world.fs.seedFile(
+      `${WIN_STORE}\\${AGENT_KEY_FILE}`,
+      printKeyFileV2({ v: 2, protection: 'dpapi', did: agent.did, publicJwk: agent.publicJwk, blob: blob.value }),
+    );
+    world.net.script(`${RELAY}/v1/bindings`, post, 'POST');
+    const tty = createFakeTty();
+    return { world, dpapi, tty };
+  }
+
+  it('reads the key through the Dpapi and reaches the offer post', async () => {
+    const { world, dpapi, tty } = await v2World();
+    await runBind({ ...world.deps, tty }, { relayOrigin: RELAY, storeDir: WIN_STORE, owner: owner.did, dpapi });
+    expect(world.net.requests.filter((r) => r.method === 'POST')).toHaveLength(1);
+    expect(tty.errors.join('')).not.toContain(bindMessages.keyMissing);
+    expect(tty.errors.join('')).not.toContain(bindMessages.keyUndecryptable);
+  });
+
+  it('prints keyUndecryptable, not the init instruction, without a Dpapi and a runner', async () => {
+    const { world, tty } = await v2World();
+    expect(await runBind({ ...world.deps, tty }, { relayOrigin: RELAY, storeDir: WIN_STORE, owner: owner.did })).toBe(1);
+    const err = tty.errors.join('');
+    expect(err).toContain(bindMessages.keyUndecryptable);
+    expect(err).not.toContain('Run "ttt-agent init"');
+    expect(world.net.requests).toHaveLength(0);
+  });
+
+  it('prints keyUndecryptable when the Dpapi fails', async () => {
+    const { world, dpapi, tty } = await v2World();
+    dpapi.failWith('dpapi_failed');
+    expect(await runBind({ ...world.deps, tty }, { relayOrigin: RELAY, storeDir: WIN_STORE, owner: owner.did, dpapi })).toBe(1);
+    expect(tty.errors.join('')).toContain(bindMessages.keyUndecryptable);
+    expect(world.net.requests).toHaveLength(0);
+  });
+
+  it('points to init when the key file is missing', async () => {
+    const world = createTestWorld();
+    const tty = createFakeTty();
+    expect(await runBind({ ...world.deps, tty }, { relayOrigin: RELAY, storeDir: STORE, owner: owner.did })).toBe(1);
+    expect(tty.errors.join('')).toContain(bindMessages.keyMissing);
+    expect(tty.errors.join('')).toContain('Run "ttt-agent init"');
+  });
+
+  it('has an undecryptable message that does not suggest running init', () => {
+    expect(bindMessages.keyUndecryptable).not.toContain('Run "ttt-agent init"');
+    expect(bindMessages.keyUndecryptable).toContain('Do not run');
+    expect(bindMessages.keyUndecryptable.length).toBeLessThanOrEqual(120);
   });
 });

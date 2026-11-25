@@ -151,3 +151,25 @@ The residual risks (same-user malware, the shell as a separate path, the `grep` 
 | Property-based testing: fail closed | `tools/doctor/src/runner.exit.property.test.ts`, `runner.isolation.property.test.ts` | The exit code is non-zero whenever any check fails, errors or cannot complete, and a check that throws is reported as a failure and does not stop the other checks. Related: `crew-gateway.*.property.test.ts`, `agent-status.*.property.test.ts`, `guard-log.property.test.ts`, `args.property.test.ts`. | [tools/doctor/src](../tools/doctor/src) |
 | Steering | `.kiro/steering/product.md`, `tech.md`, `structure.md` | Fail closed, deterministic checks with no LLM, no secrets in output, tests next to code, and `pnpm` scripts only. | [steering](../.kiro/steering) |
 | MCP | none | No MCP servers were used while building this feature. | |
+
+## Guard retry, key and bind fixes (bugfix spec)
+
+Spec: [guard-retry-key-bind-fixes](../.kiro/specs/guard-retry-key-bind-fixes). This bugfix spec fixes the unstable retry-cooldown hash, `bind` with a protected key, the fingerprint in `--owner` and the doctor 7-day binding warning. It used bug condition exploration tests (written first, failing on the old code), preservation property tests, property-based tests for each fix (fast-check) and the caller audit below.
+
+### Key reader audit (H33)
+
+Every non-test call to `readAgentIdentity`, `readKeyFile` or `createDpapi` in `packages/guard/src` and `tools/doctor/src`. `ttt-agent bind` omitted the Dpapi; it now uses the shared helper `resolveAgentDpapi` in `packages/guard/src/agent-cli/dpapi-wiring.ts`.
+
+| Caller | Call | v2 file possible | Dpapi passed | Result |
+|---|---|---|---|---|
+| `agent-cli/bind.ts` | `readAgentIdentity` | yes (after `protect`) | no (defect) | Fixed: `resolveAgentDpapi(deps, options.dpapi)`; `missing`, `undecryptable` and `unreadable` map to distinct messages |
+| `agent-cli/status.ts` | `readAgentIdentity` | yes | yes | Inline expression replaced by `resolveAgentDpapi` (same behavior) |
+| `agent-cli/status.ts` (`reportProtection`) | `readKeyFile` | yes | not needed | Only checks the file version; no change |
+| `binding.ts` (Guard binding check) | `readAgentIdentity` | yes | yes (`input.dpapi`, built in `guard.ts` `dpapiOf` from `createDpapi`) | No change; any non-ok result still denies with `key_store_unreadable` |
+| `agent-cli/init.ts` (`existingDid`) | `readKeyFile`, then `readAgentIdentity` without Dpapi | v2 is handled by `readKeyFile` first | not needed | The Dpapi-less `readAgentIdentity` only runs for v1; allow-listed |
+| `agent-cli/init.ts` (create) | `createDpapi` | no (writes the key) | builds it | No change |
+| `agent-cli/protect.ts` | `createDpapi` (parses the file itself) | yes | builds it | No change |
+| `guard.ts` / `bin/guard.ts` | `createDpapi` | n/a | builds it | No change |
+| `tools/doctor/src/agent-status.ts` | no direct key read; calls `runStatus` with `createProcessRunner()` | yes | yes, through `runStatus` and `resolveAgentDpapi` | No change; confirmed a runner is passed |
+
+`agent-cli/index.ts` passes the same `deps` (with `runner` and `proc`) to `runBind`, so no change was needed there.

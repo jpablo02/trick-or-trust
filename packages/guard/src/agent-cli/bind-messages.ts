@@ -3,9 +3,13 @@
 
 export const bindMessages = {
   ownerInvalid: 'Error: the --owner value is not a valid did:jwk identifier.',
+  ownerIsFingerprint:
+    'This looks like a fingerprint. --owner needs your full DID: in the Wallet, open Identity and press Copy.',
   relayInvalid: 'Error: the Relay origin is not valid (use https://host or http://localhost).',
   keyMissing: 'Error: no agent key found. Run "ttt-agent init" first.',
   keyUnreadable: 'Error: the agent key file cannot be read or is not valid.',
+  keyUndecryptable:
+    'Error: the agent key exists but cannot be decrypted (other Windows user or damaged). Do not run "ttt-agent init".',
   offerFailed: 'Error: the binding offer could not be posted to the Relay.',
   scanIntro: 'Scan this QR code with the Trick or Trust Wallet to sign the binding:',
   scanFallback: 'Cannot scan? Copy the one line below and paste it into the Wallet.',

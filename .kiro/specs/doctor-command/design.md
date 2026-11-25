@@ -274,7 +274,7 @@ export interface CheckContext {
 | relay | `relay.origins` | required | 6.1, 6.2 |
 | secrets | `secrets.scan` | warning | 6.3 to 6.8 |
 | guard-env | `guardenv.file`, `guardenv.outside-git`, `guardenv.relay-origin`, `guardenv.wallet-url`, `guardenv.telegram-token`, `guardenv.telegram-chat`, `guardenv.workspace-root`, `guardenv.dev-flag` | required | 7 |
-| agent | `agent.key` (required), `agent.protection` (warning), `agent.binding` (required) | mixed | 8 |
+| agent | `agent.key` (required), `agent.protection` (warning), `agent.binding` (required), `agent.binding.expiry` (warning) | mixed | 8 |
 | hooks | `hooks.file`, `hooks.set`, `hooks.extra`, `hooks.enabled`, `hooks.flags`, `hooks.path` (required); `hooks.stale` (warning) | mixed | 9 |
 | online | `online.registry-reachable`, `online.registry-did`, `online.relay-cors`, `online.wallet`, `online.telegram` | required, `online: true` | 10 |
 | decisions | `log.last-decisions` | warning | 11 |
@@ -423,7 +423,7 @@ export function parseStatusOutput(exit: 0 | 1, lines: readonly string[]): AgentS
 
 `parseStatusOutput` matches lines against regular expressions **derived from the guard's own `STATUS_MESSAGES` templates** (`STATUS_MESSAGES.protection`, `.valid`, `.notValid`, `.noBinding`, `.bindingUnreadable`, `.expires`), so a wording change in the guard breaks the unit test instead of silently making the Doctor wrong. The `Agent_Did` line is ignored. The Doctor never prints a captured line; it prints only the parsed enumerations and the expiry date. Binding logic and ACL logic are not duplicated.
 
-Mapping: `agent.key` fails when `keyReadable` is false (`Run "ttt-agent init".`); `agent.protection` warns on `weak` or `mode-only` (`Run "ttt-agent protect".`); `agent.binding` passes only for `valid` and prints the expiry, else fails with `Run "ttt-agent bind".`. On non-Windows platforms `runStatus` already reports the platform's level, so no special case exists in the Doctor.
+Mapping: `agent.key` fails when `keyReadable` is false (`Run "ttt-agent init".`); `agent.protection` warns on `weak` or `mode-only` (`Run "ttt-agent protect".`); `agent.binding` passes only for `valid` and prints the expiry, else fails with `Run "ttt-agent bind".`; `agent.binding.expiry` (warning) warns with `Run "ttt-agent bind" again.` when a valid binding has 7 days or fewer left, is `SKIP` without a valid binding. On non-Windows platforms `runStatus` already reports the platform's level, so no special case exists in the Doctor.
 
 ### Last decisions (`guard-log.ts`)
 
