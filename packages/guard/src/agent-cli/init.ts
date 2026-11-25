@@ -67,6 +67,7 @@ async function existingDid(fs: Fs, dir: string): Promise<{ did: Did; v: 1 | 2 } 
   const file = await readKeyFile(fs, dir);
   if (!file.ok) return undefined;
   if (file.value.v === 2) return { did: file.value.did, v: 2 };
+  // v1 path only: a v2 file returned above, so no Dpapi is needed here. repo.architecture.test.ts allow-lists this call.
   const identity = await readAgentIdentity(fs, dir);
   return identity.ok ? { did: identity.value.agentDid, v: 1 } : undefined;
 }

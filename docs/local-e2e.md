@@ -206,6 +206,10 @@ Start the binding. Replace the DID with the Owner DID from the Wallet **Identity
 node packages\guard\dist\bin\agent.js bind --relay http://localhost:8788 --owner did:jwk:PASTE_YOUR_OWNER_DID
 ```
 
+`bind` works with the protected key you created with `protect`. It decrypts the key through Windows DPAPI the same way `status` does, so no extra flag is needed. If the key file exists but cannot be decrypted (protected for another Windows user, or damaged), `bind` says so and tells you not to run `init`, because `init` would replace the key. If there is no key file, it tells you to run `init` first.
+
+`--owner` needs your full Owner DID (`did:jwk:...`), not the short fingerprint. If you pass a fingerprint such as `C616-3C8C-EBF1-E354`, `bind` stops before it contacts the Relay and prints: "This looks like a fingerprint. --owner needs your full DID: in the Wallet, open Identity and press Copy." Any other invalid value still gets the invalid-DID message.
+
 The command prints a QR code, then the line "Cannot scan? Copy the one line below and paste it into the Wallet." and waits up to 5 minutes. Below that line it prints the Bind_Text: one line with no spaces that starts with `trickortrust://bind?v=1&did=...&relay=...&id=...`, followed by `Agent fingerprint: XXXX-XXXX-XXXX-XXXX`. The QR code and the text are both on your PC, so use the text. Copy the whole Bind_Text line.
 
 The Wallet needs a valid person credential from step 8 before it will create a binding. Without one it shows "You need a valid person credential before you can create a binding." Get a credential first, then continue.
@@ -226,6 +230,8 @@ node packages\guard\dist\bin\agent.js status
 Expected: `Binding status: valid`.
 
 Run `pnpm ttt-doctor`. The agent key, protection level and binding checks should be `OK`.
+
+A binding lasts 30 days. When 7 days or fewer remain (or the binding has already expired but is still reported as valid), the Doctor's `agent.binding.expiry` check (a warning check, separate from the required `agent.binding`) shows `WARN` with the fix `Run "ttt-agent bind" again.` The WARN does not change the exit code (it stays 0). Run the `bind` step again to renew the binding.
 
 ## 10. Create the Telegram bot and `guard.env`
 

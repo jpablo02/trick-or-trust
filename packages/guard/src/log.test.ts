@@ -20,10 +20,29 @@ describe('resolveLogPath', () => {
 });
 
 describe('formatLogLine', () => {
-  it('writes exactly the five fields as one line', () => {
+  it('writes the five fields and the field names as one line', () => {
     const line = formatLogLine(entry, []);
     expect(line.endsWith('\n')).toBe(true);
-    expect(Object.keys(JSON.parse(line) as object)).toEqual(['at', 'decision', 'tool', 'challengeId', 'reason']);
+    expect(Object.keys(JSON.parse(line) as object)).toEqual(['at', 'decision', 'tool', 'challengeId', 'reason', 'fields']);
+  });
+  it('writes sorted, deduplicated, redacted and capped field names, and [] without fields', () => {
+    const names = ['zeta', 'command', 'zeta', 'tok-SECRET123', 'n'.repeat(100)];
+    const parsed = JSON.parse(formatLogLine({ ...entry, fields: names }, ['SECRET123'])) as { fields: string[] };
+    expect(parsed.fields).toEqual([...parsed.fields].sort());
+    expect(parsed.fields.filter((n) => n === 'zeta')).toHaveLength(1);
+    expect(parsed.fields.join()).not.toContain('SECRET123');
+    expect(parsed.fields.every((n) => n.length <= 64)).toBe(true);
+    const many = Array.from({ length: 50 }, (_, i) => `f${String(i).padStart(2, '0')}`);
+    expect((JSON.parse(formatLogLine({ ...entry, fields: many }, [])) as { fields: string[] }).fields).toHaveLength(32);
+    expect((JSON.parse(formatLogLine(entry, [])) as { fields: string[] }).fields).toEqual([]);
+  });
+  it('never writes a planted tool_input value or a secret', () => {
+    const input = { command: 'PLANTED_VALUE_42', token: 'SECRET123', nested: { k: 'PLANTED_NESTED' } };
+    const line = formatLogLine({ ...entry, fields: Object.keys(input) }, ['SECRET123']);
+    expect(line).not.toContain('PLANTED_VALUE_42');
+    expect(line).not.toContain('PLANTED_NESTED');
+    expect(line).not.toContain('SECRET123');
+    expect((JSON.parse(line) as { fields: string[] }).fields).toEqual(['command', 'nested', 'token']);
   });
   it('redacts secrets and cuts the tool to 256 characters', () => {
     const parsed = JSON.parse(formatLogLine({ ...entry, tool: `curl SECRET123 ${'x'.repeat(400)}` }, ['SECRET123'])) as {

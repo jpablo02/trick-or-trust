@@ -19,6 +19,17 @@ describe('keystore', () => {
     expect(JSON.stringify(r)).not.toContain(agent.privateJwk.d);
   });
 
+  it('tells a missing key file from an unreadable and a malformed one', async () => {
+    const fs = createMemoryFs();
+    expect(await readAgentIdentity(fs, '/s')).toEqual({ ok: false, reason: 'missing' });
+    fs.seedFile(`/s/${AGENT_KEY_FILE}`, JSON.stringify({ v: 1, privateJwk: agent.privateJwk }));
+    fs.fail('readFile');
+    expect(await readAgentIdentity(fs, '/s')).toEqual({ ok: false, reason: 'unreadable' });
+    const fs2 = createMemoryFs();
+    fs2.seedFile(`/s/${AGENT_KEY_FILE}`, 'garbage');
+    expect(await readAgentIdentity(fs2, '/s')).toEqual({ ok: false, reason: 'malformed' });
+  });
+
   it('reports missing, unreadable and malformed binding files', async () => {
     const fs = createMemoryFs();
     expect(await readBindingCredential(fs, '/s')).toEqual({ ok: false, reason: 'missing' });
@@ -78,21 +89,21 @@ describe('keystore V2 (DPAPI)', () => {
     const fs = win();
     const dpapi = createFakeDpapi();
     fs.seedFile(path, await v2File(dpapi, other, agent));
-    expect(await readAgentIdentity(fs, 'C:\\s', dpapi)).toEqual({ ok: false, reason: 'unreadable' });
+    expect(await readAgentIdentity(fs, 'C:\\s', dpapi)).toEqual({ ok: false, reason: 'undecryptable' });
   });
 
   it('returns unreadable for V2 on POSIX, without calling Dpapi', async () => {
     const fs = createMemoryFs();
     const dpapi = createFakeDpapi();
     fs.seedFile(`/s/${AGENT_KEY_FILE}`, await v2File(dpapi));
-    expect(await readAgentIdentity(fs, '/s', dpapi)).toEqual({ ok: false, reason: 'unreadable' });
+    expect(await readAgentIdentity(fs, '/s', dpapi)).toEqual({ ok: false, reason: 'undecryptable' });
     expect(dpapi.unprotectCalls).toHaveLength(0);
   });
 
   it('returns unreadable for V2 without a Dpapi', async () => {
     const fs = win();
     fs.seedFile(path, await v2File(createFakeDpapi()));
-    expect(await readAgentIdentity(fs, 'C:\\s')).toEqual({ ok: false, reason: 'unreadable' });
+    expect(await readAgentIdentity(fs, 'C:\\s')).toEqual({ ok: false, reason: 'undecryptable' });
   });
 
   it.each(['dpapi_timeout', 'dpapi_failed', 'dpapi_unsupported', 'dpapi_bad_output'] as const)(
@@ -102,7 +113,7 @@ describe('keystore V2 (DPAPI)', () => {
       const dpapi = createFakeDpapi();
       fs.seedFile(path, await v2File(dpapi));
       dpapi.failWith(code);
-      expect(await readAgentIdentity(fs, 'C:\\s', dpapi)).toEqual({ ok: false, reason: 'unreadable' });
+      expect(await readAgentIdentity(fs, 'C:\\s', dpapi)).toEqual({ ok: false, reason: 'undecryptable' });
     },
   );
 

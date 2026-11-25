@@ -3,7 +3,6 @@ import { emptyRevocationList, parseRevocationList, verifyBinding, type Revocatio
 import { verifyStore } from '../acl.js';
 import { MAX_REVOCATION_FILE_BYTES } from '../binding.js';
 import { protectionLevel } from '../core/acl.js';
-import { createDpapi } from '../dpapi.js';
 import {
   readKeyFile,
   joinPath,
@@ -13,6 +12,7 @@ import {
   AGENT_KEY_FILE,
   BINDING_FILE,
 } from '../keystore.js';
+import { resolveAgentDpapi } from './dpapi-wiring.js';
 import type { AgentCliDeps, InitOptions } from './init.js';
 import { STATUS_MESSAGES, fill } from './init-messages.js';
 import { checkWorkspace } from './protect.js';
@@ -76,13 +76,15 @@ export async function runStatus(deps: AgentCliDeps, options: InitOptions = {}): 
   const { fs, tty, clock } = deps;
   const dir = resolveStoreDir(fs, options.store ?? deps.proc.env('TTT_AGENT_STORE'));
 
-  const dpapi =
-    options.dpapi ??
-    (fs.platform() === 'win32' && deps.runner ? createDpapi(deps.runner, deps.proc.env('SystemRoot')) : undefined);
-  const identity = await readAgentIdentity(fs, dir, dpapi);
+  const identity = await readAgentIdentity(fs, dir, resolveAgentDpapi(deps, options.dpapi));
   if (!identity.ok) {
     const path = joinPath(fs, dir, AGENT_KEY_FILE);
-    const message = identity.reason === 'unreadable' ? STATUS_MESSAGES.noKey : STATUS_MESSAGES.keyUnreadable;
+    const message =
+      identity.reason === 'missing'
+        ? STATUS_MESSAGES.noKey
+        : identity.reason === 'undecryptable'
+          ? STATUS_MESSAGES.keyUndecryptable
+          : STATUS_MESSAGES.keyUnreadable;
     tty.writeError(`${fill(message, { path })}\n`);
     return 1;
   }

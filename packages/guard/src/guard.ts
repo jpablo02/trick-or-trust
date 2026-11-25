@@ -42,7 +42,7 @@ import { installFatalHandlers } from './fatal.js';
 import { appendDecisionLog, resolveLogPath, type LogLocation } from './log.js';
 import { buildApprovalText, sendApproval } from './notifier.js';
 import { resolveStoreDir } from './keystore.js';
-import { loadPolicy } from './policy/index.js';
+import { DEFAULT_POLICY, loadPolicy } from './policy/index.js';
 import { POLL_TIMEOUT_MS, pollResponse, postChallenge } from './relay-client.js';
 import { readHookText } from './stdin.js';
 import { buildApprovalLink } from './wire/index.js';
@@ -67,10 +67,14 @@ type Step<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; 
 interface State {
   sensitive: boolean;
   tool: string;
+  /** Names of the tool_input fields (never values), for the decision log. */
+  fields: string[];
   challengeId: string;
   secrets: string[];
   logLocation: LogLocation;
   actionHash?: string;
+  /** Policy loaded by the classify step. Absent with --assume-sensitive (the default Policy applies). */
+  policy?: Policy;
   storeDir?: string;
   cooldownMs?: number;
   /** True only after the Owner's answer verified (exit 0 from verifyAnswer). */
@@ -114,7 +118,7 @@ function createFlow(deps: GuardDeps, startedAt: number): Flow {
     const value = deps.proc.env(name);
     if (value !== undefined && value !== '') secrets.push(value);
   }
-  return { deps, startedAt, env, state: { sensitive: false, tool: '', challengeId: '', secrets, logLocation, approved: false } };
+  return { deps, startedAt, env, state: { sensitive: false, tool: '', fields: [], challengeId: '', secrets, logLocation, approved: false } };
 }
 
 // ---- input ----------------------------------------------------------------------------------
@@ -231,6 +235,7 @@ async function classifyStep(flow: Flow, args: GuardArgs, hook: HookInput): Promi
   const { fs, proc } = flow.deps;
   const policy = await loadPolicy({ policyArg: args.policyPath, env: (n) => proc.env(n), fs });
   if (!policy.ok) return stop('policy_invalid');
+  flow.state.policy = policy.value;
   const kind = toolKind(hook.toolName, policy.value);
   if (kind === 'shell' || kind === 'file_write') {
     const denied = await mentionStep(flow, hook);
@@ -374,7 +379,8 @@ async function approve(flow: Flow, hook: HookInput, config: GuardConfig, binding
 async function checkDenials(flow: Flow, hook: HookInput, config: GuardConfig): Promise<Outcome | undefined> {
   const { clock, fs } = flow.deps;
   const { state } = flow;
-  state.actionHash = actionHash(hook.toolName, hook.toolInput);
+  const policy = state.policy ?? DEFAULT_POLICY;
+  state.actionHash = actionHash(hook.toolName, hook.toolInput, toolKind(hook.toolName, policy), policy);
   state.storeDir = resolveStoreDir(fs, config.agentStore);
   state.cooldownMs = config.retryCooldownSeconds * 1000;
   const records = await loadDenials(fs, state.storeDir);
@@ -401,6 +407,7 @@ async function guardFlow(flow: Flow): Promise<Outcome> {
   const hook = await readInput(flow);
   if (!hook.ok) return hook.outcome;
   flow.state.tool = hook.value.toolName;
+  flow.state.fields = Object.keys(hook.value.toolInput);
   if (args.value.checkPaths !== undefined) return pathCheckFlow(flow, hook.value, args.value);
   const sensitive = await classifyStep(flow, args.value, hook.value);
   if (!sensitive.ok) return sensitive.outcome;
@@ -421,6 +428,7 @@ async function recordDecision(flow: Flow, outcome: Outcome): Promise<Outcome> {
       tool: state.tool,
       challengeId: state.challengeId,
       reason,
+      fields: state.fields,
     };
     const logged = await appendDecisionLog(fs, path, entry, state.secrets);
     return logged.ok ? outcome : deny(logged.code);

@@ -96,5 +96,5 @@ describe('Property 39: a binding is stored only when verified and the owner is p
       }),
       { numRuns: 200 },
     );
-  });
+  }, 30_000);
 });

@@ -108,11 +108,12 @@ In those cases the Guard writes nothing to stderr on an allow, as before. A fail
 
 A compromised or prompt-injected agent can ask again and again until the Owner approves out of habit. The Guard limits this with plain code, no LLM.
 
-- **Retry cooldown.** When the Owner does not approve a sensitive action (no answer, a bad signature, an expired or rejected response, or a Deny), the Guard remembers it. The same action, repeated inside `TTT_GUARD_RETRY_COOLDOWN` seconds, is refused at once with `retry_cooldown`. No challenge is posted and no Telegram message is sent. "Same action" means the same tool name and the same `tool_input`, whatever the key order.
+- **Retry cooldown.** When the Owner does not approve a sensitive action (no answer, a bad signature, an expired or rejected response, or a Deny), the Guard remembers it. The same action, repeated inside `TTT_GUARD_RETRY_COOLDOWN` seconds, is refused at once with `retry_cooldown`. No challenge is posted and no Telegram message is sent. "Same action" means the same executed content, whatever the key order. The action key covers only what runs: for shell calls the command (trimmed, whitespace runs collapsed) and the working directory, without the tool name; for other tools the tool name and every `tool_input` field except the descriptive ones. The descriptive fields, ignored in any letter case, are `explanation`, `summary`, `description`, `reason`, `title`, `comment`, `note` and `purpose`. A changed explanation or extra spaces in a shell command do not make a new action.
 - **Burst pause.** When `TTT_GUARD_DENIAL_BURST` denials of any actions are inside the same window, every new sensitive request is refused with `owner_paused`, so small variations of a command (extra spaces, reordered keys) cannot reach the Owner. The pause ends when the oldest denial leaves the window. Refusals by `retry_cooldown` and `owner_paused` are not recorded, so they never extend the cooldown or the pause.
 - **Signed decline.** When the Owner presses Deny in the Wallet, the Wallet sends a signed decline through the Relay. A valid decline ends the wait at once with `owner_declined` and counts as a denial. An invalid decline (unsigned, wrong key, wrong nonce or audience, expired, malformed) is ignored: the Guard keeps waiting and ends with `owner_no_answer` at the normal deadline. A decline never allows anything.
 - **Stored data.** The Guard keeps `retry-denials.json` in the agent store folder (file mode 0600). It holds only a SHA-256 hash of the action and a time per denial, at most 256 entries, never the command or any part of `tool_input`. A missing, corrupt or oversized file counts as no denials.
 - **Deny reasons.** Every deny text says "Do not retry on your own" and asks the agent to go back to its Owner. New codes: `retry_cooldown`, `owner_declined` and `owner_paused`. The Guard decision log records them like any other reason, without `tool_input`.
+- **Decision log `fields`.** Each log line also has a `fields` member: the sorted, deduplicated names of the `tool_input` fields (at most 32 names, each cut to 64 characters, secret-like names redacted). It holds names only, never values. Use it to see which field a tool sends when a retry is not recognized, then report it so it can join the descriptive list.
 
 ## Key store protection
 
@@ -136,6 +137,12 @@ Run it on Windows after `init` and before the first Guard run. It does these ste
 3. Warns when the store lies inside a workspace (below).
 
 Running it on a store that is already V2 changes no key content. It only re-applies and verifies the ACL. On other platforms it changes nothing and says that mode 0600/0700 stays in use. If the ACL cannot be applied or verified, it prints one warning with the failed step and the remedy.
+
+`ttt-agent bind` reads a protected (V2) key through DPAPI like `status` does, so it works after `protect` with no extra flag. Messages:
+
+- **Missing key:** "no agent key found. Run "ttt-agent init" first."
+- **Undecryptable key:** the key file exists but cannot be decrypted (protected for another Windows user, or damaged). The message says not to run `ttt-agent init`, because it would replace the key. `status` reports the same case.
+- **Fingerprint in `--owner`:** a value like `C616-3C8C-EBF1-E354` prints "This looks like a fingerprint. --owner needs your full DID: in the Wallet, open Identity and press Copy." and exits 1 without any network call. Other invalid values keep the invalid-DID message.
 
 `ttt-agent init` on Windows already writes a V2 key into a folder it has restricted first. If it finds a V1 key it leaves it unchanged and prints a hint to run `protect`.
 

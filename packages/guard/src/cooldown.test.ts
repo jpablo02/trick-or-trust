@@ -17,7 +17,24 @@ describe('actionHash', () => {
     expect(actionHash('Bash', { a: 1, b: { d: 1, c: 2 } })).toBe(actionHash('Bash', { b: { c: 2, d: 1 }, a: 1 }));
     expect(actionHash('Bash', { a: 1 })).not.toBe(actionHash('Sh', { a: 1 }));
     expect(actionHash('Bash', { a: 1 })).not.toBe(actionHash('Bash', { a: 2 }));
-    expect(actionHash('Bash', { command: 'echo hola' })).not.toBe(actionHash('Bash', { command: 'echo hola ' }));
+    expect(actionHash('Bash', { command: 'echo hola' })).not.toBe(actionHash('Bash', { command: 'echo adios' }));
+  });
+
+  it('collapses shell whitespace and ignores the shell tool name', () => {
+    expect(actionHash('executeBash', { command: 'echo hola' })).toBe(actionHash('executeBash', { command: 'echo hola ' }));
+    expect(actionHash('executeBash', { command: 'echo hola' })).toBe(actionHash('bash', { command: ' echo  hola' }));
+    expect(actionHash('executeBash', { command: 'ls', cwd: '/a' })).not.toBe(actionHash('executeBash', { command: 'ls', cwd: '/b' }));
+  });
+
+  it('treats Crew-style calls (tool_name is the command) as the same action', () => {
+    expect(actionHash('echo hola', { command: 'echo hola', explanation: 'a' })).toBe(
+      actionHash(' echo  hola ', { command: 'echo  hola ', explanation: 'b' }),
+    );
+    expect(actionHash('echo hola', { command: 'echo hola' })).not.toBe(actionHash('echo adios', { command: 'echo adios' }));
+  });
+
+  it('ignores descriptive fields', () => {
+    expect(actionHash('Bash', { a: 1, explanation: 'x' })).toBe(actionHash('Bash', { a: 1, explanation: 'y' }));
   });
 });
 

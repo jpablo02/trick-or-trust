@@ -13,7 +13,7 @@ import {
   VAR_RELAY_ORIGIN,
   VAR_WALLET_URL,
 } from '../config/types.js';
-import type { GuardDeps } from '../deps.js';
+import type { Dpapi, GuardDeps } from '../deps.js';
 import { runGuard } from '../guard.js';
 import { AGENT_KEY_FILE, BINDING_FILE } from '../keystore.js';
 import { createVirtualClock, type VirtualClock } from '../testing/clock.js';
@@ -44,6 +44,10 @@ export interface E2eKeys {
 export interface E2eOptions {
   /** Seed the agent key and a valid Binding_Credential (default true). */
   readonly bound?: boolean;
+  /** Platform of the in-memory file system (default posix). `win32` is needed to read a protected (v2) key. */
+  readonly platform?: 'posix' | 'win32';
+  /** DPAPI handed to the Guard, to read a protected (v2) key. */
+  readonly dpapi?: Dpapi;
   /** Extra or overriding Guard environment variables. */
   readonly env?: Readonly<Record<string, string>>;
 }
@@ -91,7 +95,7 @@ export interface E2eHarness {
 export async function createE2eHarness(options: E2eOptions = {}): Promise<E2eHarness> {
   const keys: E2eKeys = { owner: await ownerKey(), attacker: await attackerKey(), agent: await agentKey() };
   const clock = createVirtualClock(E2E_START_MS, false);
-  const fs = createMemoryFs();
+  const fs = createMemoryFs(options.platform === undefined ? {} : { platform: options.platform });
 
   const relay = createApp({
     config: { port: 8787, allowedOrigins: [], rateLimitPerMinute: 100_000, maxChallenges: 1000, maxPolls: 1000 },
@@ -167,6 +171,7 @@ export async function createE2eHarness(options: E2eOptions = {}): Promise<E2eHar
         stdin: createFakeStdin([run.stdin ?? E2E_SENSITIVE_CALL]),
         proc,
         random: (n) => new Uint8Array(randomBytes(n)),
+        ...(options.dpapi !== undefined && { dpapi: options.dpapi }),
       };
       const startedVirtual = clock.now();
       const startedReal = performance.now();

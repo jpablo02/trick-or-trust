@@ -39,7 +39,7 @@ Checks run in this order. "Required" Checks can fail the run. "Warning" Checks n
 | Secrets in unignored files | `secrets.scan` | warning |
 | Guard settings (`guard.env`) | `guardenv.file`, `guardenv.outside-git`, `guardenv.relay-origin`, `guardenv.wallet-url`, `guardenv.telegram-token`, `guardenv.telegram-chat`, `guardenv.workspace-root`, `guardenv.dev-flag` | required |
 | Agent key store | `agent.key`, `agent.binding` | required |
-| | `agent.protection` | warning |
+| | `agent.protection`, `agent.binding.expiry` | warning |
 | Kiro Crew hooks | `hooks.file`, `hooks.set`, `hooks.extra`, `hooks.enabled`, `hooks.flags`, `hooks.path` | required |
 | | `hooks.stale` | warning |
 | Running services (`--online` only) | `online.registry-reachable`, `online.registry-did`, `online.relay-cors`, `online.wallet`, `online.telegram` | required |

@@ -215,6 +215,61 @@ describe('architecture: core/ and policy/ are pure (Requirement 22.4)', () => {
   });
 });
 
+/** Number of top-level arguments of each `readAgentIdentity(...)` call (not declarations or imports) in `source`. */
+export function readAgentIdentityArities(source: string): number[] {
+  const s = blank(source);
+  const arities: number[] = [];
+  for (const m of s.matchAll(/\breadAgentIdentity\s*\(/g)) {
+    const before = s.slice(0, m.index).trimEnd();
+    if (/\b(function|async function)$/.test(before)) continue; // the declaration
+    const open = m.index + m[0].length - 1;
+    const close = matchClose(s, open, '(', ')');
+    if (close === -1) continue;
+    const inner = s.slice(open + 1, close);
+    let depth = 0;
+    let args = inner.trim() === '' ? 0 : 1;
+    for (const ch of inner) {
+      if ('([{'.includes(ch)) depth += 1;
+      else if (')]}'.includes(ch)) depth -= 1;
+      else if (ch === ',' && depth === 0) args += 1;
+    }
+    if (inner.trimEnd().endsWith(',')) args -= 1; // trailing comma
+    arities.push(args);
+  }
+  return arities;
+}
+
+describe('architecture: every key read passes a Dpapi (guard-retry-key-bind-fixes, Requirements 2.5, 2.6)', () => {
+  // `readAgentIdentity(fs, dir)` without a Dpapi cannot read a protected (v2) key. The only allowed
+  // two-argument call is the v1 path in agent-cli/init.ts, which runs after a v2 file has returned.
+  const ALLOWED_TWO_ARGS: Readonly<Record<string, number>> = { 'agent-cli/init.ts': 1 };
+
+  it('counts arguments of calls only', () => {
+    expect(readAgentIdentityArities('await readAgentIdentity(fs, dir);')).toEqual([2]);
+    expect(readAgentIdentityArities('await readAgentIdentity(fs, join(a, b), resolve(x, y));')).toEqual([3]);
+    expect(readAgentIdentityArities('await readAgentIdentity(\n  fs,\n  dir,\n  d,\n);')).toEqual([3]);
+    expect(readAgentIdentityArities('export async function readAgentIdentity(fs: Fs, d: string) {}')).toEqual([]);
+    expect(readAgentIdentityArities('// readAgentIdentity(fs, dir)\nconst s = "readAgentIdentity(a)";')).toEqual([]);
+  });
+
+  it('no non-test guard source calls readAgentIdentity with fewer than three arguments, except the allow-listed one', () => {
+    const files = prodTs(SRC).filter((f) => !f.includes(`${sep}testing${sep}`));
+    const found: Record<string, number> = {};
+    for (const file of files) {
+      const name = relative(SRC, file).split('\\').join('/');
+      if (name === 'keystore.ts') continue;
+      const short = readAgentIdentityArities(read(file)).filter((n) => n < 3).length;
+      if (short > 0) found[name] = short;
+    }
+    expect(found).toEqual(ALLOWED_TWO_ARGS);
+  });
+
+  it('the allow-listed init.ts call carries its explanatory comment', () => {
+    const text = read(join(SRC, 'agent-cli', 'init.ts'));
+    expect(text).toMatch(/v1 path only[^\n]*\n\s*const identity = await readAgentIdentity\(fs, dir\);/);
+  });
+});
+
 describe('architecture: no LLM on the verification path (Requirement 22.5)', () => {
   const LLM = /^(openai|@anthropic-ai\/|@google\/(generative-ai|genai)|@google-cloud\/vertexai|@aws-sdk\/client-bedrock|@mistralai\/|cohere-ai|ollama|langchain|@langchain\/|ai$|@ai-sdk\/|groq-sdk|replicate|@huggingface\/)/;
 

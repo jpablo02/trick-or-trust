@@ -415,3 +415,60 @@ describe('docs of agent-key-store-protection (task 15.5)', () => {
     }
   });
 });
+
+describe('docs of guard-retry-key-bind-fixes (task 3.10)', () => {
+  const flat = (rel: string): string => read(rel).replace(/\s+/g, ' ');
+  const FIELDS = ['explanation', 'summary', 'description', 'reason', 'title', 'comment', 'note', 'purpose'];
+  const FINGERPRINT_HINT =
+    'This looks like a fingerprint. --owner needs your full DID: in the Wallet, open Identity and press Copy.';
+
+  it('local-e2e.md covers bind with a protected key, the fingerprint hint and the 7-day warning', () => {
+    const md = flat('docs/local-e2e.md');
+    for (const s of [
+      'works with the protected key',
+      'no extra flag',
+      'cannot be decrypted',
+      'full Owner DID',
+      FINGERPRINT_HINT,
+      '7 days or fewer',
+      'Run "ttt-agent bind" again.',
+    ]) {
+      expect(md, s).toContain(s);
+    }
+  });
+
+  it('guard README covers the action key, the fields log member and the new messages', () => {
+    const md = flat('packages/guard/README.md');
+    for (const s of [
+      'same executed content',
+      ...FIELDS.map((f) => `\`${f}\``),
+      '`fields` member',
+      'names only, never values',
+      'reads a protected (V2) key through DPAPI',
+      'Undecryptable key',
+      'Missing key',
+      FINGERPRINT_HINT,
+    ]) {
+      expect(md, s).toContain(s);
+    }
+  });
+
+  it('threat model says the hash covers executed content and names the residual risk', () => {
+    const md = flat('docs/threat-model.md');
+    for (const s of [
+      'covers only the executed content',
+      'Descriptive text and shell whitespace are ignored',
+      'Changing the executed content evades the cooldown',
+      'burst limit across all actions is the control',
+    ]) {
+      expect(md, s).toContain(s);
+    }
+  });
+
+  it('kiro-usage.md notes the spec, its tests and the caller audit', () => {
+    const md = flat('docs/kiro-usage.md');
+    expect(md).toContain('.kiro/specs/guard-retry-key-bind-fixes');
+    expect(md).toContain('bug condition exploration tests');
+    expect(md).toContain('Key reader audit');
+  });
+});

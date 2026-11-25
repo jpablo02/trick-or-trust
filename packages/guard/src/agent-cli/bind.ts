@@ -10,10 +10,11 @@ import {
   type BindingClaims,
 } from '@trick-or-trust/seal';
 import QRCode from 'qrcode';
-import type { Clock, Fs, Network, Tty } from '../deps.js';
+import type { Clock, Dpapi, Fs, Network, Process, ProcessRunner, Tty } from '../deps.js';
 import { BINDING_FILE, joinPath, readAgentIdentity, STORE_FORMAT_VERSION, type BindingFile } from '../keystore.js';
 import { encodeBindPayload, isOfferId, isRelayOrigin } from '../wire/index.js';
 import { bindMessages as m } from './bind-messages.js';
+import { resolveAgentDpapi } from './dpapi-wiring.js';
 
 export const BIND_POLL_INTERVAL_MS = 2000;
 export const BIND_TIMEOUT_MS = 300_000;
@@ -22,6 +23,8 @@ const POST_TIMEOUT_MS = 5000;
 const POLL_REQUEST_TIMEOUT_MS = 5000;
 const PAIRING_CODE_BYTES = 32;
 const BINDING_FILE_MODE = 0o600;
+/** The short Owner fingerprint shown in the Wallet (XXXX-XXXX-XXXX-XXXX). It is not a DID. */
+const FINGERPRINT_RE = /^[0-9A-Fa-f]{4}(-[0-9A-Fa-f]{4}){3}$/;
 
 export interface BindDeps {
   readonly clock: Clock;
@@ -29,6 +32,9 @@ export interface BindDeps {
   readonly fs: Fs;
   readonly tty: Tty;
   readonly random: (bytes: number) => Uint8Array;
+  /** Needed to read a protected (v2) key on Windows. */
+  readonly runner?: ProcessRunner | undefined;
+  readonly proc?: Process | undefined;
 }
 
 export interface BindOptions {
@@ -38,6 +44,8 @@ export interface BindOptions {
   readonly storeDir: string;
   /** `--owner <did:jwk>`: the Pinned_Owner. */
   readonly owner?: string | undefined;
+  /** Test seam. Defaults to the Windows DPAPI built from `runner`. */
+  readonly dpapi?: Dpapi | undefined;
 }
 
 type Verified = { ok: true; claims: BindingClaims } | { ok: false; reason: string };
@@ -153,14 +161,23 @@ export async function runBind(deps: BindDeps, options: BindOptions): Promise<0 |
   // 1. Validate input before any network call (16.14).
   let pinned: string | undefined;
   if (options.owner !== undefined) {
+    if (FINGERPRINT_RE.test(options.owner.trim())) return fail(deps, m.ownerIsFingerprint);
     pinned = canonicalDid(options.owner);
     if (pinned === undefined) return fail(deps, m.ownerInvalid);
   }
   const relay = options.relayOrigin;
   if (!isRelayOrigin(relay)) return fail(deps, m.relayInvalid);
 
-  const identity = await readAgentIdentity(deps.fs, options.storeDir);
-  if (!identity.ok) return fail(deps, identity.reason === 'unreadable' ? m.keyMissing : m.keyUnreadable);
+  const identity = await readAgentIdentity(deps.fs, options.storeDir, resolveAgentDpapi(deps, options.dpapi));
+  if (!identity.ok) {
+    const text =
+      identity.reason === 'missing'
+        ? m.keyMissing
+        : identity.reason === 'undecryptable'
+          ? m.keyUndecryptable
+          : m.keyUnreadable;
+    return fail(deps, text);
+  }
   const { agentDid, publicJwk } = identity.value;
 
   // Compute the Agent fingerprint before posting, so a failure leaves no offer behind (8.2).

@@ -138,3 +138,36 @@ describe('ttt-agent status: Store_In_Workspace', () => {
     expect(text(tty)).toContain('could not be read');
   });
 });
+
+describe('ttt-agent status: missing and undecryptable keys', () => {
+  it('keeps the noKey wording and the init suggestion when there is no key file', async () => {
+    const { tty, deps } = winWorld();
+    expect(await runStatus(deps, { dpapi: createFakeDpapi() })).toBe(1);
+    const out = text(tty);
+    expect(out).toContain('No agent key found');
+    expect(out).toContain('Run "ttt-agent init"');
+  });
+
+  it('says the key cannot be decrypted, without suggesting init, when the Dpapi fails', async () => {
+    const { tty, deps } = winWorld();
+    const dpapi = createFakeDpapi();
+    expect(await runInit(deps, { dpapi })).toBe(0);
+    tty.written.length = 0;
+    dpapi.failWith('dpapi_failed');
+    expect(await runStatus(deps, { dpapi })).toBe(1);
+    const out = text(tty);
+    expect(out).toContain('cannot be decrypted');
+    expect(out).not.toContain('Run "ttt-agent init"');
+    expect(out).not.toContain('No agent key found');
+  });
+
+  it('reads a protected key through the shared Dpapi helper when a runner is present', async () => {
+    const { tty, deps } = winWorld();
+    const dpapi = createFakeDpapi();
+    expect(await runInit(deps, { dpapi })).toBe(0);
+    tty.written.length = 0;
+    // No Dpapi override and a fake runner that cannot decrypt: undecryptable, never "no key".
+    expect(await runStatus(deps)).toBe(1);
+    expect(text(tty)).toContain('cannot be decrypted');
+  });
+});
