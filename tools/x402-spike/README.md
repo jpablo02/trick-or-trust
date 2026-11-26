@@ -56,5 +56,28 @@ Real run on Base Sepolia, public facilitator, no API key:
   `transferWithAuthorization` of 10000 units (0.01 USDC) from the agent to the merchant, submitted
   and paid for by the facilitator. Status ok.
 
+## Spending cap and real seller
+
+`pnpm pay` takes two flags: `--url` (default `http://localhost:4021/paid`) and `--max-amount`
+(base units, default `10000` = 0.01 USDC). It uses the official `onBeforePaymentCreation` hook of
+`@x402/fetch`: after the seller's 402 is parsed and before anything is signed, it prints what the
+seller asks for and runs the pure check in `src/cap.ts` (network must be `eip155:84532`, asset must
+be Base Sepolia USDC, amount must be at most the cap). Any failure refuses: nothing signed, nothing
+paid. Only Base Sepolia has a registered scheme, so no other network can be signed either.
+
+```powershell
+pnpm pay --url https://api.stablecoingateways.com/v1/fx/rates --max-amount 500    # refused
+pnpm pay --url https://api.stablecoingateways.com/v1/fx/rates --max-amount 10000  # pays 0.001 USDC
+```
+
+Real run against `https://api.stablecoingateways.com/v1/fx/rates` (seller asks 1000 base units):
+
+- `--max-amount 500`: refused before signing, no transaction.
+- `--max-amount 10000`: paid, HTTP 200. Tx
+  `0x241dd3b521c8d5bd17483e06a12f8f188e689be66e3a4d4465aa5d4d942be19d`
+  (agent to seller `0x3177...3d9b`, 1000 units USDC, sent by the facilitator, status ok).
+
+The seller's body is untrusted: only its first 300 characters are printed and never acted on.
+
 Note: the very first request after the server starts can return 500 while the middleware syncs
 with the facilitator. Retry after a moment.
