@@ -151,6 +151,22 @@ export class IdbKeyStore implements KeyStore {
     await this.db.put('revocations', text, SINGLETON);
   }
 
+  async getSignedList(): Promise<string | undefined> {
+    return (await this.db.get('revocations', 'signed')) as string | undefined;
+  }
+
+  async setSignedList(text: string): Promise<void> {
+    await this.db.put('revocations', text, 'signed');
+  }
+
+  async getPublishedVersion(): Promise<number | undefined> {
+    return (await this.db.get('revocations', 'published')) as number | undefined;
+  }
+
+  async setPublishedVersion(version: number): Promise<void> {
+    await this.db.put('revocations', version, 'published');
+  }
+
   async getChallenge(nonce: string): Promise<ChallengeRecord | undefined> {
     return (await this.db.get('challenges', nonce)) as ChallengeRecord | undefined;
   }

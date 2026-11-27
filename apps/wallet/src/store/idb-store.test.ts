@@ -96,6 +96,21 @@ describe('IdbKeyStore', () => {
     await store.recordChallengeOutcome('n', 'denied', 3, { at: 3, kind: 'denied', audience: 'a', purpose: 'p' });
   }
 
+  it('keeps the signed list and published version apart from the list text, and deleteAll clears them', async () => {
+    expect(await store.getSignedList()).toBeUndefined();
+    expect(await store.getPublishedVersion()).toBeUndefined();
+    await store.setRevocationListText('list');
+    await store.setSignedList('a.b.c');
+    await store.setPublishedVersion(3);
+    expect(await store.getRevocationListText()).toBe('list');
+    expect(await store.getSignedList()).toBe('a.b.c');
+    expect(await store.getPublishedVersion()).toBe(3);
+    await store.deleteAll();
+    expect(await store.getRevocationListText()).toBeUndefined();
+    expect(await store.getSignedList()).toBeUndefined();
+    expect(await store.getPublishedVersion()).toBeUndefined();
+  });
+
   it('deleteAll removes everything', async () => {
     await fill();
     await store.deleteAll();

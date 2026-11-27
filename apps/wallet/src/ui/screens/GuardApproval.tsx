@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type JSX } from 'react';
 import { ownerFingerprint, type ChallengeResponse } from '@trick-or-trust/seal';
-import { displayPurpose, inspectPurpose, parsePaymentPurpose } from '@trick-or-trust/guard/wire';
+import { displayPurpose, inspectPurpose } from '@trick-or-trust/guard/wire';
 import { useApp } from '../../app-context.js';
 import { approveChallenge, denyChallenge, expireChallenge } from '../../flows/challenge.js';
 import type { PendingChallenge } from '../../flows/challenge.js';
@@ -12,7 +12,7 @@ import { approvalsUi, errors, guardApproval, guardUi, labels, paymentUi, text } 
 import { ProgressButton } from '../ProgressButton.js';
 import { useRoute } from '../router.js';
 import { TICK_MS } from './Challenges.js';
-import { PaymentSummary, isTestnetPayment } from './PaymentSummary.js';
+import { PaymentSummary, isTestnetPayment, parseSummaryPurpose } from './PaymentSummary.js';
 import { ScreenFrame } from './ScreenFrame.js';
 
 type Decision = 'approved' | 'denied';
@@ -65,7 +65,7 @@ export function GuardApproval({ challenge, relay }: GuardApprovalProps): JSX.Ele
 
   const inspection = inspectPurpose(challenge.purpose);
   // A payment purpose is shown from its parsed facts only; any other text keeps the plain view.
-  const payment = parsePaymentPurpose(challenge.purpose);
+  const payment = parseSummaryPurpose(challenge.purpose);
   const needsAck = needsAcknowledgement(inspection);
   const expired = now >= challenge.expiresAt;
   const decided = decision !== undefined;

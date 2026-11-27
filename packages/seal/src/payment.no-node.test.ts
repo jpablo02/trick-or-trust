@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { verifyChainParts } from './chain.js';
 import { authorize } from './limits.js';
+import { GATEKEEPER_PURPOSE_PREFIX, parseGatekeeperPurpose } from './purpose-v2.js';
+import { acceptRevocationList, verifyRevocationList } from './revocation-signed.js';
 import {
   canonicalOrigin,
   checkDailyLimit,
@@ -41,5 +44,18 @@ describe('payment helpers without Buffer', () => {
       payment: { network: PAYMENT_NETWORK, asset: PAYMENT_ASSET, amount: 1, payer: LIMITS.payerAddress },
     };
     expect(authorize(request, LIMITS).ok).toBe(true);
+  });
+
+  it('gatekeeper purpose and signed revocation list work with Buffer removed', async () => {
+    vi.stubGlobal('Buffer', undefined);
+    expect(parseGatekeeperPurpose('not a purpose')).toBeUndefined();
+    expect(GATEKEEPER_PURPOSE_PREFIX).toBe('ttt-pay/2');
+    const r = await verifyRevocationList({
+      jws: 'a.b.c',
+      expectedOwner: 'did:jwk:x',
+    } as Parameters<typeof verifyRevocationList>[0]);
+    expect(r.ok).toBe(false);
+    expect(acceptRevocationList).toBeTypeOf('function');
+    expect(verifyChainParts).toBeTypeOf('function');
   });
 });

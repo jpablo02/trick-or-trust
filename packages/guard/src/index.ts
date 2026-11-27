@@ -1,7 +1,7 @@
 // Library surface of @trick-or-trust/guard. The browser-safe wire formats live in `./wire`.
 export { runGuard, HARD_DEADLINE_MS, VERIFY_TIMEOUT_MS, COOLDOWN_CODES } from './guard.js';
 // Reused by the pay tool and its CLI (agent-payments design, "2. Guard changes"). Export-only.
-export { askOwner, type AskOutcome, type AskOwnerRequest, type AskOwnerResult } from './owner-approval.js';
+export { askOwner, type AskOutcome, type AskOwnerRequest, type AskOwnerResult, type AskEvidence } from './owner-approval.js';
 export { hardenStore, verifyStore, STORE_FILES, type AclDeps, type AclStepResult } from './acl.js';
 export { createDpapi } from './dpapi.js';
 export { loadDenials, recordDenial, actionHash } from './cooldown.js';

@@ -231,6 +231,15 @@ function runServe(args, io): Promise<number | undefined>;     // production wiri
 ```
 To add `keygen` or `mandate`: write `src/cli/keygen.ts` exporting a `CommandHandler` and replace the stub entry in `COMMANDS`. `startServer` never refuses to start: unusable
 settings or a missing Pay_Key make every call return `payError(<code>)` (`config_*`, `key_unreadable`) and print one fixed line to the io's stderr.
+## Gatekeeper modules (gatekeeper spec, tasks 8.x)
+Own codes added to `errors.ts`: `challenge_invalid challenge_audience challenge_expired challenge_too_short person_missing person_expired
+person_invalid revocation_unavailable gatekeeper_requires_mandate chain_unavailable gatekeeper_rejected`. `PayError` may carry `rejection` and `body` (only on `gatekeeper_rejected`).
+Settings `TTT_REVOCATIONS_URL` and `TTT_REGISTRY_DID` are in `config.ts` (`revocationsUrl`, `registryDid`).
+`delivery.ts` (envelope parsing, person check), `person-store.ts` (`person.json`), `revocations.ts` and `cli/revocations.ts` (`ttt-pay revocations sync`),
+`cli/mandate-intake.ts` (shared receive/import checks), `gatekeeper/challenge.ts` (`TTT-Challenge`), `gatekeeper/chain.ts` (`TTT-Chain`, `TTT-Approval`),
+`gatekeeper/approval.ts` (over-limit approval), `gatekeeper/rejection.ts` (closed `TTT-Rejection` list), `gatekeeper/session.ts` (revocation union, stored person and mandate lookup).
+See the [README](../README.md#gatekeeper-shops) for behavior. The format is modelled on SD-JWT VC and aligned with the OID4VP idea, never compliant with it.
+
 ## Test support (not exported)
 `testing/timed-clock.ts` (clock moved by `advance`), `testing/world.ts` (`createWorld`: memory store with agent key, binding, mandates, fake seller that speaks x402 v2,
 fake Relay and Telegram, recording signer; the real `x402Client`, `ExactEvmScheme`, `askOwner` and Seal run on top).

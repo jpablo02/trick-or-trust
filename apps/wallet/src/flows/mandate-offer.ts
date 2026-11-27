@@ -1,9 +1,9 @@
 import { decodeMandatePayload } from '@trick-or-trust/guard/wire';
-import { issueMandate } from '@trick-or-trust/seal';
+import { createPersonPresentation, issueMandate } from '@trick-or-trust/seal';
 import type { Did } from '@trick-or-trust/seal';
 import { HostNotAllowedError } from '../hosts.js';
 import { createOwnerSigner } from '../signer.js';
-import type { StoredBinding, StoredMandate } from '../store/types.js';
+import type { KeyStore, StoredBinding, StoredMandate, StoredPerson } from '../store/types.js';
 import type { UnlockDenial } from '../unlock/gate.js';
 import { RELAY_TIMEOUT_MS } from './bind-agent.js';
 import type { SigningDeps } from './deps.js';
@@ -50,10 +50,58 @@ export type DeliverMandateError =
   | { code: 'host_not_allowed' }
   | { code: 'relay_rejected'; status: number }
   | { code: 'relay_unreachable' };
+/** Most bytes a Delivery_Envelope may have (Requirement 16.2). The Relay body limit is 8192. */
+export const ENVELOPE_MAX_BYTES = 6144;
+
+/** Why the mandate goes alone: no valid person credential, too large for the limit, or the Owner did not agree. */
+export type DeliveryNotice = 'no_person' | 'too_large' | 'not_shared';
+
+export interface DeliveryReport {
+  /** True when the person presentation travels with the mandate. */
+  shared: boolean;
+  notice?: DeliveryNotice;
+}
+
+/** The person credential the Wallet would share: the unexpired one that lasts longest. Undefined when none. */
+export async function findSharablePerson(
+  store: Pick<KeyStore, 'listPersons'>,
+  now: number,
+): Promise<StoredPerson | undefined> {
+  try {
+    const valid = (await store.listPersons()).filter((p) => Number.isFinite(p.expiresAt) && p.expiresAt > now);
+    valid.sort((a, b) => b.expiresAt - a.expiresAt);
+    return valid[0];
+  } catch {
+    return undefined;
+  }
+}
+
+const utf8Length = (s: string): number => new TextEncoder().encode(s).length;
+
+/**
+ * Builds the string posted to the Relay. With a person presentation it is `{"v":1,"mandate","person"}`, at most
+ * `ENVELOPE_MAX_BYTES`; otherwise (or when too large) it is the plain mandate credential, as before. Pure.
+ */
+export function buildDeliveryCredential(
+  mandate: string,
+  person: string | undefined,
+): { credential: string; report: DeliveryReport } {
+  if (person === undefined) return { credential: mandate, report: { shared: false, notice: 'no_person' } };
+  const envelope = JSON.stringify({ v: 1, mandate, person });
+  if (utf8Length(envelope) > ENVELOPE_MAX_BYTES) {
+    return { credential: mandate, report: { shared: false, notice: 'too_large' } };
+  }
+  return { credential: envelope, report: { shared: true } };
+}
+
 export interface DeliverMandateDeps extends SigningDeps {
   /** The host-guarded fetch from the app context. */
   fetch: typeof fetch;
   timeoutMs?: number;
+  /** The Owner confirmed sharing the name in the same step as the mandate (Requirement 16.3). */
+  sharePerson?: boolean;
+  /** Called once with what was sent, after the Relay accepted the delivery. */
+  onDelivery?: (report: DeliveryReport) => void;
 }
 /**
  * Signs a mandate and posts it to the Relay. No Challenge is involved: one grant with the single step
@@ -110,6 +158,20 @@ export async function deliverMandate(
         /* best effort: the store has no other way to report this */
       }
     };
+    let delivery: { credential: string; report: DeliveryReport };
+    try {
+      const person = await findSharablePerson(store, clock());
+      if (person === undefined) {
+        delivery = buildDeliveryCredential(mandate.credential, undefined);
+      } else if (deps.sharePerson !== true) {
+        delivery = { credential: mandate.credential, report: { shared: false, notice: 'not_shared' } };
+      } else {
+        const p = await createPersonPresentation({ credential: person.token });
+        delivery = buildDeliveryCredential(mandate.credential, p.ok ? p.value.presentation : undefined);
+      }
+    } catch {
+      delivery = buildDeliveryCredential(mandate.credential, undefined);
+    }
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(new Error('timeout')), deps.timeoutMs ?? RELAY_TIMEOUT_MS);
     let status: number;
@@ -119,7 +181,7 @@ export async function deliverMandate(
         {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ credential: mandate.credential }),
+          body: JSON.stringify({ credential: delivery.credential }),
           signal: controller.signal,
         },
       );
@@ -133,6 +195,11 @@ export async function deliverMandate(
     if (status !== 202) {
       await rollback();
       return fail({ code: 'relay_rejected', status });
+    }
+    try {
+      deps.onDelivery?.(delivery.report);
+    } catch {
+      /* a UI callback never changes the outcome */
     }
     return { ok: true, value: mandate };
   } finally {

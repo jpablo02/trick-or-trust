@@ -1,5 +1,6 @@
 import { useEffect, useState, type JSX } from 'react';
 import { AppProvider, useApp } from './app-context.js';
+import { publishDepsFrom, syncOnOpen } from './flows/revocation-triggers.js';
 import { labels, text } from './ui/messages.js';
 import { OfflineBanner } from './ui/OfflineBanner.js';
 import { OWNER_CHANGED_EVENT, useRoute, type Route } from './ui/router.js';
@@ -63,6 +64,13 @@ function Shell(): JSX.Element {
       live = false;
     };
   }, [services, route, ownerVersion]);
+
+  // Requirement 13.4: once per start, when an Owner exists, compare with the host and re-send if behind.
+  useEffect(() => {
+    if (hasOwner !== true) return;
+    const deps = publishDepsFrom(services);
+    if (deps !== undefined) void syncOnOpen(deps);
+  }, [hasOwner, services]);
 
   if (hasOwner === undefined) return <p role="status">{text.progress.working}</p>;
   // Without a key, only onboarding makes sense.

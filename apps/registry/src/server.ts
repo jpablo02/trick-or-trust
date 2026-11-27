@@ -9,6 +9,7 @@ import type { Deps } from './deps.js';
 import { createGitHubClient } from './github.js';
 import { InMemoryStore } from './memory-store.js';
 import { createRateLimiter } from './rate-limit.js';
+import { openRevocationStore } from './revocation-store.js';
 
 /**
  * Edge of the service: the only file that reads `process.env`.
@@ -35,7 +36,11 @@ function clientAddress(c: Context): string {
   return getConnInfo(c).remote.address ?? 'unknown';
 }
 
+// Revocation lists persist only when REGISTRY_DATA_DIR is set; otherwise the routes answer 503.
+const revocations = config.dataDir === undefined ? undefined : await openRevocationStore(config.dataDir);
+
 const deps: Deps = {
+  ...(revocations === undefined ? {} : { revocations }),
   config,
   clock,
   random: (bytes) => new Uint8Array(randomBytes(bytes)),

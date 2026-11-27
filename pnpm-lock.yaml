@@ -8,6 +8,46 @@ importers:
 
   .: {}
 
+  apps/gatekeeper:
+    dependencies:
+      '@hono/node-server':
+        specifier: 2.1.11
+        version: 2.1.11(hono@4.13.19)
+      '@trick-or-trust/revocation':
+        specifier: workspace:*
+        version: link:../../packages/revocation
+      '@trick-or-trust/seal':
+        specifier: workspace:*
+        version: link:../../packages/seal
+      '@x402/core':
+        specifier: 2.31.0
+        version: 2.31.0
+      '@x402/evm':
+        specifier: 2.31.0
+        version: 2.31.0(typescript@7.0.2)
+      '@x402/hono':
+        specifier: 2.31.0
+        version: 2.31.0(hono@4.13.19)(typescript@7.0.2)
+      hono:
+        specifier: 4.13.19
+        version: 4.13.19
+      viem:
+        specifier: 2.58.0
+        version: 2.58.0(typescript@7.0.2)(zod@4.6.7)
+    devDependencies:
+      '@types/node':
+        specifier: 22.20.5
+        version: 22.20.5
+      fast-check:
+        specifier: 4.10.3
+        version: 4.10.3
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
+      vitest:
+        specifier: 5.1.1
+        version: 5.1.1(@types/node@22.20.5)(jsdom@31.0.1(@noble/hashes@1.8.0))(vite@8.3.8(@types/node@22.20.5)(terser@5.51.2))
+
   apps/registry:
     dependencies:
       '@hono/node-server':
@@ -182,6 +222,9 @@ importers:
       '@trick-or-trust/guard':
         specifier: workspace:*
         version: link:../guard
+      '@trick-or-trust/revocation':
+        specifier: workspace:*
+        version: link:../revocation
       '@trick-or-trust/seal':
         specifier: workspace:*
         version: link:../seal
@@ -200,6 +243,25 @@ importers:
       zod:
         specifier: 4.6.7
         version: 4.6.7
+    devDependencies:
+      '@types/node':
+        specifier: 22.20.5
+        version: 22.20.5
+      fast-check:
+        specifier: 4.10.3
+        version: 4.10.3
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
+      vitest:
+        specifier: 5.1.1
+        version: 5.1.1(@types/node@22.20.5)(jsdom@31.0.1(@noble/hashes@1.8.0))(vite@8.3.8(@types/node@22.20.5)(terser@5.51.2))
+
+  packages/revocation:
+    dependencies:
+      '@trick-or-trust/seal':
+        specifier: workspace:*
+        version: link:../seal
     devDependencies:
       '@types/node':
         specifier: 22.20.5
@@ -257,6 +319,46 @@ importers:
       fast-check:
         specifier: 4.10.3
         version: 4.10.3
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
+      vitest:
+        specifier: 5.1.1
+        version: 5.1.1(@types/node@22.20.5)(jsdom@31.0.1(@noble/hashes@1.8.0))(vite@8.3.8(@types/node@22.20.5)(terser@5.51.2))
+
+  tools/gatekeeper-e2e:
+    dependencies:
+      '@trick-or-trust/gatekeeper':
+        specifier: workspace:*
+        version: link:../../apps/gatekeeper
+      '@trick-or-trust/guard':
+        specifier: workspace:*
+        version: link:../../packages/guard
+      '@trick-or-trust/pay':
+        specifier: workspace:*
+        version: link:../../packages/pay
+      '@trick-or-trust/registry':
+        specifier: workspace:*
+        version: link:../../apps/registry
+      '@trick-or-trust/seal':
+        specifier: workspace:*
+        version: link:../../packages/seal
+      '@x402/core':
+        specifier: 2.31.0
+        version: 2.31.0
+      '@x402/evm':
+        specifier: 2.31.0
+        version: 2.31.0(typescript@7.0.2)
+      '@x402/hono':
+        specifier: 2.31.0
+        version: 2.31.0(hono@4.13.19)(typescript@7.0.2)
+      hono:
+        specifier: 4.13.19
+        version: 4.13.19
+    devDependencies:
+      '@types/node':
+        specifier: 22.20.5
+        version: 22.20.5
       typescript:
         specifier: 7.0.2
         version: 7.0.2

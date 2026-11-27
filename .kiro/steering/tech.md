@@ -10,11 +10,11 @@ inclusion: always
 
 ## Identity and cryptography (do not write custom crypto)
 - Credential format: **SD-JWT VC** (selective disclosure).
-- Protocols: **OpenID for Verifiable Credential Issuance (OID4VCI) 1.0** and **OpenID for Verifiable Presentations (OID4VP) 1.0**.
+- Protocols: **OpenID for Verifiable Credential Issuance (OID4VCI) 1.0** for issuing the person credential. We do not implement OID4VP. The agent's presentation to a shop travels over plain HTTP headers and is "modelled on" SD-JWT VC presentations and OID4VP ideas (a verifier challenge with an audience and a nonce). It is never called compliant.
 - Libraries (verify current package names and versions before installing):
   - OpenWallet Foundation `sd-jwt-js` (`@sd-jwt/*`) for SD-JWT VC.
   - `jose` for JWS/JWK.
-  - Sphereon OID4VC libraries (or Credo) for the OID4VCI/OID4VP protocol layer.
+  - Sphereon OID4VC libraries (or Credo) for the OID4VCI protocol layer.
 - Identifiers: `did:jwk` (simple, no network resolution).
 - Owner biometrics in the browser: **WebAuthn passkeys** (`@simplewebauthn/*`) to unlock the owner's signing key.
 - Every challenge carries a **nonce** and an **expiry**; verifiers reject reused or expired challenges.

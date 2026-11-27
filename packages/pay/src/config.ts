@@ -29,7 +29,14 @@ export const TOOL_TIMEOUT_MARGIN_SECONDS = 10;
 /** Below this many seconds the Owner cannot realistically answer, so the `ask` path is denied. */
 export const MIN_ASK_SECONDS = 20;
 
+/** Revocation_Host base URL (gatekeeper spec, Requirement 15.1). Read by the pay tool only. */
+export const VAR_REVOCATIONS_URL = 'TTT_REVOCATIONS_URL';
+/** Registry DID whose key signs person credentials (gatekeeper spec, Requirement 16.6). Read by the pay tool only. */
+export const VAR_REGISTRY_DID = 'TTT_REGISTRY_DID';
+
 const MAX_TOOL_TIMEOUT_SECONDS = 86_400;
+const MAX_URL_LENGTH = 2048;
+const MAX_DID_LENGTH = 2048;
 const MAX_APPROVAL_SECONDS = 3_600;
 
 /** Placeholders that let the Guard loader validate the base tier when the owner tier is absent. */
@@ -59,6 +66,10 @@ export interface PayConfig {
   readonly approvalSeconds: number | undefined;
   /** `approvalDeadlineSeconds(toolTimeoutSeconds, approvalSeconds)`. */
   readonly deadlineSeconds: number;
+  /** Revocation_Host base URL (`TTT_REVOCATIONS_URL`), when set. https only, or http on a loopback host. */
+  readonly revocationsUrl: string | undefined;
+  /** Registry DID (`TTT_REGISTRY_DID`), when set. A `did:jwk:` identifier. */
+  readonly registryDid: string | undefined;
   /** Values that must never reach a log or a message. */
   readonly secrets: readonly string[];
 }
@@ -78,6 +89,27 @@ function parseSeconds(raw: string | undefined, max: number, fallback: number | u
   return n >= 1 && n <= max ? n : 'invalid';
 }
 
+/** Base URL without user information, query or fragment; https, or http on localhost for development. */
+function parseBaseUrl(raw: string | undefined): string | undefined | 'invalid' {
+  if (raw === undefined || raw === '') return undefined;
+  if (raw.length > MAX_URL_LENGTH) return 'invalid';
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return 'invalid';
+  }
+  const loopback = url.hostname === 'localhost' || url.hostname === '127.0.0.1' || url.hostname === '[::1]';
+  if (url.protocol !== 'https:' && !(url.protocol === 'http:' && loopback)) return 'invalid';
+  if (url.username !== '' || url.password !== '' || url.search !== '' || url.hash !== '') return 'invalid';
+  return url.origin + (url.pathname === '/' ? '' : url.pathname.replace(/\/+$/, ''));
+}
+
+function parseDid(raw: string | undefined): string | undefined | 'invalid' {
+  if (raw === undefined || raw === '') return undefined;
+  return raw.length <= MAX_DID_LENGTH && /^did:jwk:[A-Za-z0-9_-]+$/.test(raw) ? raw : 'invalid';
+}
+
 function ownerErrorOf(error: ConfigError): ConfigError {
   return error.code === 'config_missing' || error.code === 'relay_origin_insecure'
     ? error
@@ -91,13 +123,24 @@ export function loadPayConfig(merged: Readonly<Record<string, string>>): ConfigR
   const invalid: string[] = [];
   if (tool === 'invalid') invalid.push(VAR_PAY_TOOL_TIMEOUT_SECONDS);
   if (approval === 'invalid') invalid.push(VAR_PAY_APPROVAL_SECONDS);
+  const revocationsUrl = parseBaseUrl(merged[VAR_REVOCATIONS_URL]);
+  const registryDid = parseDid(merged[VAR_REGISTRY_DID]);
+  if (revocationsUrl === 'invalid') invalid.push(VAR_REVOCATIONS_URL);
+  if (registryDid === 'invalid') invalid.push(VAR_REGISTRY_DID);
 
   const base = loadGuardConfig({ ...merged, ...OWNER_PLACEHOLDERS });
   if (!base.ok) {
     const names = [...(base.error.names ?? []), ...invalid];
     return { ok: false, error: { code: base.error.code, ...(names.length > 0 ? { names } : {}) } };
   }
-  if (invalid.length > 0 || tool === 'invalid' || tool === undefined || approval === 'invalid') {
+  if (
+    invalid.length > 0 ||
+    tool === 'invalid' ||
+    tool === undefined ||
+    approval === 'invalid' ||
+    revocationsUrl === 'invalid' ||
+    registryDid === 'invalid'
+  ) {
     return { ok: false, error: { code: 'config_invalid', names: invalid } };
   }
 
@@ -120,6 +163,8 @@ export function loadPayConfig(merged: Readonly<Record<string, string>>): ConfigR
       toolTimeoutSeconds: tool,
       approvalSeconds: approval,
       deadlineSeconds: approvalDeadlineSeconds(tool, approval),
+      revocationsUrl,
+      registryDid,
       secrets: owner.ok ? [owner.value.telegramBotToken, owner.value.telegramChatId] : [],
     },
   };
@@ -150,6 +195,14 @@ export interface LoadPayConfigDeps {
 export async function loadPayConfigFromSources(deps: LoadPayConfigDeps): Promise<ConfigResult<PayConfig>> {
   const sources = await loadEnvSources({ fs: deps.fs, env: (name) => deps.proc.env(name) });
   if (!sources.ok) return sources;
-  const merged = mergeConfigSources(sources.value.fileValues, (name) => deps.proc.env(name));
+  const merged: Record<string, string> = mergeConfigSources(sources.value.fileValues, (name) => deps.proc.env(name));
+  // The Guard's variable list is pinned and the Guard never reads these two, so the pay tool merges them itself
+  // with the same rules: the environment wins, an empty value counts as unset.
+  for (const name of [VAR_REVOCATIONS_URL, VAR_REGISTRY_DID]) {
+    const fromEnv = deps.proc.env(name);
+    const fromFile = Object.prototype.hasOwnProperty.call(sources.value.fileValues, name) ? sources.value.fileValues[name] : undefined;
+    const value = fromEnv !== undefined && fromEnv !== '' ? fromEnv : fromFile;
+    if (value !== undefined && value !== '') merged[name] = value;
+  }
   return loadPayConfig(merged);
 }

@@ -288,3 +288,131 @@ What this means, as of these versions and this date:
 - The payment tool timeout defaults to 305 s, so the approval deadline is 290 s and no `pending` result is built.
 - Crew also reads the user-level `~/.kiro/settings/mcp.json`, so one registration there serves the IDE and Crew.
 - Scope of the record: one machine, one agent. It does not show that a future Crew or IDE version behaves the same. Re-run the probe after an upgrade.
+
+## Gatekeeper
+
+Scope: the Lab Library (a demo x402 shop) and the Gatekeeper in front of it (`apps/gatekeeper`), the agent side that answers it (`packages/pay`), and the owner-signed revocation list (`packages/seal`, `packages/revocation`, `apps/registry`, `apps/wallet`). Testnet only: Base Sepolia (`eip155:84532`) and its test USDC. Every decision is deterministic code with property-based tests. No LLM is on any verification path.
+
+The agent's presentation travels over plain HTTP headers (`TTT-Challenge` in the 402, `TTT-Chain` and, for an approved purchase, `TTT-Approval` on the paid retry). The format is modelled on SD-JWT VC presentations and aligned with the OID4VP idea of a verifier challenge (an audience and a single-use nonce). It is not an OID4VP exchange, and the agent does not verify the shop's own credential. Those two points are out of scope.
+
+### What the Gatekeeper decides
+
+The Gatekeeper uses the `onBeforeVerify` hook of `@x402/core` 2.31.0 as its gate. The hook order is the guarantee that nothing is settled for a rejected agent:
+
+1. `onProtectedRequest` runs first but cannot see the payer, so it is not used.
+2. `onBeforeVerify` runs inside `verifyPayment`, before the facilitator `verify`. The Gatekeeper decides here. An abort makes the library answer 402 with the reason, before the route handler and before any call to the facilitator.
+3. `onBeforeSettle` runs before `settle` and aborts unless the same payload was marked accepted by step 2 in the last 60 seconds.
+
+The pipeline reads the headers, matches the payment to the Library's own requirement (network, asset, scheme, `payTo`, amount), reserves the Library nonce, reads the owner DID, takes the owner's verified revocation list, runs `verifyChain` of the Seal, checks the daily ledger, checks a Library_Approval if one is needed, and only then commits the nonce and the ledger entry. Any thrown error becomes a rejection (`internal`). The hook never throws. A rejection releases the nonce reservation and carries a code from a closed list in `TTT-Rejection`, plus a short friendly message. The agent treats the message as untrusted text.
+
+### What it blocks
+
+| Attack | How it is stopped |
+|---|---|
+| Hijacked chat account | The thief has no Owner key and so no valid mandate. A purchase outside a mandate needs the Owner's passkey signature, which the chat account cannot produce. |
+| Fake agent | A chain needs a person credential from the Registry, a binding signed by the Owner key named in it, and a mandate signed by the same key. Another key anywhere in the chain is rejected. |
+| Stolen presentation | The key-binding proof is signed by the agent key for this Library's origin and one nonce. Another audience, another nonce or another signer is rejected. |
+| Replayed presentation | The Library issues each nonce (22 characters, 128 bits), keeps it at most 300 seconds (default 180), and accepts it once. An unknown, expired, used or concurrently reserved nonce is rejected. Concurrent requests with one nonce give at most one acceptance. |
+| Payment from another wallet | The x402 payer must equal the mandate's payer address (letter case ignored). The Gatekeeper reads payer, amount and `to` from the exact EVM payload before it decides. |
+| Revoked agent or mandate | The binding id and the mandate id are checked against the Owner's verified revocation list. No verified list means rejection. |
+| Other network, asset or scheme | The code allow-lists exactly Base Sepolia, test USDC and `exact`. Everything else is rejected. |
+| Overspending | Amount per payment, amount per day, dates and counterparty are checked by the Seal. The daily total is kept in the Library's own ledger. |
+
+### Fail closed
+
+If verification cannot finish, the request is rejected. This covers a missing or unverifiable revocation list, an unreadable or oversized ledger, a bad cache file, a throwing dependency, a facilitator outage (a friendly error and no content), a malformed header, a header above its size limit (`TTT-Chain` 6144 bytes, `TTT-Approval` 3072 bytes) and any internal error. A page that has not been reviewed has no route and answers 404, never 402.
+
+### Nonce rules
+
+- Only the Library issues nonces. A nonce is bound to the Library's origin as audience.
+- The nonce book is in memory, bounded to 10000 entries (expired first, then oldest). A restart empties it, so every older nonce becomes unknown.
+- The nonce is reserved first, committed only after every check passed, and released on every rejection. Commit order for an accepted request: nonce, then ledger entry.
+- The approval's own nonce (see below) is kept in a second bounded store and consumed once.
+
+### The Library's daily ledger
+
+The Library keeps its own daily ledger (`ledger.json` in `GATEKEEPER_DATA_DIR`, versioned, at most 5000 entries and 256 KiB, mode 0600, atomic write). The window is the Seal's rolling 24 hours. An entry is recorded before the payload is accepted, so a failure after that point only tightens the limit. An in-process mutex serialises decisions, so two parallel payments cannot both fit the same remaining amount. An unreadable, malformed or oversized ledger rejects every payment (`store_unavailable`) and is never replaced by an empty one.
+
+- Does not protect: running two Library processes on one data directory. They would not share the mutex or the nonce books. The README says to run exactly one process.
+- Does not protect: a process with write access to the data directory, which can delete the ledger and reset the daily total. Keep the directory readable only by the Library's user.
+- The agent keeps its own ledger too. The two are independent, and the smaller remaining amount wins.
+
+### Owner approval for one purchase
+
+A purchase that is over the per-payment or the daily limit can be approved on the Owner's phone. The approval is a normal Challenge response signed by the Owner key. The purpose is `ttt-pay/2 s=<origin> p=<payTo> a=<amount> t=<asset> n=<network> r=<reason> k=<Library_Nonce>`, at most 256 characters, with no field ever cut.
+
+The Gatekeeper looks for an approval only when the chain is valid and the one fault is the amount (`amount_exceeded`) or the daily total. For the amount fault it checks with the Seal that counterparty, network, asset, payer and dates all pass with the amount replaced by the per-payment limit. It accepts the approval only if all of these hold:
+
+- the signature verifies against the owner key of the verified binding;
+- the Challenge audience is the agent DID of the verified binding;
+- the purpose parses as `ttt-pay/2` and its origin, `payTo`, amount, asset and network equal this request exactly;
+- `k` equals the Library nonce of the key-binding proof, so the approval is bound to that one purchase and works once;
+- freshness comes only from the Library nonce. The `TTT-Approval` header carries no expiry, because the Owner does not sign one. The Gatekeeper rebuilds the Challenge with the expiry of its own nonce.
+
+All checks run before anything is consumed. Then the approval's nonce is consumed, then the Library nonce, then the amount is recorded in the ledger. An approval never raises a mandate limit, never overrides a payer, network, asset, counterparty, date, signature, expiry or revocation fault, and always counts toward the daily total. A missing mandate is not approvable.
+
+### What it does not protect
+
+- **A payment inside the mandate.** The agent is allowed to make it, whoever steers the agent. The authority is the one the Owner signed.
+- **The content of a page.** The Gatekeeper decides who may pay, not what the shop sells. Pages are reviewed by the Owner before they are served.
+- **The Owner's attention.** A tired Owner can approve a plausible purchase. The approval screen shows the facts, and the fatigue controls of the Guard apply to the ask.
+- **Availability.** A facilitator outage, a full nonce book or a broken ledger make the Library refuse requests. They never make it accept one.
+- **The agent's key.** See "Agent key store protection". With the agent key, same-user malware can build a valid presentation inside the mandate's limits.
+- **Whether a payment settles.** The Gatekeeper decides before the facilitator. What the facilitator settles on chain is the facilitator's work. The payer address is checked against the payload, not against the chain.
+
+### Gatekeeper residual risks
+
+- **Stale list when the host is unreachable.** The verifier uses the newest verified cached copy and does not reject a list because of its age. A revocation published while the host is down is not seen until the host is back. A mandate stays usable until then, or until it expires. Short mandates reduce this. Mitigation: a 15-second refresh interval when the host answers.
+- **A first-time verifier served an old list.** A verifier that never saw a newer list has nothing to compare with, so a host that serves it an old signed list is believed. The anti-rollback cache protects only against rollback after the first list. Mitigation: the Wallet publishes a signed list (empty if need be) on the first mandate delivery, so a list exists, and the operator can fetch a list before the Library starts.
+- **The nonce store filled by an attacker.** An attacker who requests many 402 responses can fill the 10000-entry book. Expired entries go first, then the oldest, so a legitimate nonce can be evicted and its holder must ask again. This is a denial of service. It is never an acceptance. Mitigation: the nonce lifetime is short, and the proxy can rate-limit.
+- **The facilitator and the Library as single points.** The public testnet facilitator and the one Library process can be down or slow. The payment then fails. Nothing is accepted without a decision.
+- **A person credential revoked by the Registry.** The Owner's list covers bindings and mandates only. If the Registry withdraws a person credential, the Gatekeeper has no list of that and keeps accepting the chain until the person credential expires. Mitigation: short person credential lifetime.
+- **The Owner device compromised.** An attacker who holds the unlocked Owner key can sign a mandate, an approval or a revocation. Passkey protection (see "Wallet: Owner key protection modes") is the only control. In Policy_Mode a script in the Wallet origin can sign without the gate.
+- **Sellers that have no Gatekeeper.** A seller without a challenge is paid under the agent-payments rules (mandate, limits, Owner asked outside them) and receives no presentation, so it cannot tell a trusted agent from an impostor. The agent never sends a chain to a seller that sent no challenge, or to another origin than the one asked.
+- **Request header size and proxies.** A paid retry carries `PAYMENT-SIGNATURE` (about 1.5 KiB), `TTT-Chain` (up to 6144 bytes), `TTT-Approval` (up to 3072 bytes) and ordinary client headers, about 11 KiB at the limits. Node 22 accepts 16 KiB of request headers by default. Some proxies allow only 8 KiB, and would refuse a paid retry with a 400 or 431 before it reaches the Library. The result is a denial of service for the agent, never an acceptance. Mitigation: raise the proxy's request header limit to at least 16 KiB (README, "Request header sizes"). A request above the Node limit gets a clean 431. To confirm after the live run: that the real proxy of the public deployment passes the largest paid retry.
+- **A Library message is untrusted text.** The rejection message and any page body go through the pay tool's sanitizer. A hostile shop can still write persuasive text for the model. It gains no payment authority.
+
+## Revocation list: host trust model
+
+Scope: how an Owner's revocations reach a verifier. The Owner signs a revocation list in the Wallet. The Registry stores and serves it. A verifier (the Gatekeeper, and the pay tool for the agent's own checks) fetches it. The Registry is an untrusted host.
+
+### What the signature gives
+
+The list is a JWS (`typ` of its own) signed with the Owner key, which the verifier reads from the Owner's `did:jwk`. The signed payload holds the Owner DID, a version, the issue time and the revoked ids (binding ids and mandate ids, at most 1000 and 96 KiB). The Seal checks the signature, the `typ`, the expected DID and the bounds. No other JWS kind verifies as a list, and a list verifies as no other kind.
+
+- **The host cannot forge a list.** Without the Owner key, it cannot add or remove an id, and a changed byte fails verification.
+- **The host cannot lower a version for a verifier that saw a newer one.** The verifier keeps the highest verified version per owner in `revocation-cache.json` (anti-rollback). A lower version, or the same version with other content, is refused with `revocation_rollback`, and the cache is used. The cache is written atomically before a new list is returned, so the rule also holds after a restart.
+- **A bad cache fails closed.** An unparsable or oversized cache file rejects every owner and is never replaced. A list is checked again on load.
+
+### What the host can still do
+
+- **Withhold or delay an update.** The host can answer with the older list, or not answer. The verifier then keeps using its newest verified copy. A revocation that the host holds back is not seen.
+- **Serve an old signed list to a verifier that never saw a newer one.** Every old list is a genuine signed list, so it verifies. Anti-rollback needs a first copy to compare with.
+- **Refuse service.** If the verifier has no verified list for an owner, it rejects (`revocation_unavailable`). The host can cause denial of service, never an acceptance.
+- **Learn which owner DIDs are checked.** The fetch carries the DID in the query (`GET /v1/revocations?did=`), so the host sees which owners a verifier asks about and when. The Registry's own logger does not log the DID, because the path is fixed. The verifier fetches at most once per owner per refresh interval unless it has no cached list.
+- **Lose data.** The Registry stores one file per owner on its disk. If the disk is lost, the Wallet re-sends its stored signed text when it sees the host is behind. The Wallet is the source of truth, so a lost file is restored by the Owner's device and never invented by the host.
+
+### What the verifier does
+
+- fetches with a 2 second timeout and a 128 KiB size limit, at most 4 fetches at once, with shared in-flight fetches;
+- verifies every list with the Seal and never trusts the host's answer about the version;
+- does not reject a verified list because of its age, so the age of the list is something the operator watches, not something the code enforces;
+- writes the cache before it returns a new list, and keeps the old list when the host fails or answers an older or invalid one;
+- syncs the verified ids into the agent's Guard revocation file (`syncGuardFile`): a union that never removes an id, a write only when the union differs, and an unparsable file is never overwritten.
+
+### Registry store
+
+The Registry keeps each list as `<sha256(did)>.jws` in `REGISTRY_DATA_DIR/revocations/`, written to a temporary file and renamed, mode 0600, under a mutex. It checks every file on start and serves only those that verify. It never deletes or rewrites a failing one. Caps: 1000 owners, 100 KiB per file, 16 MiB in total. A full store refuses a new owner and evicts nothing. A `PUT` with an equal or lower version is a conflict (409). Operationally: keep the directory on a disk that survives restarts, take a snapshot before the judging period, and keep it out of Git.
+
+### Residual risks
+
+- A withheld update delays a revocation for as long as the host withholds it. The Owner can check the host's version in the Wallet.
+- A first-time verifier is served what the host chooses. After that it can only move forward.
+- A host that is down leaves verifiers on their cached copy, and verifiers that never had one reject.
+- The host learns the DIDs checked and when. It learns no credential content.
+- The list protects binding and mandate ids only (see "Gatekeeper residual risks" for a revoked person credential).
+- To confirm after the live run: that a revocation made in the real Wallet reaches the deployed Library within the refresh interval, and that the deployed Library rejects the revoked mandate with the revocation code.
+
+### Live run
+
+To confirm after the live run: the results of the Owner's live check with the real Wallet, Crew and the deployed Library (a page inside the demo mandate, a notebook with the Owner's approval, a rejected agent refused before any settlement, a revocation seen by the Library, and the largest paid retry through the real proxy). Results are appended here with their date. Nothing in this section is claimed until then.

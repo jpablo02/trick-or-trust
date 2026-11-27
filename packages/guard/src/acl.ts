@@ -16,6 +16,8 @@ const PAY_KEY_FILE = 'pay-key.json';
 const MANDATES_FILE = 'mandates.json';
 const PAYMENT_SPEND_FILE = 'payment-spend.json';
 const PAYMENT_SPEND_LOCK_FILE = 'payment-spend.lock';
+const PERSON_FILE = 'person.json';
+const REVOCATION_CACHE_FILE = 'revocation-cache.json';
 export const STORE_FILES = [
   AGENT_KEY_FILE,
   BINDING_FILE,
@@ -25,6 +27,8 @@ export const STORE_FILES = [
   MANDATES_FILE,
   PAYMENT_SPEND_FILE,
   PAYMENT_SPEND_LOCK_FILE,
+  PERSON_FILE,
+  REVOCATION_CACHE_FILE,
 ] as const;
 
 export interface AclDeps {

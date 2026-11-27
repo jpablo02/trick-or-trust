@@ -9,9 +9,16 @@ import {
   type CredentialStatus,
   type RevocationFlowError,
 } from '../../flows/revocation.js';
+import {
+  publishDepsFrom,
+  revokeAndPublish,
+  retryPublish,
+  syncOnOpen,
+} from '../../flows/revocation-triggers.js';
 import type { UnlockDenial } from '../../unlock/gate.js';
 import { errors, labels, paymentUi, text } from '../messages.js';
 import { PolicyNotice } from '../PolicyNotice.js';
+import { PublishStatus, stateFromOutcome, stateFromSync, type PublishState } from '../PublishStatus.js';
 import { ProgressButton } from '../ProgressButton.js';
 import { routeHash } from '../router.js';
 import { useFlow, type FlowOutcome } from '../useFlow.js';
@@ -75,6 +82,18 @@ export function Agents(): JSX.Element {
   const [alsoMandates, setAlsoMandates] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | undefined>(undefined);
+  const [pub, setPub] = useState<PublishState>({ status: 'unknown' });
+  const [pubVersion, setPubVersion] = useState<number | undefined>(undefined);
+  const [pubBusy, setPubBusy] = useState(false);
+  const [pubFailed, setPubFailed] = useState(false);
+
+  const refreshVersion = useCallback(async (): Promise<void> => {
+    try {
+      setPubVersion(await store.getPublishedVersion());
+    } catch {
+      setPubVersion(undefined);
+    }
+  }, [store]);
 
   const load = useCallback(async (): Promise<Loaded> => {
     try {
@@ -110,20 +129,61 @@ export function Agents(): JSX.Element {
     };
   }, [load, gate]);
 
+  // Requirement 13.11: show the published version and whether the host has the list.
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      await refreshVersion();
+      const deps = publishDepsFrom(services);
+      if (deps === undefined) return;
+      const outcome = await syncOnOpen(deps);
+      const rev = await loadRevocationState(store).catch(() => undefined);
+      const listHasIds = rev !== undefined && rev.state === 'ready' && rev.list.ids.length > 0;
+      if (!live) return;
+      setPub(stateFromSync(outcome, listHasIds));
+      await refreshVersion();
+    })();
+    return () => {
+      live = false;
+    };
+  }, [services, store, refreshVersion]);
+
+  const retry = async (): Promise<void> => {
+    const deps = publishDepsFrom(services);
+    if (deps === undefined || pub.status !== 'not_published') return;
+    setPubBusy(true);
+    setPubFailed(false);
+    const outcome = await retryPublish(deps, pub.retry);
+    setPub(stateFromOutcome(outcome));
+    setPubFailed(!outcome.ok);
+    await refreshVersion();
+    setPubBusy(false);
+  };
+
   const flow = useFlow(async (): Promise<FlowOutcome> => {
     if (target === undefined) return { ok: false, reason: errors.revocation.failed };
-    const result = await revokeCredential(
-      {
-        id: target.id,
-        ...(alsoMandates && target.kind === 'binding' ? { alsoMandatesFor: target.agentDid } : {}),
-      },
-      { gate, store, ledger },
-    );
+    const args = {
+      id: target.id,
+      ...(alsoMandates && target.kind === 'binding' ? { alsoMandatesFor: target.agentDid } : {}),
+    };
+    // Requirement 13.3, with one Passkey check for the revoke, the signature and the publish.
+    // Without publish settings, only the local revocation runs, as before.
+    const publishDeps = publishDepsFrom(services);
+    const { result, publish } =
+      publishDeps !== undefined
+        ? await revokeAndPublish(args, publishDeps)
+        : { result: await revokeCredential(args, { gate, store, ledger }), publish: undefined };
     if (!result.ok) return { ok: false, reason: flowErrorMessage(result.error) };
     setLoaded(await load());
     setTarget(undefined);
     setAlsoMandates(false);
     setMessage({ ok: true, text: text.revocation.done });
+    // A failed publish keeps the id in the local list; the next open retries (13.7).
+    if (publish !== undefined) {
+      setPub(stateFromOutcome(publish));
+      setPubFailed(false);
+      await refreshVersion();
+    }
     return { ok: true };
   });
 
@@ -248,6 +308,7 @@ export function Agents(): JSX.Element {
       {loaded.state === 'ready' ? (
         <section aria-labelledby="revocation-list-title">
           <h2 id="revocation-list-title">{text.revocation.listTitle}</h2>
+          <PublishStatus state={pub} version={pubVersion} busy={pubBusy} failed={pubFailed} onRetry={() => void retry()} />
           <pre data-testid="revocation-list-text" style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>
             {loaded.listText}
           </pre>

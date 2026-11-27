@@ -20,6 +20,18 @@ export const PAY_OWN_CODES = [
   'response_too_large',
   'timeout',
   'payment_failed',
+  // Gatekeeper (gatekeeper spec, Requirements 17.2, 22.7).
+  'challenge_invalid',
+  'challenge_audience',
+  'challenge_expired',
+  'challenge_too_short',
+  'person_missing',
+  'person_expired',
+  'person_invalid',
+  'revocation_unavailable',
+  'gatekeeper_requires_mandate',
+  'chain_unavailable',
+  'gatekeeper_rejected',
 ] as const;
 export type PayOwnCode = (typeof PAY_OWN_CODES)[number];
 
@@ -75,6 +87,17 @@ const OWN_MESSAGES: Readonly<Record<PayOwnCode, string>> = {
   response_too_large: `Failed: the seller's answer is too large. ${NO_RETRY}`,
   timeout: `Failed: the seller did not answer in time. ${NO_RETRY}`,
   payment_failed: `Failed: the payment did not complete. ${NO_RETRY}`,
+  challenge_invalid: `Refused: the shop's challenge is missing or malformed. ${NO_RETRY}`,
+  challenge_audience: `Refused: the shop's challenge is for another shop. ${NO_RETRY}`,
+  challenge_expired: `Refused: the shop's challenge has expired or its expiry is not acceptable. ${NO_RETRY}`,
+  challenge_too_short: `Refused: the shop's challenge leaves too little time to ask the owner. ${NO_RETRY}`,
+  person_missing: `Refused: this agent has no stored proof of its owner for shops that ask for it. ${NO_RETRY}`,
+  person_expired: `Refused: the stored proof of the owner has expired. ${NO_RETRY}`,
+  person_invalid: `Refused: the stored proof of the owner did not pass its checks. ${NO_RETRY}`,
+  revocation_unavailable: `Refused: no verified revocation list is available. ${NO_RETRY}`,
+  gatekeeper_requires_mandate: `Refused: this shop needs a mandate that covers this payment. ${NO_RETRY}`,
+  chain_unavailable: `Refused: the agent's proof chain could not be built. ${NO_RETRY}`,
+  gatekeeper_rejected: `Refused: the shop's gatekeeper rejected this agent. ${NO_RETRY}`,
 };
 
 const GUARD_SET: ReadonlySet<string> = new Set(PAY_GUARD_CODES);
@@ -100,6 +123,10 @@ export interface PayError {
   readonly ok: false;
   readonly code: PayErrorCode;
   readonly message: string;
+  /** Only on `gatekeeper_rejected`: the Gatekeeper's code, when it is in the closed list. */
+  readonly rejection?: string;
+  /** Only on `gatekeeper_rejected`: the shop's answer as untrusted, bounded text (`sanitizeBody`). */
+  readonly body?: string;
 }
 
 export function payError(code: PayErrorCode): PayError {

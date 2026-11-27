@@ -2,7 +2,9 @@
 // Pay_Key address, run the receive checks on one credential, store it, print a summary. A failure names the failed check and
 // stores nothing. No message holds credential text or a path.
 import { loadBinding, resolveStoreDir, type LoadedBinding } from '@trick-or-trust/guard';
-import { formatUsdc } from '@trick-or-trust/seal';
+import { formatUsdc, type RevocationList } from '@trick-or-trust/seal';
+import { checkPerson, parseDelivery, type PersonCheck } from '../delivery.js';
+import { writePersonStore } from '../person-store.js';
 import { addMandate } from '../mandate-store.js';
 import { checkMandate, loadRevocationList, type MandateCheck } from '../mandates.js';
 import { readPayKeyPublic } from '../pay-key.js';
@@ -47,13 +49,32 @@ export const MANDATE_MESSAGES = {
   usageReceive: 'usage: ttt-pay mandate receive [--relay <origin>]\n',
   usage: 'usage: ttt-pay mandate receive | mandate import <file|->\n',
   inputUnreadable: 'Error: the mandate input cannot be read. Nothing was stored.',
+  personStored: 'Person presentation stored.',
+  personAbsent: 'No person presentation came with this mandate. Gatekeeper shops will refuse the agent until one is delivered.',
+  personRefused: 'Person presentation not stored: the "{check}" check failed ({why}). The mandate was stored.',
+  personStoreFailed: 'Person presentation not stored: the person store cannot be written. The mandate was stored.',
 } as const;
+
+/** One fixed sentence per person check. No credential text, no name. */
+export const PERSON_CHECK_MESSAGES: Readonly<Record<PersonCheck, string>> = {
+  registry: 'TTT_REGISTRY_DID is not set or is not valid',
+  format: 'the text is not a person presentation',
+  signature: 'the signature is not valid',
+  issuer: 'the presentation was not issued by the Registry in TTT_REGISTRY_DID',
+  expiry: 'the person credential is expired or not valid yet',
+  revocation_list: 'the revocation list cannot be read',
+  revoked: 'the person credential is revoked',
+  subject: 'the person credential is not for the Owner of this agent',
+  verification: 'the person presentation could not be verified',
+};
 
 export interface IntakeContext {
   readonly storeDir: string;
   readonly revocationsPath: string | undefined;
   readonly binding: LoadedBinding;
   readonly payerAddress: string;
+  /** `TTT_REGISTRY_DID`, when set. Needed to check a person presentation. */
+  readonly registryDid: string | undefined;
 }
 
 export type IntakeSetup = { readonly ok: true; readonly context: IntakeContext } | { readonly ok: false; readonly message: string };
@@ -69,12 +90,22 @@ export async function loadIntakeContext(deps: CommandDeps): Promise<IntakeSetup>
   if (!key.ok) return { ok: false, message: key.reason === 'missing' ? MANDATE_MESSAGES.noKey : MANDATE_MESSAGES.badKey };
   const binding = await loadBinding({ clock: deps.clock, fs: deps.fs, agentStore, revocationsPath, dpapi: dpapiOf(deps) });
   if (!binding.ok) return { ok: false, message: MANDATE_MESSAGES.bindingUnusable.replace('{code}', binding.code) };
-  return { ok: true, context: { storeDir, revocationsPath, binding: binding.value, payerAddress: key.address } };
+  return { ok: true, context: { storeDir, revocationsPath, binding: binding.value, payerAddress: key.address, registryDid: config.value.registryDid } };
 }
 
-/** Runs the receive checks on one credential, stores it and prints the summary. Returns the exit code. */
-export async function acceptCredential(deps: CommandDeps, context: IntakeContext, credential: string): Promise<0 | 1> {
+/**
+ * Runs the receive checks on one delivery (an envelope or a plain mandate credential), stores the mandate and, when every
+ * check passes, the person presentation, and prints the summary. A failing person presentation is reported by a fixed line
+ * and never stops the mandate. A failing mandate stores nothing. Returns the exit code.
+ */
+export async function acceptCredential(deps: CommandDeps, context: IntakeContext, delivery: string): Promise<0 | 1> {
   const { out } = deps;
+  const parsed = parseDelivery(delivery);
+  if (parsed.kind === 'invalid') {
+    out.writeError(`${MANDATE_MESSAGES.refused.replace('{check}', 'format').replace('{why}', CHECK_MESSAGES.format)}\n`);
+    return 1;
+  }
+  const credential = parsed.mandate;
   const revocations = await loadRevocationList(deps.fs, context.revocationsPath);
   const checked = revocations.ok
     ? await checkMandate({ credential, revocations: revocations.value, now: deps.clock.now(), binding: context.binding, payerAddress: context.payerAddress })
@@ -98,5 +129,29 @@ export async function acceptCredential(deps: CommandDeps, context: IntakeContext
       expiry: new Date(exp * 1000).toISOString(),
     })}\n`,
   );
+  await storePerson(deps, context, parsed.kind === 'envelope' ? parsed.person : undefined, revocations.ok ? revocations.value : undefined);
   return 0;
+}
+
+/** Checks and stores the person presentation of a delivery. Reports by fixed lines only; never changes the exit code. */
+async function storePerson(deps: CommandDeps, context: IntakeContext, presentation: string | undefined, revocations: RevocationList | undefined): Promise<void> {
+  const { out } = deps;
+  if (presentation === undefined) {
+    out.write(`${MANDATE_MESSAGES.personAbsent}\n`);
+    return;
+  }
+  const checked = await checkPerson({
+    presentation,
+    registryDid: context.registryDid,
+    revocations,
+    now: deps.clock.now(),
+    ownerKey: context.binding.ownerKey,
+  });
+  if (!checked.ok) {
+    out.writeError(`${MANDATE_MESSAGES.personRefused.replace('{check}', checked.check).replace('{why}', PERSON_CHECK_MESSAGES[checked.check])}\n`);
+    return;
+  }
+  const written = await writePersonStore(deps.fs, context.storeDir, presentation);
+  if (written.ok) out.write(`${MANDATE_MESSAGES.personStored}\n`);
+  else out.writeError(`${MANDATE_MESSAGES.personStoreFailed}\n`);
 }

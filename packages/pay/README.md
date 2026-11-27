@@ -1,6 +1,6 @@
 # Pay
 
-`ttt-pay` lets an AI agent pay for x402 resources on a testnet, inside limits its Owner signed. It is an MCP server with one tool, `pay_x402`, plus a small command line to create the agent's payment key and to receive the Owner's payment mandate.
+`ttt-pay` lets an AI agent pay for x402 resources on a testnet, inside limits its Owner signed. It is an MCP server with one tool, `pay_x402`, plus a small command line to create the agent's payment key, receive the Owner's payment mandate and person presentation, and sync the Owner's revocation list (`ttt-pay keygen | mandate receive | mandate import | revocations sync`).
 
 Every payment decision is plain code, never an LLM: the agent can only spend inside a mandate the Owner signed in the Wallet, and anything else needs the Owner's signature on the phone or is refused. Everything runs on Base Sepolia with test USDC, never real money.
 
@@ -30,17 +30,19 @@ You need a bound agent first: do steps 1 to 3 of the [Guard install](../guard/RE
    ```
    It shows a QR code and a one-line `trickortrust://mandate?...` text. In the Wallet, scan the code (or paste the line into the Scan screen), set the seller, the amount per payment, the amount per day and the dates, and sign with your passkey. The command waits up to 5 minutes, checks the mandate and stores it. It needs `TTT_RELAY_ORIGIN` (or `--relay <origin>`).
 
+   The Relay hands the command a delivery envelope, `{"v":1,"mandate":"...","person":"..."}` (at most 6144 bytes). The `mandate` is the Owner's signed mandate. The optional `person` is the Owner's person presentation (see [The person presentation](#the-person-presentation)). A plain mandate credential without an envelope is accepted too.
+
    If the Relay path does not work, use the fallback. In the Wallet, open the mandate under Agents and press "Copy mandate". Paste the text into a file, then run:
    ```
    ttt-pay mandate import mandate.txt
    ```
-   Use `-` instead of a file name to read from standard input. `import` runs the same checks as `receive`. A mandate that fails a check is not stored, and the message names the check (for example `signature`, `expiry`, `revoked`, `payer`).
+   Use `-` instead of a file name to read from standard input. `import` accepts an envelope or a plain mandate and runs the same checks as `receive`. A mandate that fails a check is not stored, and the message names the check (for example `signature`, `expiry`, `revoked`, `payer`).
 
 A mandate names one payer address. If you create a new key, ask the Owner for a new mandate.
 
 ## Settings
 
-Put these in the Guard env file (`~/.trick-or-trust/guard.env`) or in the process environment. The process environment wins. Empty values count as unset. They are the Guard's variables (see the [Guard settings](../guard/README.md#environment-variables)) plus two new ones.
+Put these in the Guard env file (`~/.trick-or-trust/guard.env`) or in the process environment. The process environment wins. Empty values count as unset. Most are the Guard's variables (see the [Guard settings](../guard/README.md#environment-variables)). `TTT_REVOCATIONS_URL` and `TTT_REGISTRY_DID` are read by the pay tool only.
 
 | Variable | Needed for | Purpose |
 |---|---|---|
@@ -49,6 +51,8 @@ Put these in the Guard env file (`~/.trick-or-trust/guard.env`) or in the proces
 | `TTT_GUARD_LOG` | optional | Path of the log. Default `<store>/guard.log` |
 | `TTT_GUARD_RETRY_COOLDOWN` | optional | Seconds a declined payment is refused without asking the Owner again. Integer 1 to 86400, default 600 |
 | `TTT_GUARD_DENIAL_BURST` | optional | Denials inside the cooldown window that pause every new request. Integer 1 to 20, default 3 |
+| `TTT_REVOCATIONS_URL` | Gatekeeper shops, `revocations sync` | Base URL of the revocation host that publishes the Owner's signed revocation list. `https`, or `http` only on a loopback host. `ttt-pay revocations sync` fails without it |
+| `TTT_REGISTRY_DID` | Gatekeeper shops, person presentation | The `did:jwk:` identifier of the Registry whose key signs person credentials. Without it a person presentation cannot be checked or stored, and Gatekeeper shops refuse the agent |
 | `TTT_WORKSPACE_ROOT` | optional | Validated like the Guard's. Payment decisions do not use it |
 | `TTT_RELAY_ORIGIN` | ask, notice | Origin of the Relay that carries the approval challenge. Also used by `mandate receive` |
 | `TTT_WALLET_URL` | ask, notice | Wallet URL used to build the approval link |
@@ -94,6 +98,8 @@ The server `ttt-pay` has exactly one tool.
 | Binding, settings and log | `binding_invalid`, `binding_missing`, `binding_unverifiable`, `key_store_unreadable`, `revocation_unreadable`, `config_missing`, `config_invalid`, `relay_origin_insecure`, `time_budget`, `log_unavailable`, `internal_error`, `internal_timeout` |
 | The Owner | `owner_declined`, `owner_no_answer`, `owner_paused`, `retry_cooldown`, `signature_mismatch`, `response_expired`, `response_mismatch`, `response_rejected`, `relay_unreachable`, `relay_unavailable`, `relay_rejected`, `relay_bad_answer`, `notify_failed` |
 | The seller | `fetch_failed`, `response_too_large`, `timeout`, `payment_failed` |
+| Gatekeeper challenge | `challenge_invalid`, `challenge_audience`, `challenge_expired`, `challenge_too_short` |
+| Gatekeeper proofs | `person_missing`, `person_expired`, `person_invalid`, `revocation_unavailable`, `gatekeeper_requires_mandate`, `chain_unavailable`, `gatekeeper_rejected` |
 
 `payment_failed` means a payment was signed but the seller did not settle it. The spend stays counted in the ledger, which can only make the limits tighter.
 
@@ -132,13 +138,46 @@ The text is built from checked facts only. A failed or slow notice is logged as 
 
 ### Revocations
 
-The pay tool reads revocations only from the file in `TTT_GUARD_REVOCATIONS`, on every payment. It never fetches a list, and the Relay does not hold one. Until the gatekeeper publishes signed lists, a revocation made in the Wallet reaches the agent only when you copy the list:
+Two sources feed the revocation check, and the pay tool uses their union on every payment:
 
-1. In the Wallet, open the Revocation list and press "Copy the list".
-2. Save the text as a file, for example `~/.trick-or-trust/revocations.txt`.
-3. Set `TTT_GUARD_REVOCATIONS` to that path and copy the list again after every new revocation.
+- **The Owner's signed list.** With `TTT_REVOCATIONS_URL` set, the tool fetches the Owner's list from the revocation host. It checks the Owner's signature and keeps a cache that refuses an older version than the one it already has (anti-rollback). If the host cannot be reached, the cached verified list is used. With no verified list at all, a Gatekeeper payment is refused with `revocation_unavailable`.
+- **The Guard file** in `TTT_GUARD_REVOCATIONS`, read on every payment.
 
-A revocation you did not copy is not seen by the agent. A stored mandate is checked again on every payment, so a mandate listed in the file stops working with the next call.
+Refresh the signed list and copy it into the Guard file with:
+
+```
+ttt-pay revocations sync
+```
+
+It needs `TTT_REVOCATIONS_URL` and a usable binding (the binding tells it whose list to fetch). It prints the list version and the number of ids, never the list text, then one line about the Guard file (updated, unchanged, `TTT_GUARD_REVOCATIONS` not set, or not changed because the file could not be parsed, read or written). Exit code 0 means a verified list exists. Exit code 1 means none is available or the settings or binding cannot be used.
+
+Without `TTT_REVOCATIONS_URL`, the manual path still works: in the Wallet, open the Revocation list, press "Copy the list", save the text as a file, set `TTT_GUARD_REVOCATIONS` to that path and copy again after every new revocation. A revocation that reaches neither source is not seen by the agent. A stored mandate is checked again on every payment, so a revoked mandate stops working with the next call.
+
+## The person presentation
+
+Some shops want to know who the agent works for. The agent shows them the Owner's name and nothing else, using selective disclosure: a person presentation is an SD-JWT VC presentation of the Owner's person credential that discloses only the name.
+
+- **Delivery.** The Wallet puts the presentation in the `person` field of the delivery envelope. `ttt-pay mandate receive` and `mandate import` check it and store it.
+- **Checks.** Signature, issuer (the Registry in `TTT_REGISTRY_DID`), dates, the revocation list, and that the credential's subject is the Owner of this agent's binding. A presentation that fails is not stored. The mandate is still stored, and the command prints one fixed line naming the failed check. A delivery without a presentation prints a line saying Gatekeeper shops will refuse the agent until one arrives.
+- **Storage.** `person.json` in the agent store: `{ "v": 1, "presentation": "..." }`, at most 8 KiB, mode 0600, written atomically. It holds the presentation, never the undisclosed claims.
+- **Use.** The chain for a Gatekeeper shop reads `person.json` again and verifies it against the clock and the revocation list before it is sent. An expired, invalid or missing presentation gives `person_expired`, `person_invalid` or `person_missing`.
+
+## Gatekeeper shops
+
+A Gatekeeper is a verifier in front of an x402 shop. `pay_x402` detects one from the `TTT-Challenge` header on the shop's 402 answer. The presentation chain is modelled on SD-JWT VC presentations and aligned with the OID4VP idea of a verifier challenge (an audience and a single-use nonce). It is not an OID4VP exchange and is not compliant with it.
+
+How a call goes when the 402 carries a challenge:
+
+1. **Challenge.** `TTT-Challenge` has the form `v=1; nonce=...; audience=...; exp=...` (at most 512 characters). The tool refuses it unless the audience is exactly the shop's origin and the expiry is in the future and at most 300 seconds ahead. A 402 without the header is a normal x402 payment, decided as described above.
+2. **Local checks.** The binding, the verified revocation list (see above), the stored person presentation and the stored mandates are checked before anything is signed. Any failure denies with a fixed code.
+3. **Decision.** The same mandate rules as above apply: allow inside a mandate, ask the Owner over a limit, deny otherwise.
+4. **Over-limit purchases need approval.** Only the reasons "over the per-payment limit" and "over the per-day limit" can be approved. The Owner signs an approval for this one purchase, and the tool sends it in `TTT-Approval`. A purchase with no mandate for that shop is refused with `gatekeeper_requires_mandate`. The approval deadline is the usual one, capped to 10 seconds before the challenge expires. With less than 20 seconds left, the tool refuses with `challenge_too_short` and does not ask.
+5. **Chain.** The paid retry carries `TTT-Chain: v=1; nonce=...; person=...; binding=...; agent=...` (at most 6144 bytes). `person` is the person presentation, `binding` the agent's binding and `agent` the agent's key-binding proof for this audience and nonce. The Gatekeeper checks the whole chain with the Seal and checks that the x402 payer is the mandate's payer address before it accepts any payment.
+6. **Refusal.** If the Gatekeeper refuses, the tool returns `gatekeeper_rejected`. The error carries a `rejection` field only when the shop's `TTT-Rejection` header holds one of the Gatekeeper's fixed codes, and a `body` field with the shop's answer as untrusted, truncated text.
+
+Gatekeeper rejection codes (the `rejection` field): `no_letter`, `bad_message`, `challenge_unknown`, `challenge_used`, `bad_signature`, `wrong_key`, `expired`, `revoked`, `revocation_unavailable`, `chain_broken`, `wrong_audience`, `wrong_shop`, `wrong_payer`, `wrong_network`, `wrong_asset`, `price_mismatch`, `payload_unreadable`, `amount_exceeded`, `daily_limit_exceeded`, `outside_dates`, `approval_invalid`, `store_unavailable`, `internal`. Any other value is dropped.
+
+The approval and the chain exist only for the one call. They are never written to disk, logged or put in a tool result.
 
 ## Register `ttt-pay` in Kiro Crew and the Kiro IDE
 

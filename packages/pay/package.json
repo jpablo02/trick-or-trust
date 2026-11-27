@@ -29,6 +29,7 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
     "@trick-or-trust/guard": "workspace:*",
+    "@trick-or-trust/revocation": "workspace:*",
     "@trick-or-trust/seal": "workspace:*",
     "@x402/core": "2.31.0",
     "@x402/evm": "2.31.0",

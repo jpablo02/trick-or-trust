@@ -43,6 +43,13 @@ export interface AskOwnerResult {
   readonly outcome: AskOutcome;
   /** Empty until the Relay accepted the Challenge. */
   readonly challengeId: string;
+  /** Present only on exit 0: the Challenge and the Owner's verified answer. The Guard ignores it; the pay tool keeps it in memory. */
+  readonly evidence?: AskEvidence;
+}
+
+export interface AskEvidence {
+  readonly challenge: Challenge;
+  readonly jws: string;
 }
 
 type Step<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly outcome: AskOutcome };
@@ -159,5 +166,7 @@ export async function askOwner(
   if (answerKind(jws.value) === 'decline') {
     return done(await verifyDecline(deps, jws.value, challenge.value, binding.ownerKey, request.deadlineAt));
   }
-  return done(await verifyAnswer(deps, jws.value, challenge.value, binding.ownerKey));
+  const outcome = await verifyAnswer(deps, jws.value, challenge.value, binding.ownerKey);
+  if (outcome.exit !== 0) return done(outcome);
+  return { outcome, challengeId, evidence: { challenge: challenge.value, jws: jws.value } };
 }

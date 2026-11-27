@@ -29,6 +29,8 @@ export interface GuardedFetchOptions {
   readonly fetchImpl?: typeof fetch;
   readonly timeoutMs?: number;
   readonly maxBytes?: number;
+  /** Lower-case names of response headers to pass on besides `PASSED_RESPONSE_HEADERS` (the Gatekeeper headers). */
+  readonly extraResponseHeaders?: readonly string[];
 }
 
 const capped = new WeakSet<Response>();
@@ -77,9 +79,9 @@ function concat(chunks: readonly Uint8Array[], size: number): Uint8Array {
   return out;
 }
 
-function passedHeaders(source: Headers): Headers {
+function passedHeaders(source: Headers, extra: readonly string[]): Headers {
   const out = new Headers();
-  for (const name of PASSED_RESPONSE_HEADERS) {
+  for (const name of [...PASSED_RESPONSE_HEADERS, ...extra]) {
     const value = source.get(name);
     if (value !== null && value.length <= MAX_HEADER_VALUE_LENGTH) out.set(name, value);
   }
@@ -96,6 +98,7 @@ export function createGuardedFetch(options: GuardedFetchOptions = {}): (input: s
   const fetchImpl = options.fetchImpl ?? fetch;
   const timeoutMs = options.timeoutMs ?? FETCH_TIMEOUT_MS;
   const maxBytes = options.maxBytes ?? MAX_RESPONSE_BYTES;
+  const extraHeaders = options.extraResponseHeaders ?? [];
 
   return async (input, init) => {
     let request: Request;
@@ -138,7 +141,7 @@ export function createGuardedFetch(options: GuardedFetchOptions = {}): (input: s
 
       const result = new Response(NULL_BODY_STATUSES.has(response.status) ? null : read.bytes, {
         status: response.status,
-        headers: passedHeaders(response.headers),
+        headers: passedHeaders(response.headers, extraHeaders),
       });
       if (read.capped) capped.add(result);
       return result;

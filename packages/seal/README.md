@@ -33,9 +33,9 @@ interface NonceStore {
 
 ## Failure reasons
 
-`FAILURE_REASONS` is the closed set of 31 values:
+`FAILURE_REASONS` is the closed set of 32 values:
 
-`invalid_input`, `invalid_did`, `invalid_jwk`, `invalid_expiry`, `invalid_limits`, `invalid_signature`, `untrusted_issuer`, `expired`, `revoked`, `revocation_unavailable`, `store_unavailable`, `nonce_mismatch`, `challenge_mismatch`, `nonce_reused`, `key_binding_missing`, `key_binding_mismatch`, `audience_mismatch`, `claim_not_found`, `chain_broken`, `action_not_allowed`, `counterparty_not_allowed`, `duration_exceeded`, `outside_date_range`, `invalid_revocation_list`, `invalid_identifier`, `verification_error`, and the payment reasons `amount_exceeded`, `network_not_allowed`, `asset_not_allowed`, `payer_not_allowed`, `daily_limit_exceeded`.
+`invalid_input`, `invalid_did`, `invalid_jwk`, `invalid_expiry`, `invalid_limits`, `invalid_signature`, `untrusted_issuer`, `expired`, `revoked`, `revocation_unavailable`, `store_unavailable`, `nonce_mismatch`, `challenge_mismatch`, `nonce_reused`, `key_binding_missing`, `key_binding_mismatch`, `audience_mismatch`, `claim_not_found`, `chain_broken`, `action_not_allowed`, `counterparty_not_allowed`, `duration_exceeded`, `outside_date_range`, `invalid_revocation_list`, `invalid_identifier`, `verification_error`, and the payment reasons `amount_exceeded`, `network_not_allowed`, `asset_not_allowed`, `payer_not_allowed`, `daily_limit_exceeded`, and `revocation_rollback` (a signed revocation list older than, or different at the same version from, the cached one).
 
 Every async function below can additionally return `invalid_input` and `verification_error` through the common guard. Those two are omitted from the "Failures" columns unless they are the main reason.
 

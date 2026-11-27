@@ -1,0 +1,30 @@
+{
+  "name": "@trick-or-trust/gatekeeper-e2e",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest --run"
+  },
+  "dependencies": {
+    "@trick-or-trust/gatekeeper": "workspace:*",
+    "@trick-or-trust/guard": "workspace:*",
+    "@trick-or-trust/pay": "workspace:*",
+    "@trick-or-trust/registry": "workspace:*",
+    "@trick-or-trust/seal": "workspace:*",
+    "@x402/core": "2.31.0",
+    "@x402/evm": "2.31.0",
+    "@x402/hono": "2.31.0",
+    "hono": "4.13.19"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.5",
+    "typescript": "7.0.2",
+    "vitest": "5.1.1"
+  }
+}

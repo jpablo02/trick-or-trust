@@ -1,6 +1,12 @@
-export type GrantPurpose = 'proof' | 'binding' | 'challenge' | 'mandate' | 'revoke';
-/** The steps a grant allows, in order. One purpose, or exactly the pair that approves a challenge and issues its mandate. */
-export type GrantSteps = readonly [GrantPurpose] | readonly ['challenge', 'mandate'];
+export type GrantPurpose = 'proof' | 'binding' | 'challenge' | 'mandate' | 'revoke' | 'revocation-list';
+/**
+ * The steps a grant allows, in order. One purpose, the pair that approves a challenge and issues its
+ * mandate, or the pair that revokes and signs the revocation list.
+ */
+export type GrantSteps =
+  | readonly [GrantPurpose]
+  | readonly ['challenge', 'mandate']
+  | readonly ['revoke', 'revocation-list'];
 export interface Grant {
   readonly id: string;
   readonly steps: GrantSteps;
