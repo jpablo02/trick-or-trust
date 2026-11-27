@@ -18,6 +18,8 @@ export interface Config {
   storeMaxEntries: number;
   /** Exact origins (scheme, host, port) allowed for CORS on the Wallet-facing routes. Empty means no CORS headers. */
   allowedOrigins: readonly string[];
+  /** Directory of the revocation store (`REGISTRY_DATA_DIR`). Absent when unset or blank: the revocation routes answer 503. */
+  dataDir?: string;
 }
 
 /** Names the offending variable only; never contains a value. */
@@ -100,6 +102,9 @@ export function loadConfig(env: Record<string, string | undefined>): ConfigResul
   const allowedOrigins = parseOrigins(env['REGISTRY_ALLOWED_ORIGINS']);
   if (allowedOrigins === undefined) return bad('REGISTRY_ALLOWED_ORIGINS');
 
+  // Unset or blank means "no persistence"; the value is used as given (trimmed).
+  const dataDir = required(env, 'REGISTRY_DATA_DIR')?.trim();
+
   return {
     ok: true,
     value: {
@@ -115,6 +120,7 @@ export function loadConfig(env: Record<string, string | undefined>): ConfigResul
       nonceMaxEntries,
       storeMaxEntries,
       allowedOrigins,
+      ...(dataDir === undefined ? {} : { dataDir }),
     },
   };
 }

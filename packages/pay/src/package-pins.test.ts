@@ -90,6 +90,7 @@ describe('pay package pins', () => {
     expect(Object.keys(pins('dependencies')).sort()).toEqual([
       '@modelcontextprotocol/sdk',
       '@trick-or-trust/guard',
+      '@trick-or-trust/revocation',
       '@trick-or-trust/seal',
       '@x402/core',
       '@x402/evm',

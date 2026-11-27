@@ -3,7 +3,8 @@ import * as fc from 'fast-check';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildPaymentPurpose, parsePaymentPurpose } from '@trick-or-trust/guard/wire';
 import type { PaymentPurpose } from '@trick-or-trust/guard/wire';
-import { PAYMENT_ASSET, PAYMENT_NETWORK, formatUsdc } from '@trick-or-trust/seal';
+import { PAYMENT_ASSET, PAYMENT_NETWORK, buildGatekeeperPurpose, formatUsdc } from '@trick-or-trust/seal';
+import type { GatekeeperPurpose } from '@trick-or-trust/seal';
 import { AppProvider, type AppServices } from '../../app-context.js';
 import { loadWalletConfig } from '../../config.js';
 import { MemoryKeyStore } from '../../store/memory-store.js';
@@ -12,7 +13,7 @@ import { GrantLedger } from '../../unlock/grant-ledger.js';
 import { clearIncomingChallenges } from '../challenge-inbox.js';
 import { guardApproval, labels, paymentUi } from '../messages.js';
 import { GuardApproval } from './GuardApproval.js';
-import { PaymentSummary, isTestnetPayment, paymentAmountText } from './PaymentSummary.js';
+import { PaymentSummary, isTestnetPayment, parseSummaryPurpose, paymentAmountText } from './PaymentSummary.js';
 vi.mock('@simplewebauthn/browser', () => ({
   browserSupportsWebAuthn: () => true,
   platformAuthenticatorIsAvailable: async () => true,
@@ -190,5 +191,70 @@ describe('GuardApproval with a payment purpose', () => {
     await approvalRig('Book a visit');
     expect(screen.getByTestId('approve-purpose').textContent).toBe('Book a visit');
     expect(approveBtn().disabled).toBe(false);
+  });
+});
+
+const NONCE = 'AbCdEfGhIjKlMnOpQrStUv';
+const v2Facts = (over: Partial<GatekeeperPurpose> = {}): GatekeeperPurpose => ({
+  origin: 'https://shop.example',
+  payTo: PAY_TO,
+  amount: 50_000,
+  asset: PAYMENT_ASSET,
+  network: PAYMENT_NETWORK,
+  reason: 'over_payment_limit',
+  nonce: NONCE,
+  ...over,
+});
+const v2Text = (f: GatekeeperPurpose): string => {
+  const r = buildGatekeeperPurpose(f);
+  if (!r.ok) throw new Error(r.error);
+  return r.value;
+};
+
+describe('PaymentSummary with a ttt-pay/2 purpose', () => {
+  it('shows the same fields, the one-purchase line, and never the nonce', () => {
+    const p = parseSummaryPurpose(v2Text(v2Facts()));
+    if (p === undefined) throw new Error('parse');
+    const { container } = render(<PaymentSummary purpose={p} />);
+    expect(screen.getByTestId('payment-store').textContent).toBe('https://shop.example');
+    expect(screen.getByTestId('payment-amount').textContent).toBe('0.05 USDC (50000 base units)');
+    expect(screen.getByTestId('payment-asset').textContent).toContain(PAYMENT_ASSET);
+    expect(screen.getByTestId('payment-network').textContent).toContain(PAYMENT_NETWORK);
+    expect(screen.getByTestId('payment-payto').textContent).toBe(PAY_TO);
+    expect(screen.getByTestId('payment-reason').textContent).toBe(paymentUi.reasons.over_payment_limit);
+    expect(screen.getByTestId('payment-one-only').textContent).toBe(paymentUi.oneOnlyShop);
+    expect(container.textContent).not.toContain(NONCE);
+  });
+  it('flags another network or asset', () => {
+    for (const over of [{ network: 'eip155:1' }, { asset: OTHER_ASSET }]) {
+      cleanup();
+      const p = parseSummaryPurpose(v2Text(v2Facts(over)));
+      if (p === undefined) throw new Error('parse');
+      render(<PaymentSummary purpose={p} />);
+      expect(screen.getByTestId('payment-not-testnet').textContent).toBe(paymentUi.notTestNetwork);
+    }
+  });
+  it('parses v1 and v2 and nothing else', () => {
+    expect(parseSummaryPurpose(purposeOf(facts()))).toEqual(facts());
+    expect(parseSummaryPurpose(v2Text(v2Facts()))).toEqual(v2Facts());
+    expect(parseSummaryPurpose(v2Text(v2Facts()) + ' extra')).toBeUndefined();
+    expect(parseSummaryPurpose('ttt-pay/3 s=x')).toBeUndefined();
+  });
+});
+
+describe('GuardApproval with a ttt-pay/2 purpose', () => {
+  it('shows the summary without the nonce and enables Approve on the test network', async () => {
+    await approvalRig(v2Text(v2Facts()));
+    expect(screen.getByTestId('payment-one-only').textContent).toBe(paymentUi.oneOnlyShop);
+    expect(screen.getByTestId('payment-summary').textContent).not.toContain(NONCE);
+    expect(approveBtn().disabled).toBe(false);
+  });
+  it('keeps Approve disabled for another network or asset; Deny stays enabled', async () => {
+    for (const over of [{ network: 'eip155:1' }, { asset: OTHER_ASSET }]) {
+      cleanup();
+      await approvalRig(v2Text(v2Facts(over)));
+      expect(approveBtn().disabled).toBe(true);
+      expect(denyBtn().disabled).toBe(false);
+    }
   });
 });

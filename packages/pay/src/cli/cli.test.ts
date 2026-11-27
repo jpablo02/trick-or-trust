@@ -13,8 +13,8 @@ const collect = () => {
 };
 
 describe('runCli', () => {
-  it('has one table with serve, keygen and mandate wired', () => {
-    expect(Object.keys(COMMANDS).sort()).toEqual(['keygen', 'mandate', 'serve']);
+  it('has one table with serve, keygen, mandate and revocations wired', () => {
+    expect(Object.keys(COMMANDS).sort()).toEqual(['keygen', 'mandate', 'revocations', 'serve']);
   });
 
   it('keygen and mandate refuse unknown arguments with a fixed usage line and exit code 2', async () => {

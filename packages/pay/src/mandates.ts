@@ -152,14 +152,25 @@ export type RevocationRead =
  * Reads the local revocation list in `TTT_GUARD_REVOCATIONS` (checked on every decision). No path means no
  * revocations. A path that cannot be read or parsed fails closed.
  */
-export async function loadRevocationList(fs: PayFs, path: string | undefined): Promise<RevocationRead> {
-  if (path === undefined || path.length === 0) return { ok: true, value: emptyRevocationList() };
-  try {
-    const parsed = parseRevocationList(await fs.readFile(path, MAX_REVOCATION_FILE_BYTES));
-    return parsed.ok ? { ok: true, value: parsed.value } : { ok: false, code: 'revocation_unreadable' };
-  } catch {
-    return { ok: false, code: 'revocation_unreadable' };
+export async function loadRevocationList(
+  fs: PayFs,
+  path: string | undefined,
+  /** The verified list of the Revocation_Cache (gatekeeper Requirement 15.5). Its ids are added to the file's. */
+  verified?: RevocationList | undefined,
+): Promise<RevocationRead> {
+  let fileList = emptyRevocationList();
+  if (path !== undefined && path.length > 0) {
+    try {
+      const parsed = parseRevocationList(await fs.readFile(path, MAX_REVOCATION_FILE_BYTES));
+      if (!parsed.ok) return { ok: false, code: 'revocation_unreadable' };
+      fileList = parsed.value;
+    } catch {
+      return { ok: false, code: 'revocation_unreadable' };
+    }
   }
+  if (verified === undefined || verified.ids.length === 0) return { ok: true, value: fileList };
+  const union = parseRevocationList(JSON.stringify({ v: 1, ids: [...fileList.ids, ...verified.ids] }));
+  return union.ok ? { ok: true, value: union.value } : { ok: false, code: 'revocation_unreadable' };
 }
 
 export interface LoadVerifiedInput {
@@ -168,6 +179,8 @@ export interface LoadVerifiedInput {
   readonly agentStore: string | undefined;
   /** `TTT_GUARD_REVOCATIONS` after the config merge. */
   readonly revocationsPath: string | undefined;
+  /** The verified list of the Revocation_Cache, when there is one. Added to the Guard file's ids. */
+  readonly verifiedList?: RevocationList | undefined;
   readonly now: number;
   readonly binding: MandateBinding;
   readonly payerAddress: string;
@@ -182,7 +195,7 @@ export type LoadVerifiedResult =
  * that cannot be trusted is a failure (the payment is denied), never an empty set (which would ask the Owner).
  */
 export async function loadVerifiedMandates(input: LoadVerifiedInput): Promise<LoadVerifiedResult> {
-  const revocations = await loadRevocationList(input.fs, input.revocationsPath);
+  const revocations = await loadRevocationList(input.fs, input.revocationsPath, input.verifiedList);
   if (!revocations.ok) return revocations;
   const store = await readMandateStore(input.fs, resolveStoreDir(input.fs, input.agentStore));
   if (!store.ok) return store;

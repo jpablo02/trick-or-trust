@@ -49,6 +49,21 @@ describe('MemoryKeyStore', () => {
     expect(JSON.stringify(rec)).not.toContain('secret-code');
   });
 
+  it('keeps the signed list and published version apart from the list text, and deleteAll clears them', async () => {
+    const s = new MemoryKeyStore();
+    expect(await s.getSignedList()).toBeUndefined();
+    expect(await s.getPublishedVersion()).toBeUndefined();
+    await s.setRevocationListText('list');
+    await s.setSignedList('a.b.c');
+    await s.setPublishedVersion(3);
+    expect(await s.getRevocationListText()).toBe('list');
+    expect(await s.getSignedList()).toBe('a.b.c');
+    expect(await s.getPublishedVersion()).toBe(3);
+    await s.deleteAll();
+    expect(await s.getSignedList()).toBeUndefined();
+    expect(await s.getPublishedVersion()).toBeUndefined();
+  });
+
   it('deleteAll removes everything', async () => {
     const s = new MemoryKeyStore();
     await s.createOwnerIfAbsent(owner(1), passkey);

@@ -25,7 +25,7 @@ describe('production code of the pay package', () => {
   });
 
   it('imports only the Seal, the Guard exports, the x402 stack, viem, the MCP SDK, zod and node: modules', () => {
-    const allowed = /^(?:\.{1,2}\/|node:|@trick-or-trust\/seal$|@trick-or-trust\/guard(?:\/wire)?$|@x402\/(?:core|evm|fetch)(?:\/[a-z-]+)*$|viem(?:\/accounts)?$|@modelcontextprotocol\/sdk\/[a-z/.]+\.js$|zod$)/;
+    const allowed = /^(?:\.{1,2}\/|node:|@trick-or-trust\/seal$|@trick-or-trust\/guard(?:\/wire)?$|@trick-or-trust\/revocation$|@x402\/(?:core|evm|fetch)(?:\/[a-z-]+)*$|viem(?:\/accounts)?$|@modelcontextprotocol\/sdk\/[a-z/.]+\.js$|zod$)/;
     for (const path of production) {
       for (const match of read(path).matchAll(/(?:from|import)\s+['"]([^'"]+)['"]/g)) {
         const specifier = match[1] as string;

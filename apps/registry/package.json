@@ -7,6 +7,14 @@
   "engines": {
     "node": ">=22"
   },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
   "scripts": {
     "build": "tsc --noEmitOnError && node -e \"require('fs').cpSync('src/static','dist/static',{recursive:true})\"",
     "typecheck": "tsc --noEmit",

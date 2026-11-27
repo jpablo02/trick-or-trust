@@ -58,6 +58,7 @@ export const labels = {
   copyList: 'Copy the list',
   exportList: 'Export the list',
   resetList: 'Reset the list',
+  retryPublish: 'Send the list again',
   confirmResetList: 'Yes, reset the list',
   nav: {
     identity: 'Identity',
@@ -157,6 +158,13 @@ export const text = {
     resetTitle: 'Reset the revocation list?',
     resetBody: 'The list is damaged. Resetting makes it empty, so earlier revocations are forgotten.',
     resetDone: 'The list was reset.',
+    /** Published list status (gatekeeper Requirement 13.11). */
+    versionLabel: 'Published list version',
+    versionNone: 'none yet',
+    publishPublished: 'Published! Shops can see your list.',
+    publishPending: 'Revoked here, not published yet. The little ghosts are still carrying it over.',
+    publishNone: 'Nothing published yet. All quiet.',
+    publishSending: 'Sending the list...',
   },
   settings: {
     title: 'Settings',
@@ -274,6 +282,7 @@ export const errors = {
     loadFailed: 'Your bindings could not be loaded. Please try again.',
     copyFailed: 'The list could not be copied. Select the text and copy it by hand.',
     resetFailed: 'The list was not reset. It is unchanged.',
+    publishFailed: 'The list was not published. Your revocations are kept on this device. Try again soon.',
   },
   config: {
     registry_origin_missing: 'VITE_REGISTRY_ORIGIN is missing, so credentials are switched off. Set it to the Registry address.',
@@ -431,6 +440,12 @@ export const paymentUi = {
   unreachable: 'The Relay could not be reached. The mandate was removed from this Wallet.',
   notSigned: 'The mandate was not signed. Nothing was sent.',
   notSaved: 'The mandate could not be saved. Nothing was sent.',
+  shareLead: 'This agent will be able to show your name,',
+  shareTail: ', to shops that ask.',
+  shareConfirm: 'I agree to share my name with this agent',
+  noticeNoPerson: 'No valid person credential. The mandate goes alone, so Gatekeeper shops will refuse this agent until your name is delivered.',
+  noticeTooLarge: 'The name proof is too large to send with the mandate. The mandate goes alone, so Gatekeeper shops will refuse this agent for now.',
+  noticeNotShared: 'Your name was not shared. The mandate goes alone, so Gatekeeper shops will refuse this agent until your name is delivered.',
   copyMandate: 'Copy mandate',
   mandateCopied: 'Mandate copied. Import it with ttt-pay mandate import.',
   copyFailed: 'Could not copy the mandate. Nothing changed.',
@@ -447,6 +462,7 @@ export const paymentUi = {
     over_daily_limit: 'This is over the daily limit.',
   },
   oneOnly: 'This approves this one payment. It does not raise any limit.',
+  oneOnlyShop: 'This approval is for one purchase at this shop and works once.',
   notTestNetwork: 'Not on the test network. This payment cannot be approved.',
 } as const;
 /** Max characters of a Guard approval and binding message (Requirement 19.1). */

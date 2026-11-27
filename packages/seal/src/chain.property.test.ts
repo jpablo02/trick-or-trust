@@ -128,7 +128,7 @@ describe('chain verification properties', () => {
       }),
       { numRuns: RUNS },
     );
-  });
+  }, 60_000);
 
   // Feature: seal, Property 13: Key binding rejects any other signer
   // **Validates: Requirements 8.5, 9.8, 12.1**

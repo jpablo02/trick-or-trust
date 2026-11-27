@@ -152,6 +152,25 @@ describe('architecture', () => {
     }
   });
 
+  it('exports the gatekeeper additions from index.ts and keeps those modules pure', () => {
+    const index = sources.find((s) => s.name === 'index.ts')?.code ?? '';
+    for (const name of [
+      'signRevocationList',
+      'verifyRevocationList',
+      'acceptRevocationList',
+      'buildGatekeeperPurpose',
+      'parseGatekeeperPurpose',
+      'verifyChainParts',
+    ]) {
+      expect(new RegExp(`\\b${name}\\b`).test(index), name).toBe(true);
+    }
+    for (const file of ['revocation-signed.ts', 'purpose-v2.ts', 'chain.ts']) {
+      const s = sources.find((x) => x.name === file);
+      expect(s, file).toBeDefined();
+      expect(nodeOnlyOffenders(s ? [s] : []), file).toEqual([]);
+    }
+  });
+
   it('declares no type from types.ts anywhere else', () => {
     const typesCode = sources.find((s) => s.name === 'types.ts')?.code ?? '';
     const names = [...typesCode.matchAll(/^export\s+(?:type|interface|class|enum|const)\s+(\w+)/gm)].map(

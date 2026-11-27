@@ -1,10 +1,10 @@
 // `ttt-pay mandate import <file|->` (Requirements 8.8, 8.9): the same checks and storage as `receive`, with the credential
 // read from a file or from standard input. A message names the failed check and holds no credential text and no path.
-import { MAX_CREDENTIAL_LENGTH, isCredentialText } from '../mandate-store.js';
+import { MAX_CREDENTIAL_LENGTH } from '../mandate-store.js';
 import type { CommandDeps } from './common.js';
 import { productionDeps } from './common.js';
 import type { CommandHandler } from './dispatch.js';
-import { acceptCredential, CHECK_MESSAGES, loadIntakeContext, MANDATE_MESSAGES } from './mandate-intake.js';
+import { acceptCredential, loadIntakeContext, MANDATE_MESSAGES } from './mandate-intake.js';
 
 /** Reads past the longest credential so an over-long input is seen as such, then stops. */
 const MAX_INPUT_BYTES = MAX_CREDENTIAL_LENGTH + 1024;
@@ -34,12 +34,8 @@ export async function runMandateImport(deps: CommandDeps, source: string): Promi
     deps.out.writeError(`${MANDATE_MESSAGES.inputUnreadable}\n`);
     return 1;
   }
-  const credential = text.replace(/^\uFEFF/, '').trim();
-  if (!isCredentialText(credential)) {
-    deps.out.writeError(`${MANDATE_MESSAGES.refused.replace('{check}', 'format').replace('{why}', CHECK_MESSAGES.format)}\n`);
-    return 1;
-  }
-  return acceptCredential(deps, setup.context, credential);
+  // A plain credential or a Delivery_Envelope; a text that is neither is refused as "format" by the shared intake.
+  return acceptCredential(deps, setup.context, text);
 }
 
 export const mandateImportCommand: CommandHandler = async (args, io) => {

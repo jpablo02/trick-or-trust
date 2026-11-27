@@ -52,7 +52,9 @@ describe('architecture: Seal and crypto usage (Requirements 8.2, 8.3)', () => {
             .flatMap((m) => (m[1] as string).split(','))
             .map((n) => n.trim())
             .filter(Boolean);
-          expect(names, `${file} imports from ${spec}`).toEqual(['randomBytes']);
+          // revocation-store.ts also uses createHash, only to derive a file name from a DID (no signature or key use).
+          const allowed = file.endsWith('revocation-store.ts') ? ['createHash', 'randomBytes'] : ['randomBytes'];
+          expect(names, `${file} imports from ${spec}`).toEqual(allowed);
         }
       }
       expect(text, `${file} uses namespace crypto access`).not.toMatch(/\bcrypto\.(createHash|createHmac|createSign|createVerify|sign|verify|subtle|createCipheriv|createDecipheriv)\b/);

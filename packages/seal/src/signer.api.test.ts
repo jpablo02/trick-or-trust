@@ -120,8 +120,8 @@ describe('Signer public API surface', () => {
     }
   });
 
-  it('keeps the original 26 FAILURE_REASONS first and in order, then the five payment reasons (Req 7.3)', () => {
-    expect(FAILURE_REASONS.length).toBe(31);
+  it('keeps the original 26 FAILURE_REASONS first and in order, then the five payment reasons and revocation_rollback (Req 7.3)', () => {
+    expect(FAILURE_REASONS.length).toBe(32);
     expect([...FAILURE_REASONS].slice(0, 26)).toEqual(EXPECTED_REASONS);
     expect([...FAILURE_REASONS].slice(26)).toEqual([
       'amount_exceeded',
@@ -129,6 +129,7 @@ describe('Signer public API surface', () => {
       'asset_not_allowed',
       'payer_not_allowed',
       'daily_limit_exceeded',
+      'revocation_rollback',
     ]);
   });
 

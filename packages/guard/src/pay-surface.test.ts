@@ -7,7 +7,15 @@ import * as guard from './index.js';
 import { mentionCheck, pathCheck, type StoreCheckCtx } from './store-guard.js';
 import { createFakeProcess, createFakeRunner, createMemoryFs, createVirtualClock } from './testing/index.js';
 
-const PAY_FILES = ['pay-key.json', 'mandates.json', 'payment-spend.json', 'payment-spend.lock'] as const;
+// The last two are written by the gatekeeper spec (task 5.2): the owner's person credential and the revocation cache.
+const PAY_FILES = [
+  'pay-key.json',
+  'mandates.json',
+  'payment-spend.json',
+  'payment-spend.lock',
+  'person.json',
+  'revocation-cache.json',
+] as const;
 
 describe('STORE_FILES', () => {
   it('lists the Guard files, then the pay files, in this order', () => {
@@ -20,6 +28,8 @@ describe('STORE_FILES', () => {
       'mandates.json',
       'payment-spend.json',
       'payment-spend.lock',
+      'person.json',
+      'revocation-cache.json',
     ]);
   });
 

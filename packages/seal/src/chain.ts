@@ -9,9 +9,12 @@ import { fail } from './reasons.js';
 import type {
   AnyActionRequest,
   ChainResult,
+  ChainSuccess,
+  Did,
   NonceStore,
   PublicJwk,
   RevocationList,
+  Result,
   SealContext,
 } from './types.js';
 import { isBoundedString } from './validate.js';
@@ -49,7 +52,17 @@ function withoutKeyBinding(presentation: string): string {
 /** Nonce store that accepts every nonce without recording it. The real store is consumed last. */
 const passThroughStore: NonceStore = { consume: () => Promise.resolve('consumed') };
 
-async function verifyChainImpl(args: VerifyChainArgs, ctx: SealContext): Promise<ChainResult> {
+/** Success value of `verifyChainParts`: the facts and the limits of a chain whose steps 1 to 6 passed. */
+export interface ChainParts extends ChainSuccess {
+  ownerKey: PublicJwk;
+}
+
+/** Steps 1 to 6; with `authorizeAndConsume` it also runs the limits check and consumes the nonce. */
+async function verifyChainCore(
+  args: VerifyChainArgs,
+  ctx: SealContext,
+  opts: { authorizeAndConsume: boolean },
+): Promise<ChainResult> {
   const argsOk =
     isRecord(args) &&
     isNonEmptyString(args.personPresentation) &&
@@ -61,8 +74,8 @@ async function verifyChainImpl(args: VerifyChainArgs, ctx: SealContext): Promise
     isBoundedString(args.expectedNonce, 1, 256) &&
     isRecord(ctx) &&
     typeof ctx.clock === 'function' &&
-    isRecord(ctx.nonceStore) &&
-    typeof ctx.nonceStore.consume === 'function' &&
+    (!opts.authorizeAndConsume ||
+      (isRecord(ctx.nonceStore) && typeof ctx.nonceStore.consume === 'function')) &&
     args.agentPresentation.includes('~');
   if (!argsOk) return fail('invalid_input');
   const { revocations } = args;
@@ -125,6 +138,20 @@ async function verifyChainImpl(args: VerifyChainArgs, ctx: SealContext): Promise
     return fail('counterparty_not_allowed');
   }
 
+  // Facts for the callers that need to bind approvals to this chain.
+  const ownerDid = binding.value.iss as Did;
+  const agentDid = binding.value.sub;
+  const facts = {
+    ownerClaims: { ...person.value.disclosed },
+    mandateId: mandate.value.id,
+    ownerDid,
+    agentDid,
+  };
+
+  if (!opts.authorizeAndConsume) {
+    return { ok: true, value: { ...facts, limits: mandate.value.limits } };
+  }
+
   // 6b. Authorization against the mandate limits.
   const authorized = authorize(args.action, mandate.value.limits);
   if (!authorized.ok) return fail(authorized.reason);
@@ -138,10 +165,25 @@ async function verifyChainImpl(args: VerifyChainArgs, ctx: SealContext): Promise
   }
   if (consumed !== 'consumed') return fail('nonce_reused');
 
-  return {
-    ok: true,
-    value: { ownerClaims: { ...person.value.disclosed }, limits: authorized.value },
-  };
+  return { ok: true, value: { ...facts, limits: authorized.value } };
 }
 
-export const verifyChain = guard(verifyChainImpl);
+/** Full check: steps 1 to 6, authorization against the limits, then the single-use nonce. */
+export const verifyChain = guard(
+  (args: VerifyChainArgs, ctx: SealContext): Promise<ChainResult> =>
+    verifyChainCore(args, ctx, { authorizeAndConsume: true }),
+);
+
+/**
+ * Steps 1 to 6 only: no `authorize`, no nonce use. Returns the facts, the owner key and the mandate limits
+ * so a caller can run its own limit logic (for example a purchase approved by the owner).
+ */
+export const verifyChainParts = guard(
+  async (args: VerifyChainArgs, ctx: SealContext): Promise<Result<ChainParts>> => {
+    const r = await verifyChainCore(args, ctx, { authorizeAndConsume: false });
+    if (!r.ok) return r;
+    const ownerKey = didToJwk(r.value.ownerDid);
+    if (!ownerKey.ok) return fail('chain_broken');
+    return { ok: true, value: { ...r.value, ownerKey: ownerKey.value } };
+  },
+);

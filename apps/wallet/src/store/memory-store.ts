@@ -20,6 +20,8 @@ export class MemoryKeyStore implements KeyStore {
   private bindings = new Map<string, StoredBinding>();
   private mandates = new Map<string, StoredMandate>();
   private revocations: string | undefined;
+  private signedList: string | undefined;
+  private publishedVersion: number | undefined;
   private challenges = new Map<string, ChallengeRecord>();
   private activity: ActivityEntry[] = [];
   private hosts: string[] = [];
@@ -89,6 +91,22 @@ export class MemoryKeyStore implements KeyStore {
     this.revocations = text;
   }
 
+  async getSignedList(): Promise<string | undefined> {
+    return this.signedList;
+  }
+
+  async setSignedList(text: string): Promise<void> {
+    this.signedList = text;
+  }
+
+  async getPublishedVersion(): Promise<number | undefined> {
+    return this.publishedVersion;
+  }
+
+  async setPublishedVersion(version: number): Promise<void> {
+    this.publishedVersion = version;
+  }
+
   async getChallenge(nonce: string): Promise<ChallengeRecord | undefined> {
     return this.challenges.get(nonce);
   }
@@ -144,6 +162,8 @@ export class MemoryKeyStore implements KeyStore {
     this.bindings.clear();
     this.mandates.clear();
     this.revocations = undefined;
+    this.signedList = undefined;
+    this.publishedVersion = undefined;
     this.challenges.clear();
     this.activity = [];
     this.hosts = [];

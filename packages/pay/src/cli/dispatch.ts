@@ -2,6 +2,7 @@
 // A handler gets the arguments after the subcommand and returns the exit code.
 import { keygenCommand } from './keygen.js';
 import { mandateCommand } from './mandate.js';
+import { revocationsCommand } from './revocations.js';
 import { runServe } from './serve.js';
 
 /** Where a command writes. The bin wires them to standard output and standard error; tests collect the text. */
@@ -12,7 +13,7 @@ export interface CliIo {
 
 export type CommandHandler = (args: readonly string[], io: CliIo) => Promise<number | undefined>;
 
-export const USAGE = 'usage: ttt-pay serve | keygen | mandate receive | mandate import <file|->\n';
+export const USAGE = 'usage: ttt-pay serve | keygen | mandate receive | mandate import <file|-> | revocations sync\n';
 
 /** Placeholder for a command that a later task builds. Fails closed with a fixed message and exit code 2. */
 export function notWired(name: string, task: string): CommandHandler {
@@ -27,6 +28,7 @@ export const COMMANDS: Readonly<Record<string, CommandHandler>> = {
   serve: runServe,
   keygen: keygenCommand,
   mandate: mandateCommand,
+  revocations: revocationsCommand,
 };
 
 /** Runs the command named by `argv[0]`. An unknown or missing name prints the usage and returns 2. */

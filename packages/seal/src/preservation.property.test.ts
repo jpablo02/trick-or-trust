@@ -41,6 +41,8 @@ interface Fixture {
   };
 }
 
+// The private JWKs in this fixture are throwaway test keys: fixed vectors for the Node and browser
+// equivalence tests, never used anywhere else. See testing/fixtures/README.md.
 const fx: Fixture = JSON.parse(
   readFileSync(new URL('./testing/fixtures/node-baseline.json', import.meta.url), 'utf8'),
 ) as Fixture;

@@ -27,6 +27,8 @@ export interface AppServices {
   config: ConfigResult;
   /** Reloads the host list from the store after a change in Settings. */
   refreshHosts: () => Promise<void>;
+  /** The live allowed hosts, for the revocation list publisher. Absent in tests that do not publish. */
+  hostList?: () => ReadonlySet<string>;
 }
 
 export interface AppValue {
@@ -53,7 +55,7 @@ export async function createServices(env: Record<string, unknown>): Promise<AppS
   const port = createBrowserWebAuthn({ rpName: text.appName });
   const gate = createUnlockGate({ port, store, ledger, clock, origin: window.location.origin });
   const guarded = createHostGuardedFetch(() => hosts, fetch.bind(globalThis), { timeoutMs: FETCH_TIMEOUT_MS });
-  return { store, ledger, gate, port, clock, fetch: guarded, config, refreshHosts };
+  return { store, ledger, gate, port, clock, fetch: guarded, config, refreshHosts, hostList: () => hosts };
 }
 
 const AppContext = createContext<AppValue | undefined>(undefined);

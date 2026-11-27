@@ -150,3 +150,41 @@ describe('dependency direction in the packages', () => {
     expect(dependsOn('packages/pay/package.json', '@trick-or-trust/guard')).toBe(true);
   });
 });
+
+// gatekeeper task 1.2 (Requirements 5.7, 21.5, 21.9): the steering files describe the presentation
+// as modelled on SD-JWT VC and aligned with OID4VP ideas, never compliant, and OID4VP is not implemented.
+describe('gatekeeper steering consistency (Requirements 5.7, 21.5, 21.9)', () => {
+  const flow4 = ((): string => {
+    const start = product.indexOf('4. **Agent to shop:**');
+    expect(start).toBeGreaterThanOrEqual(0);
+    const rest = product.slice(start);
+    const next = rest.search(/\n5\. \*\*/);
+    return next < 0 ? rest : rest.slice(0, next);
+  })();
+
+  it('product.md flow 4 says "modelled on" and "aligned with", and never "compliant"', () => {
+    expect(flow4).toContain('modelled on');
+    expect(flow4).toContain('aligned with');
+    expect(flow4).not.toMatch(/compliant/i);
+  });
+
+  it('structure.md puts the Gatekeeper in front of the Lab Library, presentation over HTTP', () => {
+    const line = structure.split('\n').find((l) => /^\s+gatekeeper\/\s/.test(l)) ?? '';
+    expect(line).toMatch(/Lab Library/);
+    expect(line).toMatch(/Gatekeeper, the verifier in front of it/);
+    expect(line).toMatch(/presentation travels over HTTP/);
+  });
+
+  it('structure.md has the revocation/ line', () => {
+    expect(structure).toMatch(/^\s+revocation\/\s+\S/m);
+  });
+
+  it('tech.md does not list OID4VP as a protocol we implement', () => {
+    expect(tech).toMatch(/We do not implement OID4VP/);
+    const protocols = tech.split('\n').filter((l) => /^- Protocols:/.test(l));
+    expect(protocols).toHaveLength(1);
+    const claimed = protocols[0]!.replace(/We do not implement OID4VP/g, '');
+    expect(claimed).not.toMatch(/OID4VP[^.]*\b(implement|compliant)/i);
+    expect(claimed).not.toMatch(/\bOID4VP\b\s*(1\.0|\()/);
+  });
+});

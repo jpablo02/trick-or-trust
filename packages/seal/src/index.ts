@@ -58,6 +58,17 @@ export {
   parseRevocationList,
 } from './revocation.js';
 
+// Signed revocation list
+export {
+  REVOCATION_LIST_JWS_TYP,
+  MAX_SIGNED_LIST_IDS,
+  MAX_SIGNED_LIST_BYTES,
+  signRevocationList,
+  verifyRevocationList,
+  acceptRevocationList,
+} from './revocation-signed.js';
+export type { SignedRevocationList, Acceptance } from './revocation-signed.js';
+
 // Limits
 export { authorize } from './limits.js';
 
@@ -113,5 +124,16 @@ export { signProofJwt } from './proof.js';
 export type { SignProofArgs } from './proof.js';
 
 // Chain verification
-export { verifyChain } from './chain.js';
-export type { VerifyChainArgs } from './chain.js';
+export { verifyChain, verifyChainParts } from './chain.js';
+export type { VerifyChainArgs, ChainParts } from './chain.js';
+
+// Gatekeeper purpose (ttt-pay/2)
+export {
+  GATEKEEPER_PURPOSE_PREFIX,
+  GATEKEEPER_PURPOSE_REASONS,
+  MAX_GATEKEEPER_ORIGIN_LENGTH,
+  MAX_GATEKEEPER_PURPOSE_LENGTH,
+  buildGatekeeperPurpose,
+  parseGatekeeperPurpose,
+} from './purpose-v2.js';
+export type { GatekeeperPurpose, GatekeeperPurposeReason, GatekeeperPurposeResult } from './purpose-v2.js';

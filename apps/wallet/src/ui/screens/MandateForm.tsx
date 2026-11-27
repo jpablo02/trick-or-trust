@@ -1,7 +1,9 @@
 import { useEffect, useState, type JSX } from 'react';
 import { PAYMENT_ACTION, PAYMENT_ASSET, PAYMENT_NETWORK, canonicalOrigin, formatUsdc, parseUsdc } from '@trick-or-trust/seal';
 import { useApp } from '../../app-context.js';
-import { deliverMandate, prepareMandateOffer } from '../../flows/mandate-offer.js';
+import { deliverMandate, findSharablePerson, prepareMandateOffer } from '../../flows/mandate-offer.js';
+import type { DeliveryNotice } from '../../flows/mandate-offer.js';
+import { publishDepsFrom, publishOnFirstMandate } from '../../flows/revocation-triggers.js';
 import type { DeliverMandateError, MandateOffer as MandateOfferData, MandateOfferError } from '../../flows/mandate-offer.js';
 import { isPaymentAction, mandateFieldsFor } from '../../flows/mandate.js';
 import type { MandateField, MandateForm as MandateFormInput } from '../../flows/mandate.js';
@@ -273,6 +275,11 @@ function deliveryErrorMessage(error: DeliverMandateError): string {
   }
 }
 const PAYMENT_FIELDS = mandateFieldsFor(PAYMENT_ACTION);
+const NOTICE_TEXT: Record<DeliveryNotice, string> = {
+  no_person: paymentUi.noticeNoPerson,
+  too_large: paymentUi.noticeTooLarge,
+  not_shared: paymentUi.noticeNotShared,
+};
 /**
  * A payment mandate offer (Requirement 8.4): read the agent's text, show the limits form with one confirmation
  * per field, sign with one passkey check and send the mandate to the Relay. No Challenge is involved.
@@ -287,6 +294,24 @@ export function MandateOffer({ onDelivered }: { onDelivered?: () => void }): JSX
   const [invalid, setInvalid] = useState<readonly MandateField[]>([]);
   const [error, setError] = useState<string | undefined>(undefined);
   const [delivered, setDelivered] = useState(false);
+  /** The name that would travel with the mandate, when a valid person credential exists (Requirement 16.3). */
+  const [sharedName, setSharedName] = useState<string | undefined>(undefined);
+  const [shareAgreed, setShareAgreed] = useState(false);
+  const [notice, setNotice] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    setShareAgreed(false);
+    if (offer === undefined) {
+      setSharedName(undefined);
+      return;
+    }
+    let live = true;
+    void findSharablePerson(services.store, services.clock()).then((p) => {
+      if (live) setSharedName(p?.name);
+    });
+    return () => {
+      live = false;
+    };
+  }, [offer, services]);
   /** Validates the text and, when it is good, opens the form. Nothing is sent or unlocked here. */
   const check = async (raw: string): Promise<void> => {
     try {
@@ -322,6 +347,8 @@ export function MandateOffer({ onDelivered }: { onDelivered?: () => void }): JSX
       store: services.store,
       clock: services.clock,
       fetch: services.fetch,
+      sharePerson: shareAgreed && sharedName !== undefined,
+      onDelivery: (report) => setNotice(report.notice === undefined ? undefined : NOTICE_TEXT[report.notice]),
     });
     if (!result.ok) {
       if (result.error.code === 'invalid_form') setInvalid(result.error.fields);
@@ -329,10 +356,13 @@ export function MandateOffer({ onDelivered }: { onDelivered?: () => void }): JSX
     }
     setDelivered(true);
     setOffer(undefined);
+    // Requirement 13.5: a list exists before the first mandate is used. Failure never blocks the delivery.
+    const publishDeps = publishDepsFrom(services);
+    if (publishDeps !== undefined) await publishOnFirstMandate(publishDeps);
     onDelivered?.();
     return { ok: true };
   });
-  const allConfirmed = PAYMENT_FIELDS.every((f) => confirmations[f]);
+  const allConfirmed = PAYMENT_FIELDS.every((f) => confirmations[f]) && (sharedName === undefined || shareAgreed);
   const failure = flow.status.state === 'failed' ? flow.status.reason : error;
   return (
     <section aria-labelledby="mandate-offer-title" data-testid="mandate-offer">
@@ -383,6 +413,20 @@ export function MandateOffer({ onDelivered }: { onDelivered?: () => void }): JSX
             fixedAction
             disabled={flow.running}
           />
+          {sharedName !== undefined ? (
+            <label data-testid="mandate-share">
+              <input
+                type="checkbox"
+                checked={shareAgreed}
+                disabled={flow.running}
+                onChange={(e) => setShareAgreed(e.target.checked)}
+              />{' '}
+              {paymentUi.shareConfirm}
+              <br />
+              {paymentUi.shareLead} <strong data-testid="mandate-share-name">{sharedName}</strong>
+              {paymentUi.shareTail}
+            </label>
+          ) : null}
           {flow.status.state === 'running' ? <p role="status">{paymentUi.signing}</p> : null}
           <ProgressButton label={paymentUi.sign} busy={flow.running} disabled={!allConfirmed} onClick={flow.start} />
           <ProgressButton
@@ -401,6 +445,11 @@ export function MandateOffer({ onDelivered }: { onDelivered?: () => void }): JSX
       {delivered ? (
         <p role="status" data-testid="mandate-delivered">
           {paymentUi.delivered}
+        </p>
+      ) : null}
+      {delivered && notice !== undefined ? (
+        <p role="status" data-testid="mandate-notice">
+          {notice}
         </p>
       ) : null}
       {failure !== undefined ? <p role="alert">{failure}</p> : null}

@@ -96,6 +96,12 @@ export interface KeyStore {
   // Revocation list (stored as the signed list text)
   getRevocationListText(): Promise<string | undefined>;
   setRevocationListText(text: string): Promise<void>;
+  /** The owner-signed list text (a JWS), as last signed. */
+  getSignedList(): Promise<string | undefined>;
+  setSignedList(text: string): Promise<void>;
+  /** The highest list version that was signed and persisted (written before the PUT). */
+  getPublishedVersion(): Promise<number | undefined>;
+  setPublishedVersion(version: number): Promise<void>;
 
   // Challenges and activity log
   getChallenge(nonce: string): Promise<ChallengeRecord | undefined>;

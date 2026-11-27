@@ -89,6 +89,7 @@ export const FAILURE_REASONS = [
   'asset_not_allowed',
   'payer_not_allowed',
   'daily_limit_exceeded',
+  'revocation_rollback',
 ] as const;
 
 export type FailureReason = (typeof FAILURE_REASONS)[number];
@@ -190,6 +191,12 @@ export interface MandateClaims extends BindingClaims {
 export interface ChainSuccess {
   ownerClaims: Record<string, unknown>;
   limits: MandateLimits;
+  /** Id of the verified mandate. */
+  mandateId: string;
+  /** Owner DID: the issuer of the binding and the mandate. */
+  ownerDid: Did;
+  /** Agent DID: the subject of the binding and the mandate. */
+  agentDid: Did;
 }
 
 export type ChainResult = Result<ChainSuccess>;

@@ -8,7 +8,7 @@ import {
 import type { Did, FailureReason, RevocationList } from '@trick-or-trust/seal';
 import type { KeyStore } from '../store/types.js';
 import type { UnlockDenial, UnlockGate } from '../unlock/gate.js';
-import type { GrantLedger } from '../unlock/grant-ledger.js';
+import type { Grant, GrantLedger } from '../unlock/grant-ledger.js';
 
 /**
  * Revocation changes only the Owner's local list. It asks the gate for a Passkey check
@@ -29,8 +29,18 @@ export type RevocationFlowError =
   | { code: 'store_failed' };
 
 export type RevocationFlowResult =
-  | { ok: true; list: RevocationList; text: string }
+  | { ok: true; list: RevocationList; text: string; grant?: Grant }
   | { ok: false; error: RevocationFlowError };
+
+export interface RevokeOptions {
+  /**
+   * Ask the gate once for both steps, ['revoke', 'revocation-list'], and hand the unspent grant
+   * back in the result, so signing the list right after needs no second Passkey check. The
+   * caller then owns the grant: it spends it (signAndPublish) or releases it. On a failure
+   * after the check, the grant is released here when a ledger is given.
+   */
+  withListGrant?: true;
+}
 
 export interface RevocationDeps {
   gate: Pick<UnlockGate, 'request'>;
@@ -104,7 +114,10 @@ export async function resetRevocationList(
 export async function revokeCredential(
   args: { id: string; alsoMandatesFor?: Did },
   deps: RevocationDeps,
+  options: RevokeOptions = {},
 ): Promise<RevocationFlowResult> {
+  const keep = options.withListGrant === true;
+  let held: Grant | undefined;
   try {
     const current = await loadRevocationState(deps.store);
     if (current.state === 'damaged') return { ok: false, error: { code: 'damaged' } };
@@ -122,14 +135,19 @@ export async function revokeCredential(
       next = r.value;
     }
 
-    const unlock = await deps.gate.request(['revoke']);
+    const unlock = await deps.gate.request(keep ? ['revoke', 'revocation-list'] : ['revoke']);
     if (!unlock.ok) return { ok: false, error: { code: 'not_approved', reason: unlock.reason } };
-    deps.ledger?.release(unlock.grant);
+    if (keep) held = unlock.grant;
+    else deps.ledger?.release(unlock.grant);
 
     const text = serializeRevocationList(next);
     await deps.store.setRevocationListText(text);
-    return { ok: true, list: next, text };
+    if (held === undefined) return { ok: true, list: next, text };
+    const grant = held;
+    held = undefined;
+    return { ok: true, list: next, text, grant };
   } catch {
+    if (held !== undefined) deps.ledger?.release(held);
     return { ok: false, error: { code: 'store_failed' } };
   }
 }

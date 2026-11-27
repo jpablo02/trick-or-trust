@@ -15,11 +15,12 @@ import { registerNonceRoute } from './nonce.js';
 import { renderSignIn } from './pages.js';
 import { registerTokenRoute } from './token.js';
 import { StoreFullError } from './store.js';
+import { MAX_REVOCATION_BODY, REVOCATIONS_PATH, registerRevocationRoutes } from './revocations.js';
 
 export const CSP =
   "default-src 'none'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
-export type HttpMethod = 'GET' | 'POST';
+export type HttpMethod = 'GET' | 'POST' | 'PUT';
 
 export type LogFn = (line: string) => void;
 
@@ -36,6 +37,7 @@ export const CORS_PATHS: ReadonlySet<string> = new Set([
   '/nonce',
   '/token',
   '/credential',
+  '/v1/revocations',
 ]);
 
 /** Used only when src/static/theme.css cannot be found next to the module or in ../src/static. */
@@ -92,6 +94,7 @@ export function createApp(deps: Deps, options: AppOptions = {}): Hono {
     methods.add(method);
     table.set(path, methods);
     if (method === 'GET') app.get(path, handler);
+    else if (method === 'PUT') app.put(path, handler);
     else app.post(path, handler);
   }
 
@@ -105,7 +108,7 @@ export function createApp(deps: Deps, options: AppOptions = {}): Hono {
   const allowed = new Set(deps.config.allowedOrigins);
   const corsMiddleware = cors({
     origin: (origin) => (allowed.has(origin) ? origin : null),
-    allowMethods: ['GET', 'POST', 'OPTIONS'],
+    allowMethods: ['GET', 'POST', 'PUT', 'OPTIONS'],
     allowHeaders: ['Content-Type', 'Authorization'],
     maxAge: 600,
   });
@@ -124,12 +127,19 @@ export function createApp(deps: Deps, options: AppOptions = {}): Hono {
     c.res.headers.set('Referrer-Policy', 'no-referrer');
   });
 
-  app.use(
-    '*',
-    bodyLimit({
-      maxSize: MAX_BODY,
-      onError: (c) => jsonError(c, 'payload_too_large', 'Request body is too large.'),
-    }),
+  const defaultLimit = bodyLimit({
+    maxSize: MAX_BODY,
+    onError: (c) => jsonError(c, 'payload_too_large', 'Request body is too large.'),
+  });
+  const revocationLimit = bodyLimit({
+    maxSize: MAX_REVOCATION_BODY,
+    onError: (c) => jsonError(c, 'payload_too_large', 'Request body is too large.'),
+  });
+  // Only the revocation list upload may exceed 16 KiB (up to 100 KiB).
+  app.use('*', (c, next) =>
+    c.req.method === 'PUT' && new URL(c.req.url).pathname === REVOCATIONS_PATH
+      ? revocationLimit(c, next)
+      : defaultLimit(c, next),
   );
 
   app.onError((err, c) => {
@@ -171,6 +181,7 @@ export function createApp(deps: Deps, options: AppOptions = {}): Hono {
   registerTokenRoute(route, deps);
   registerNonceRoute(route, deps);
   registerCredentialRoute(route, deps);
+  registerRevocationRoutes(route, deps);
 
   return app;
 }

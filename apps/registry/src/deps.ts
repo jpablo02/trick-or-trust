@@ -13,7 +13,11 @@ import type { IssuanceStore } from './store.js';
 import type { RateLimiter } from './rate-limit.js';
 export type { RateLimiter };
 
+import type { RevocationStore } from './revocation-store.js';
+
 export interface Deps {
+  /** Owner-signed revocation lists. Undefined when REGISTRY_DATA_DIR is unset: the routes answer 503. */
+  revocations?: RevocationStore;
   config: Config;
   clock: Clock;
   random: Random;

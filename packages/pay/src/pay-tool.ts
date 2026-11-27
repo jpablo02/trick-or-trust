@@ -3,7 +3,7 @@
 // `onBeforePaymentCreation` hook, after the seller's 402 is parsed and before anything is signed:
 //   binding, revocations, mandates, ledger lock, `decidePayment`, then allow / ask the Owner / deny.
 // The hook never throws and aborts on any error. The whole payment runs inside the approval deadline.
-import { createDpapi, loadBinding, resolveStoreDir, type Dpapi } from '@trick-or-trust/guard';
+import { createDpapi, loadBinding, resolveStoreDir, type AskEvidence, type Dpapi } from '@trick-or-trust/guard';
 import { PAYMENT_NETWORK } from '@trick-or-trust/seal';
 import type { ClientEvmSigner } from '@x402/evm';
 import { ExactEvmScheme } from '@x402/evm/exact/client';
@@ -14,7 +14,12 @@ import { decidePayment, type Decision } from './decide.js';
 import type { PayDeps } from './deps.js';
 import { payCodeFromDeny, payError, type PayError, type PayErrorCode } from './errors.js';
 import { createGuardedFetch, GuardedFetchError, wasCapped } from './fetch.js';
-import { transactLedger, type LedgerDeps } from './ledger.js';
+import { requestGatekeeperApproval } from './gatekeeper/approval.js';
+import { buildChain, type BuiltChain } from './gatekeeper/chain.js';
+import { checkChallenge, parseChallengeHeader, type ParsedChallenge } from './gatekeeper/challenge.js';
+import { rejectionCodeOf } from './gatekeeper/rejection.js';
+import { checkStoredPerson, findMandateCredential, prepareRevocations, type Prepared } from './gatekeeper/session.js';
+import { appendSpend, transactLedger, type LedgerDeps } from './ledger.js';
 import { loadVerifiedMandates } from './mandates.js';
 import { deliverPaidNotice } from './notify.js';
 import { appendPayLog, type AllowWhy, type PayLogFacts } from './pay-log.js';
@@ -79,7 +84,17 @@ interface CallState {
   failure: unknown;
   chosen: Chosen | undefined;
   facts: PayLogFacts;
+  /** The Gatekeeper challenge of the seller's first 402. `undefined` until a 402 was seen. */
+  challenge: ParsedChallenge | undefined;
+  /** Header values of the paid retry. Memory only: never logged, stored or returned. */
+  chain: Extract<BuiltChain, { ok: true }>['headers'] | undefined;
+  chainSent: boolean;
+  /** `TTT-Rejection` of the answer to the retry, when it is in the closed list. */
+  rejection: string | undefined;
 }
+
+/** Response headers of a Gatekeeper shop that the guarded fetch lets through. */
+const GATEKEEPER_RESPONSE_HEADERS = ['ttt-challenge', 'ttt-rejection'] as const;
 
 const TX_HASH = /^0x[0-9a-fA-F]{64}$/;
 
@@ -93,6 +108,10 @@ const newState = (origin: string | undefined): CallState => ({
   failure: undefined,
   chosen: undefined,
   facts: origin === undefined ? {} : { origin },
+  challenge: undefined,
+  chain: undefined,
+  chainSent: false,
+  rejection: undefined,
 });
 
 function factsOf(origin: string, requirement: PaymentRequirement, mandate: string | null): PayLogFacts {
@@ -142,6 +161,13 @@ export function createPayTool(tool: PayToolDeps): PayTool {
     const parsed = parseRequirement(selected);
     if (parsed.ok) state.facts = factsOf(origin, parsed.value, null);
     const now = clock.now();
+    // Gatekeeper mode runs only when the seller's 402 carried a challenge. A malformed one is a fixed deny.
+    if (state.challenge?.kind === 'invalid') return deny(state, 'challenge_invalid');
+    const challenge = state.challenge?.kind === 'challenge' ? state.challenge.challenge : undefined;
+    if (challenge !== undefined) {
+      const checked = checkChallenge(challenge, origin, Math.floor(now / 1000));
+      if (!checked.ok) return deny(state, checked.code);
+    }
     const bound = await loadBinding({
       clock,
       fs,
@@ -150,10 +176,26 @@ export function createPayTool(tool: PayToolDeps): PayTool {
       dpapi,
     });
     if (!bound.ok) return deny(state, payCodeFromDeny(bound.code));
+    let prepared: Extract<Prepared, { ok: true }> | undefined;
+    if (challenge !== undefined) {
+      const revocations = await prepareRevocations({ deps, config, storeDir, binding: bound.value });
+      if (!revocations.ok) return deny(state, revocations.code);
+      prepared = revocations;
+      const personCode = await checkStoredPerson({
+        fs,
+        storeDir,
+        registryDid: config.registryDid,
+        revocations: revocations.union,
+        now,
+        binding: bound.value,
+      });
+      if (personCode !== undefined) return deny(state, personCode);
+    }
     const mandates = await loadVerifiedMandates({
       fs,
       agentStore: config.base.agentStore,
       revocationsPath: config.base.revocationsPath,
+      ...(prepared !== undefined ? { verifiedList: prepared.verifiedList } : {}),
       now,
       binding: bound.value,
       payerAddress: signer.address,
@@ -175,9 +217,50 @@ export function createPayTool(tool: PayToolDeps): PayTool {
     if (!locked.ok) return deny(state, locked.code);
     const decision: Decision = locked.value;
     if (decision.kind === 'deny') return deny(state, decision.code);
+    /**
+     * Gatekeeper mode only: builds the headers of the paid retry once the decision allowed (or the Owner approved) and the
+     * ledger recorded the amount. A chain that cannot be built denies before anything is signed.
+     */
+    const finish = async (chosen: Chosen, why: AllowWhy, challengeId: string, evidence?: AskEvidence): Promise<PayErrorCode | undefined> => {
+      if (challenge !== undefined && prepared !== undefined) {
+        const credential =
+          chosen.mandateId === null
+            ? undefined
+            : await findMandateCredential({
+                fs,
+                storeDir,
+                mandateId: chosen.mandateId,
+                revocations: prepared.union,
+                now,
+                binding: bound.value,
+                payerAddress: signer.address,
+              });
+        if (credential === undefined) return deny(state, 'chain_unavailable', challengeId);
+        const built = await buildChain({
+          fs,
+          storeDir,
+          ...(dpapi !== undefined ? { dpapi } : {}),
+          clock: () => clock.now(),
+          challenge: { nonce: challenge.nonce, audience: challenge.audience },
+          mandateCredential: credential,
+          registryDid: config.registryDid,
+          revocations: prepared.union,
+          ...(evidence !== undefined
+            ? {
+                approval: {
+                  challenge: { nonce: evidence.challenge.nonce, audience: evidence.challenge.audience, purpose: evidence.challenge.purpose },
+                  jws: evidence.jws,
+                },
+              }
+            : {}),
+        });
+        if (!built.ok) return deny(state, built.code, challengeId);
+        state.chain = built.headers;
+      }
+      return permit(state, chosen, why, challengeId);
+    };
     if (decision.kind === 'allow') {
-      return permit(
-        state,
+      return finish(
         {
           path: 'allow',
           requirement: decision.requirement,
@@ -190,6 +273,22 @@ export function createPayTool(tool: PayToolDeps): PayTool {
       );
     }
     state.facts = factsOf(origin, decision.requirement, decision.mandate?.id ?? null);
+    if (challenge !== undefined) {
+      // Requirement 22: only a limit can be approved; anything else is `gatekeeper_requires_mandate`.
+      const asked = await requestGatekeeperApproval(
+        { deps, config, binding: bound.value, storeDir, deadlineAt, isClosed: () => state.closed },
+        { origin, requirement: decision.requirement, reason: decision.reason, challenge },
+      );
+      if (!asked.ok) return deny(state, asked.code, asked.challengeId);
+      const recorded = await appendSpend(ledger, decision.requirement.amount, decision.mandate?.id ?? null);
+      if (!recorded.ok) return deny(state, recorded.code, asked.challengeId);
+      return finish(
+        { path: 'approved', requirement: decision.requirement, mandateId: decision.mandate?.id ?? null, spentAfter: 0, maxAmountPerDay: 0 },
+        'owner_approved',
+        asked.challengeId,
+        asked.evidence,
+      );
+    }
     const approval = await requestApproval(
       { deps, config, binding: bound.value, storeDir, ledger, deadlineAt, isClosed: () => state.closed },
       { origin, requirement: decision.requirement, reason: decision.reason, mandateId: decision.mandate?.id },
@@ -301,10 +400,37 @@ export function createPayTool(tool: PayToolDeps): PayTool {
       ...(tool.fetchImpl !== undefined ? { fetchImpl: tool.fetchImpl } : {}),
       ...(tool.fetchLimits?.timeoutMs !== undefined ? { timeoutMs: tool.fetchLimits.timeoutMs } : {}),
       ...(tool.fetchLimits?.maxBytes !== undefined ? { maxBytes: tool.fetchLimits.maxBytes } : {}),
+      extraResponseHeaders: GATEKEEPER_RESPONSE_HEADERS,
     });
+    /**
+     * The presentation goes only on the paid retry (it carries the payment header) and only to the asked origin.
+     * Without a chain in memory the request is passed on untouched.
+     */
+    const withChain = (input: Parameters<typeof fetch>[0], init: RequestInit | undefined): [Parameters<typeof fetch>[0], RequestInit | undefined] => {
+      const chain = state.chain;
+      if (chain === undefined) return [input, init];
+      let request: Request;
+      try {
+        request = new Request(input, init);
+      } catch {
+        return [input, init];
+      }
+      if (!request.headers.has('payment-signature') && !request.headers.has('x-payment')) return [input, init];
+      if (new URL(request.url).origin !== origin) return [input, init];
+      const headers = new Headers(request.headers);
+      headers.set('ttt-chain', chain.chain);
+      if (chain.approval !== undefined) headers.set('ttt-approval', chain.approval);
+      state.chainSent = true;
+      return [new Request(request, { headers }), undefined];
+    };
     const observed: typeof fetch = async (request, init) => {
-      const response = await guarded(request, init);
-      if (response.status === 402) state.saw402 = true;
+      const [input, outgoing] = withChain(request, init);
+      const response = await guarded(input, outgoing);
+      if (response.status === 402) {
+        state.saw402 = true;
+        if (state.chainSent) state.rejection = rejectionCodeOf(response.headers.get('ttt-rejection'));
+        else if (state.challenge === undefined) state.challenge = parseChallengeHeader(response.headers.get('ttt-challenge'));
+      }
       return response;
     };
     const client = new x402Client()
@@ -334,7 +460,21 @@ export function createPayTool(tool: PayToolDeps): PayTool {
     } catch (error: unknown) {
       return failure(state, codeOf(error, state));
     }
+    // One challenge is answered once: a 402 after the chain was sent ends the call (Requirement 17.8, 17.9).
+    if (state.chainSent && response.status === 402) return rejectedResult(response, state);
     return resultOf(response, state, origin);
+  }
+
+  /** The Gatekeeper said no. The code is the closed-list one only; the shop's text is untrusted, bounded and marked. */
+  async function rejectedResult(response: Response, state: CallState): Promise<PayOutput> {
+    let bytes = new Uint8Array(0);
+    try {
+      bytes = new Uint8Array(await response.arrayBuffer());
+    } catch {
+      bytes = new Uint8Array(0);
+    }
+    const body = sanitizeBody({ bytes, contentType: response.headers.get('content-type') ?? undefined, capped: wasCapped(response) });
+    return { ...payError('gatekeeper_rejected'), ...(state.rejection !== undefined ? { rejection: state.rejection } : {}), body };
   }
 
   return {
