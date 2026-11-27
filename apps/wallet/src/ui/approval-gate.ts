@@ -14,6 +14,8 @@ export interface GateInput {
   readonly decided: boolean;
   /** A sign or deny flow is running. */
   readonly busy: boolean;
+  /** False for a payment purpose that is not on the test network or not test USDC. Absent means true. */
+  readonly paymentAllowed?: boolean;
 }
 
 export const needsAcknowledgement = (i: PurposeInspection): boolean => i.shortened || i.hiddenFound;
@@ -24,6 +26,7 @@ export function canApprove(g: GateInput): boolean {
     !g.expired &&
     !g.decided &&
     !g.busy &&
+    g.paymentAllowed !== false &&
     (!needsAcknowledgement(g.inspection) || g.acknowledged)
   );
 }

@@ -12,6 +12,7 @@ import {
   flatten,
   hostErrorMessage,
   labels,
+  paymentUi,
   text,
 } from './messages';
 
@@ -132,5 +133,35 @@ describe('messages', () => {
     }
     expect(hostErrorMessage('empty')).toBe(errors.host.empty);
     expect(hostErrorMessage('other')).toBe(errors.host.invalid);
+  });
+});
+
+describe('paymentUi (agent-payments copy)', () => {
+  const entries = flatten(paymentUi, 'paymentUi');
+  const re = new RegExp(`\\b(${BANNED_WORDS.join('|')})(s|ed|ing)?\\b`, 'i');
+  it('is short, plain and free of banned words', () => {
+    expect(entries.length).toBeGreaterThan(30);
+    for (const [path, s] of entries) {
+      expect(s.trim().length, path).toBeGreaterThan(0);
+      expect(words(s).length, path).toBeLessThanOrEqual(MAX_WORDS_LONG);
+      expect(re.test(s), `${path}: ${s}`).toBe(false);
+    }
+  });
+  it('says "binding" wherever it talks about the agent step', () => {
+    for (const [path, s] of entries) {
+      if (/\bbind(s|ing|ings)?\b|\bbound\b/i.test(s)) expect(/\bbindings?\b/i.test(s), `${path}: ${s}`).toBe(true);
+    }
+  });
+  it('names only the test network and never a main network', () => {
+    for (const [path, s] of entries) {
+      expect(/mainnet|main net|\bbase\b(?!\s+(sepolia|units))/i.test(s), `${path}: ${s}`).toBe(false);
+    }
+    expect(paymentUi.networkValue).toBe('Base Sepolia test network');
+    expect(paymentUi.testOnly).toMatch(/test network only/i);
+  });
+  it('has the exact one-payment sentence and the not-on-the-test-network message', () => {
+    expect(paymentUi.oneOnly).toBe('This approves this one payment. It does not raise any limit.');
+    expect(paymentUi.notTestNetwork).toMatch(/not on the test network/i);
+    expect(paymentUi.copyMandate).toBe('Copy mandate');
   });
 });

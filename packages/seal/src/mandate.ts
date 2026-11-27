@@ -1,5 +1,6 @@
 import { didToJwk, isPublicJwk, jwkToDid } from './did.js';
 import { guard } from './guard.js';
+import { hasPaymentOnlyField, validateMandateLimits } from './payment.js';
 import { firstFailure } from './precedence.js';
 import { decodeJwtSegment } from './platform.js';
 import { fail } from './reasons.js';
@@ -18,7 +19,8 @@ import type {
   RevocationList,
   SigningKey,
 } from './types.js';
-import { isBoundedString, isInstant, isIntegerInRange } from './validate.js';
+import { PAYMENT_ACTION } from './types.js';
+import { isInstant } from './validate.js';
 
 export const MANDATE_VCT = 'urn:trickortrust:mandate:1';
 
@@ -36,31 +38,28 @@ function isReadableList(list: unknown): list is RevocationList {
   return isRecord(list) && Array.isArray(list['ids']) && list['ids'].every((id) => typeof id === 'string');
 }
 
-/** True if `value` has the shape of MandateLimits (no semantic checks beyond types). */
-function isLimitsShape(value: unknown): value is MandateLimits {
-  return (
-    isRecord(value) &&
+/**
+ * Reads the limits claim of a mandate. Payment limits (action PAYMENT_ACTION) must be fully valid and
+ * are returned as an allow-list copy. Other limits only need the right types (as before) and no payment field.
+ */
+function parseLimitsClaim(value: unknown): MandateLimits | undefined {
+  if (!isRecord(value)) return undefined;
+  if (value['action'] === PAYMENT_ACTION) {
+    const valid = validateMandateLimits(value);
+    return valid.ok ? valid.value : undefined;
+  }
+  if (
     typeof value['action'] === 'string' &&
     typeof value['counterparty'] === 'string' &&
     typeof value['maxDurationMinutes'] === 'number' &&
     isInstant(value['notBefore']) &&
-    isInstant(value['notAfter'])
-  );
+    isInstant(value['notAfter']) &&
+    !hasPaymentOnlyField(value)
+  ) {
+    return value as unknown as MandateLimits;
+  }
+  return undefined;
 }
-
-/** True if limits satisfy requirements 5.3 to 5.5. */
-function limitsAreValid(limits: unknown): limits is MandateLimits {
-  return (
-    isRecord(limits) &&
-    isBoundedString(limits['action'], 1, 256) &&
-    isBoundedString(limits['counterparty'], 1, 256) &&
-    isIntegerInRange(limits['maxDurationMinutes'], 1, 1440) &&
-    isInstant(limits['notBefore']) &&
-    isInstant(limits['notAfter']) &&
-    limits['notAfter'] > limits['notBefore']
-  );
-}
-
 // ---- issue ----
 
 export interface IssueMandateArgs {
@@ -82,21 +81,16 @@ async function issueMandateImpl(
   const agentKey = didToJwk(agentDid);
   if (!agentKey.ok) return fail('invalid_did');
 
-  if (!limitsAreValid(limits) || !isInstant(expiresAt)) return fail('invalid_limits');
+  const validLimits = validateMandateLimits(limits);
+  if (!validLimits.ok || !isInstant(expiresAt)) return fail('invalid_limits');
+  // The validated copy holds an explicit allow-list of fields per kind, so unknown fields are never signed.
+  const recorded = validLimits.value;
   const now = ctx.clock();
   if (!isInstant(now)) return fail('invalid_input');
-  if (expiresAt <= now || expiresAt > limits.notAfter) return fail('invalid_limits');
+  if (expiresAt <= now || expiresAt > recorded.notAfter) return fail('invalid_limits');
 
   const ownerDid = jwkToDid(publicPartOf(key));
   if (!ownerDid.ok) return fail('invalid_input');
-
-  const recorded: MandateLimits = {
-    action: limits.action,
-    counterparty: limits.counterparty,
-    maxDurationMinutes: limits.maxDurationMinutes,
-    notBefore: limits.notBefore,
-    notAfter: limits.notAfter,
-  };
 
   try {
     const issued = await issueCredential({
@@ -182,7 +176,7 @@ async function verifyMandateImpl(args: VerifyMandateArgs, ctx: ClockCtx): Promis
   const jti = claims?.['jti'];
   const exp = claims?.['exp'];
   const iat = claims?.['iat'];
-  const limits = claims?.['limits'];
+  const limits = parseLimitsClaim(claims?.['limits']);
   const cnf = claims?.['cnf'];
   const cnfJwk = isRecord(cnf) ? cnf['jwk'] : undefined;
   parsedOk =
@@ -192,10 +186,10 @@ async function verifyMandateImpl(args: VerifyMandateArgs, ctx: ClockCtx): Promis
     typeof jti === 'string' &&
     typeof exp === 'number' &&
     typeof iat === 'number' &&
-    isLimitsShape(limits) &&
+    limits !== undefined &&
     isPublicJwk(cnfJwk);
 
-  const notAfterPassed = isLimitsShape(limits) && now >= limits.notAfter;
+  const notAfterPassed = limits !== undefined && now >= limits.notAfter;
   const listReadable = isReadableList(revocations);
   const reason = firstFailure<MandateOrder>(
     {

@@ -7,7 +7,7 @@ import { verifyPersonPresentation } from './person.js';
 import { verifyPresentation } from './presentation.js';
 import { fail } from './reasons.js';
 import type {
-  ActionRequest,
+  AnyActionRequest,
   ChainResult,
   NonceStore,
   PublicJwk,
@@ -22,7 +22,7 @@ export interface VerifyChainArgs {
   agentPresentation: string;
   registryKey: PublicJwk;
   registryIssuer: string;
-  action: ActionRequest;
+  action: AnyActionRequest;
   revocations: RevocationList | undefined;
   expectedAudience: string;
   expectedNonce: string;

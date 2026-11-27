@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type JSX } from 'react';
 import { ownerFingerprint, type ChallengeResponse } from '@trick-or-trust/seal';
-import { displayPurpose, inspectPurpose } from '@trick-or-trust/guard/wire';
+import { displayPurpose, inspectPurpose, parsePaymentPurpose } from '@trick-or-trust/guard/wire';
 import { useApp } from '../../app-context.js';
 import { approveChallenge, denyChallenge, expireChallenge } from '../../flows/challenge.js';
 import type { PendingChallenge } from '../../flows/challenge.js';
@@ -8,10 +8,11 @@ import { postRelayResponse } from '../../flows/relay.js';
 import { canApprove, canDeny, deliveryView, needsAcknowledgement } from '../approval-gate.js';
 import { challengeErrorMessage, relayFailureMessage } from '../challenge-errors.js';
 import { removeIncomingChallenge } from '../challenge-inbox.js';
-import { approvalsUi, errors, guardApproval, guardUi, labels, text } from '../messages.js';
+import { approvalsUi, errors, guardApproval, guardUi, labels, paymentUi, text } from '../messages.js';
 import { ProgressButton } from '../ProgressButton.js';
 import { useRoute } from '../router.js';
 import { TICK_MS } from './Challenges.js';
+import { PaymentSummary, isTestnetPayment } from './PaymentSummary.js';
 import { ScreenFrame } from './ScreenFrame.js';
 
 type Decision = 'approved' | 'denied';
@@ -63,6 +64,8 @@ export function GuardApproval({ challenge, relay }: GuardApprovalProps): JSX.Ele
   const finalRef = useRef<HTMLDivElement | null>(null);
 
   const inspection = inspectPurpose(challenge.purpose);
+  // A payment purpose is shown from its parsed facts only; any other text keeps the plain view.
+  const payment = parsePaymentPurpose(challenge.purpose);
   const needsAck = needsAcknowledgement(inspection);
   const expired = now >= challenge.expiresAt;
   const decided = decision !== undefined;
@@ -206,7 +209,15 @@ export function GuardApproval({ challenge, relay }: GuardApprovalProps): JSX.Ele
     navigate('identity');
   };
 
-  const gate = { inspection, acknowledged, audienceKnown, expired, decided, busy };
+  const gate = {
+    inspection,
+    acknowledged,
+    audienceKnown,
+    expired,
+    decided,
+    busy,
+    paymentAllowed: payment === undefined || isTestnetPayment(payment),
+  };
   const approveEnabled = canApprove(gate);
   const denyEnabled = canDeny(gate);
   const ackHintId = 'approve-ack-hint';
@@ -214,7 +225,7 @@ export function GuardApproval({ challenge, relay }: GuardApprovalProps): JSX.Ele
   const live = !decided && !expired;
 
   return (
-    <ScreenFrame id="approve" title={guardApproval.heading}>
+    <ScreenFrame id="approve" title={payment === undefined ? guardApproval.heading : paymentUi.approvalHeading}>
       <p data-testid="approve-from">
         {guardApproval.from}:{' '}
         {fingerprintDone
@@ -248,9 +259,13 @@ export function GuardApproval({ challenge, relay }: GuardApprovalProps): JSX.Ele
           {guardApproval.warnHidden}
         </p>
       ) : null}
-      <pre data-testid="approve-purpose" style={PURPOSE_STYLE}>
-        {displayPurpose(challenge.purpose)}
-      </pre>
+      {payment === undefined ? (
+        <pre data-testid="approve-purpose" style={PURPOSE_STYLE}>
+          {displayPurpose(challenge.purpose)}
+        </pre>
+      ) : (
+        <PaymentSummary purpose={payment} />
+      )}
 
       {needsAck && live ? (
         <>

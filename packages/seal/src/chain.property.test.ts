@@ -13,7 +13,7 @@ import {
 } from './testing/arbitraries.js';
 import { RUNS } from './testing/config.js';
 import { SpyNonceStore } from './testing/doubles.js';
-import type { ActionRequest, FailureReason, MandateLimits, RevocationList, Instant } from './types.js';
+import type { ActionRequest, FailureReason, ActionMandateLimits, RevocationList, Instant } from './types.js';
 
 const MIN = 60_000;
 const DAY = 86_400_000;
@@ -52,7 +52,7 @@ function revokeIds(...ids: string[]): RevocationList {
 }
 
 /** Independent reference for Property 17's out-of-limits requests. */
-function inLimits(r: ActionRequest, l: MandateLimits): boolean {
+function inLimits(r: ActionRequest, l: ActionMandateLimits): boolean {
   return (
     r.action === l.action &&
     r.counterparty === l.counterparty &&

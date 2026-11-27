@@ -10,7 +10,7 @@ import {
   type RevocationFlowError,
 } from '../../flows/revocation.js';
 import type { UnlockDenial } from '../../unlock/gate.js';
-import { errors, labels, text } from '../messages.js';
+import { errors, labels, paymentUi, text } from '../messages.js';
 import { PolicyNotice } from '../PolicyNotice.js';
 import { ProgressButton } from '../ProgressButton.js';
 import { routeHash } from '../router.js';
@@ -22,6 +22,8 @@ interface Item {
   kind: 'binding' | 'mandate';
   agentDid: Did;
   expiresAt: number;
+  /** The signed mandate text, kept for the Copy mandate action. Mandates only. */
+  credential?: string;
 }
 
 type Loaded =
@@ -83,7 +85,7 @@ export function Agents(): JSX.Element {
       ]);
       const items: Item[] = [
         ...bindings.map((b): Item => ({ id: b.id, kind: 'binding', agentDid: b.agentDid, expiresAt: b.expiresAt })),
-        ...mandates.map((m): Item => ({ id: m.id, kind: 'mandate', agentDid: m.agentDid, expiresAt: m.expiresAt })),
+        ...mandates.map((m): Item => ({ id: m.id, kind: 'mandate', agentDid: m.agentDid, expiresAt: m.expiresAt, credential: m.credential })),
       ];
       if (rev.state === 'damaged') return { state: 'damaged', items };
       return { state: 'ready', items, list: rev.list, listText: rev.text };
@@ -146,6 +148,15 @@ export function Agents(): JSX.Element {
     }
   };
 
+  /** Fallback for 	tt-pay mandate import: puts the signed mandate on the clipboard. */
+  const copyMandate = async (credential: string): Promise<void> => {
+    try {
+      await navigator.clipboard.writeText(credential);
+      setMessage({ ok: true, text: paymentUi.mandateCopied });
+    } catch {
+      setMessage({ ok: false, text: paymentUi.copyFailed });
+    }
+  };
   const exportList = (listText: string): void => {
     const a = document.createElement('a');
     a.href = `data:application/json;charset=utf-8,${encodeURIComponent(listText)}`;
@@ -218,6 +229,13 @@ export function Agents(): JSX.Element {
                     <dd data-testid="item-status">{STATUS_TEXT[status]}</dd>
                   ) : null}
                 </dl>
+                {status === 'active' && item.kind === 'mandate' && item.credential !== undefined ? (
+                  <ProgressButton
+                    label={paymentUi.copyMandate}
+                    variant="secondary"
+                    onClick={() => void copyMandate(item.credential as string)}
+                  />
+                ) : null}
                 {status === 'active' ? (
                   <ProgressButton label={labels.revoke} variant="secondary" onClick={() => openDialog(item)} />
                 ) : null}

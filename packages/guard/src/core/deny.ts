@@ -215,6 +215,12 @@ const RESPONSE_OVERRIDES: Partial<Record<FailureReason, DenyCode>> = {
   nonce_reused: 'response_mismatch',
   audience_mismatch: 'response_mismatch',
   verification_error: 'internal_error',
+  // Payment limit failures (agent-payments): the response is rejected by the checks.
+  amount_exceeded: 'response_rejected',
+  network_not_allowed: 'response_rejected',
+  asset_not_allowed: 'response_rejected',
+  payer_not_allowed: 'response_rejected',
+  daily_limit_exceeded: 'response_rejected',
 };
 
 const BINDING_OVERRIDES: Partial<Record<FailureReason, DenyCode>> = {

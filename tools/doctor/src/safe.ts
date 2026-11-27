@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Safe output: the only place where printable text is written.
  *
  * `SafeDetail` and `FixLine` are branded strings that only the constructors in this
@@ -125,6 +125,29 @@ export const MESSAGES = {
   staleOk: 'Crew hooks are not older than the running gateway',
   staleWarn: 'Crew may still use old hooks: quit it from the tray and start it again',
   staleUnknown: 'Could not tell whether Crew runs old hooks',
+  // Agent payments (Pay_Key, Mandate_Store, ledger, registration)
+  payKeyOk: 'Pay_Key found',
+  payKeyMissing: 'Pay_Key not found (agent payments are not set up)',
+  payKeyBad: 'Pay_Key file is unreadable or malformed',
+  payKeyDpapi: 'Pay_Key protection: dpapi',
+  payKeyPlainFile: 'Pay_Key protection: plain file (mode 0600)',
+  payKeyPlainFileWeak: 'Pay_Key protection: plain file, not encrypted',
+  payKeyUnknown: 'Pay_Key protection is unknown',
+  payStoreUnknown: 'Agent store location is not an absolute path',
+  payMandatesNone: 'Mandate_Store has no mandates yet',
+  payMandatesBad: 'Mandate_Store is unreadable or malformed',
+  payLedgerNone: 'No spend ledger yet (nothing was paid)',
+  payLedgerBad: 'Spend ledger is unreadable or malformed',
+  payRegistered: 'ttt-pay is registered as an MCP server',
+  payRegisteredNone: 'ttt-pay is not registered as an MCP server',
+  payRegisteredWrong: 'ttt-pay is registered but does not run ttt-pay.js',
+  payRegisteredWorkspace: 'Registered in the workspace settings',
+  payRegisteredUser: 'Registered in the user settings',
+  payHookClear: 'No Guard matcher matches the Pay_Tool',
+  payHookMatched: 'A Guard matcher matches the Pay_Tool, so every payment would ask for a signature',
+  payHooksIntact: 'The six Guard hooks are intact',
+  payHooksShippedChanged: 'The shipped Guard hooks file does not hold the six expected matchers',
+  payHooksBroken: 'Guard hooks are not intact',
   // Online
   registryReachable: 'Registry answers',
   registryDidOk: 'Registry DID matches VITE_REGISTRY_DID',
@@ -224,6 +247,18 @@ export const FIXES = {
   relayCors: 'Add the Wallet origin to RELAY_ALLOWED_ORIGINS in apps/relay/.env and restart the Relay.',
   telegramToken:
     'Check TTT_TELEGRAM_BOT_TOKEN in guard.env and your network connection (docs/local-e2e.md, step 10).',
+  // Agent payments
+  payKeygen: 'Run "ttt-pay keygen" to create the Pay_Key.',
+  payKeyAgain: 'Check pay-key.json in the agent store, or run "ttt-pay keygen" again after moving the old file.',
+  payStore: 'Set TTT_AGENT_STORE to an absolute path, or unset it to use ~/.trick-or-trust/agent.',
+  payMandates: 'Run "ttt-pay mandate receive" for a new mandate, and keep mandates.json only as ttt-pay writes it.',
+  payLedger: 'Keep payment-spend.json only as ttt-pay writes it; do not edit it by hand.',
+  payRegister:
+    'Register ttt-pay in .kiro/settings/mcp.json or ~/.kiro/settings/mcp.json with command "node" and args ["<checkout>/packages/pay/dist/bin/ttt-pay.js", "serve"].',
+  payRename:
+    'Register the Pay_Server under the name "ttt-pay", or fix the hooks so no matcher matches the Pay_Tool title.',
+  payHooks:
+    'Restore packages/guard/hooks/crew-hooks.json from git and write the Crew hooks again (docs/local-e2e.md, step 12a).',
   // Last decisions
   logRun: 'Run an action in Crew and check again.',
 } as const;
@@ -287,6 +322,16 @@ export const detail = {
       ? asDetail(`${MESSAGES.bindingExpiresSoon}, expires ${m[1]}`)
       : asDetail(MESSAGES.bindingExpiresSoon);
   },
+  /** "Mandate_Store has 3 mandates"; anything but a small count is hidden. */
+  payMandates: (n: number): SafeDetail =>
+    Number.isSafeInteger(n) && n >= 0 && n <= 1000
+      ? asDetail(`Mandate_Store has ${n} ${n === 1 ? 'mandate' : 'mandates'}`)
+      : asDetail(MESSAGES.hidden),
+  /** "Spend ledger has 3 entries"; anything but a small count is hidden. */
+  payLedger: (n: number): SafeDetail =>
+    Number.isSafeInteger(n) && n >= 0 && n <= 1000
+      ? asDetail(`Spend ledger has ${n} ${n === 1 ? 'entry' : 'entries'}`)
+      : asDetail(MESSAGES.hidden),
   /** Protection level as fixed text. */
   protection: (level: string): SafeDetail => {
     if (!PROTECTION.has(level)) return asDetail(MESSAGES.protectionUnknown);

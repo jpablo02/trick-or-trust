@@ -395,6 +395,60 @@ export const approvalsUi = {
   mandateValidUntil: 'valid until',
 } as const;
 
+/**
+ * Payment mandate form, payment approval and "Copy mandate" strings (agent-payments, Requirements 14, 15, 8.10).
+ * Test network only: no mainnet name appears here. Same word rules as the other strings.
+ */
+export const paymentUi = {
+  testOnly: 'Test network only. No real money moves.',
+  networkLabel: 'Network',
+  networkValue: 'Base Sepolia test network',
+  assetLabel: 'Asset',
+  assetValue: 'Test USDC',
+  originLabel: 'Shop origin',
+  originHelp: 'Type the shop address. Only its origin is used, shown below.',
+  originInvalid: 'This is not a shop address the Wallet accepts.',
+  maxPerPayment: 'Most per payment, in test USDC',
+  maxPerDay: 'Most per day, in test USDC',
+  amountHelp: 'Type test USDC like 0.05. Up to 6 decimals.',
+  baseUnits: 'base units',
+  payerLabel: 'Agent payment address',
+  payerHelp: 'Only this address may pay. It comes from your agent.',
+  offerTitle: 'Payment mandate',
+  offerIntro: 'Your agent asks for a mandate to pay one shop on the test network.',
+  offerAgent: 'Agent',
+  offerNext: 'Review the mandate',
+  offerField: 'Mandate QR text',
+  offerPasteHelp: 'Scan the mandate QR code from your agent, or paste its text here.',
+  sign: 'Sign and send the mandate',
+  signing: 'Signing the mandate with your passkey...',
+  delivered: 'Mandate delivered. The agent can pay inside these limits.',
+  notBound: 'This agent has no binding with you. Bind it first. Nothing was sent.',
+  hostNotAllowed: 'Host not allowed. Nothing was sent.',
+  notConfirmed: 'Check every value first. Nothing was signed.',
+  invalidLimits: 'These limits are not valid. Check the fields marked above. Nothing was signed.',
+  rejected: 'The Relay refused the mandate. It was removed from this Wallet.',
+  unreachable: 'The Relay could not be reached. The mandate was removed from this Wallet.',
+  notSigned: 'The mandate was not signed. Nothing was sent.',
+  notSaved: 'The mandate could not be saved. Nothing was sent.',
+  copyMandate: 'Copy mandate',
+  mandateCopied: 'Mandate copied. Import it with ttt-pay mandate import.',
+  copyFailed: 'Could not copy the mandate. Nothing changed.',
+  approvalHeading: 'Your agent wants to pay',
+  store: 'Store',
+  amount: 'Amount',
+  asset: 'Asset',
+  network: 'Network',
+  payTo: 'Pay to',
+  reason: 'Why you are asked',
+  reasons: {
+    no_mandate: 'No mandate covers this store.',
+    over_payment_limit: 'This is over the per-payment limit.',
+    over_daily_limit: 'This is over the daily limit.',
+  },
+  oneOnly: 'This approves this one payment. It does not raise any limit.',
+  notTestNetwork: 'Not on the test network. This payment cannot be approved.',
+} as const;
 /** Max characters of a Guard approval and binding message (Requirement 19.1). */
 export const MAX_CHARS_GUARD = 120;
 

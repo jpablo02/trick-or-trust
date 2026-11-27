@@ -1,0 +1,49 @@
+{
+  "hooks": [
+    {
+      "id": "ttt-probe-star",
+      "name": "TTT probe: matcher *",
+      "event": "PreToolUse",
+      "matcher": "*",
+      "command": "node \"{{PROBE_ROOT}}/tools/mcp-probe/dist/hook-dump.js\" p-star",
+      "timeout": 30,
+      "enabled": true
+    },
+    {
+      "id": "ttt-probe-exact",
+      "name": "TTT probe: matcher ttt-pay",
+      "event": "PreToolUse",
+      "matcher": "ttt-pay",
+      "command": "node \"{{PROBE_ROOT}}/tools/mcp-probe/dist/hook-dump.js\" p-exact",
+      "timeout": 30,
+      "enabled": true
+    },
+    {
+      "id": "ttt-probe-at",
+      "name": "TTT probe: matcher @ttt-pay",
+      "event": "PreToolUse",
+      "matcher": "@ttt-pay",
+      "command": "node \"{{PROBE_ROOT}}/tools/mcp-probe/dist/hook-dump.js\" p-at",
+      "timeout": 30,
+      "enabled": true
+    },
+    {
+      "id": "ttt-probe-prefix",
+      "name": "TTT probe: matcher ttt-pay*",
+      "event": "PreToolUse",
+      "matcher": "ttt-pay*",
+      "command": "node \"{{PROBE_ROOT}}/tools/mcp-probe/dist/hook-dump.js\" p-prefix",
+      "timeout": 30,
+      "enabled": true
+    },
+    {
+      "id": "ttt-probe-guardglob",
+      "name": "TTT probe: matcher *trick-or-trust*",
+      "event": "PreToolUse",
+      "matcher": "*trick-or-trust*",
+      "command": "node \"{{PROBE_ROOT}}/tools/mcp-probe/dist/hook-dump.js\" p-guardglob",
+      "timeout": 30,
+      "enabled": true
+    }
+  ]
+}

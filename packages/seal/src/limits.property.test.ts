@@ -2,12 +2,12 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { authorize } from './limits.js';
 import { RUNS } from './testing/config.js';
-import type { ActionRequest, FailureReason, MandateLimits } from './types.js';
+import type { ActionRequest, FailureReason, ActionMandateLimits } from './types.js';
 
 const MIN = 60_000;
 
 /** Reference model: the list of violated constraints, in precedence order. */
-function violations(req: ActionRequest, lim: MandateLimits): FailureReason[] {
+function violations(req: ActionRequest, lim: ActionMandateLimits): FailureReason[] {
   const out: FailureReason[] = [];
   if (req.action !== lim.action) out.push('action_not_allowed');
   if (req.counterparty !== lim.counterparty) out.push('counterparty_not_allowed');
@@ -19,7 +19,7 @@ function violations(req: ActionRequest, lim: MandateLimits): FailureReason[] {
   return out;
 }
 
-function referenceAuthorize(req: ActionRequest, lim: MandateLimits): { ok: true } | { ok: false; reason: FailureReason } {
+function referenceAuthorize(req: ActionRequest, lim: ActionMandateLimits): { ok: true } | { ok: false; reason: FailureReason } {
   // Non-finite durations are malformed input, not a limit violation.
   if (!Number.isFinite(req.durationMinutes)) return { ok: false, reason: 'invalid_input' };
   const v = violations(req, lim);
@@ -28,7 +28,7 @@ function referenceAuthorize(req: ActionRequest, lim: MandateLimits): { ok: true 
 
 const arbName = fc.constantFrom('book', 'buy', 'send', 'a', 'x'.repeat(256));
 
-const arbLimits: fc.Arbitrary<MandateLimits> = fc
+const arbLimits: fc.Arbitrary<ActionMandateLimits> = fc
   .record({
     action: arbName,
     counterparty: fc.constantFrom('clinic', 'shop', 'b', 'y'.repeat(256)),
@@ -39,7 +39,7 @@ const arbLimits: fc.Arbitrary<MandateLimits> = fc
   .map(({ spanMinutes, ...rest }) => ({ ...rest, notAfter: rest.notBefore + spanMinutes * MIN }));
 
 /** Request generator biased to boundaries: exactly on and 1 ms / 1 minute beyond each limit. */
-function arbRequestFor(lim: MandateLimits): fc.Arbitrary<ActionRequest> {
+function arbRequestFor(lim: ActionMandateLimits): fc.Arbitrary<ActionRequest> {
   const arbDuration = fc.oneof(
     fc.constantFrom(
       1,

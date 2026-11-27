@@ -1,4 +1,4 @@
-// `ttt-agent status` (Requirements 16.16, 16.17): shows the Agent_Did, the binding expiry and validity.
+// `ttt-agent status` (Requirements 16.16, 16.17): shows the Agent_Did, the binding expiry and validity, and the Payer_Address and protection of a Pay_Key when one exists.
 import { emptyRevocationList, parseRevocationList, verifyBinding, type RevocationList } from '@trick-or-trust/seal';
 import { verifyStore } from '../acl.js';
 import { MAX_REVOCATION_FILE_BYTES } from '../binding.js';
@@ -15,6 +15,7 @@ import {
 import { resolveAgentDpapi } from './dpapi-wiring.js';
 import type { AgentCliDeps, InitOptions } from './init.js';
 import { STATUS_MESSAGES, fill } from './init-messages.js';
+import { payKeyStatusLines } from './pay-key-status.js';
 import { checkWorkspace } from './protect.js';
 
 /** Reads `exp` (epoch seconds) from the unverified payload. Display only: validity comes from the Seal. */
@@ -90,6 +91,7 @@ export async function runStatus(deps: AgentCliDeps, options: InitOptions = {}): 
   }
   tty.write(`${fill(STATUS_MESSAGES.agentDid, { did: identity.value.agentDid })}\n`);
   await reportProtection(deps, dir);
+  for (const line of await payKeyStatusLines(fs, dir)) tty.write(`${line}\n`);
 
   const credential = await readBindingCredential(fs, dir);
   if (!credential.ok) {

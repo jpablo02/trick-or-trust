@@ -3,6 +3,7 @@ import { parseOffer } from '../../flows/offer.js';
 import { openCamera, scanQr } from '../../qr/scan.js';
 import { errors, guardUi, labels, text } from '../messages.js';
 import { setPendingBind } from '../pending-bind.js';
+import { setPendingMandate } from '../pending-mandate.js';
 import { setPendingOffer } from '../pending-offer.js';
 import { classifyScanned } from '../scan-input.js';
 import { ProgressButton } from '../ProgressButton.js';
@@ -17,7 +18,12 @@ function openScanned(raw: string): string | undefined {
     window.location.hash = routeHash('bind');
     return undefined;
   }
-  if (kind.kind === 'bind_invalid') return guardUi.qrNotValid;
+  if (kind.kind === 'mandate') {
+    setPendingMandate(kind.text);
+    window.location.hash = routeHash('mandate');
+    return undefined;
+  }
+  if (kind.kind === 'bind_invalid' || kind.kind === 'mandate_invalid') return guardUi.qrNotValid;
   const parsed = parseOffer(raw);
   if (!parsed.ok) return errors.offer.invalidOffer;
   setPendingOffer(raw);

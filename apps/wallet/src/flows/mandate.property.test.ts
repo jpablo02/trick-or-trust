@@ -11,7 +11,7 @@ import type { GrantSteps } from '../unlock/grant-ledger.js';
 import { receiveChallenge } from './challenge.js';
 import type { SigningDeps } from './deps.js';
 import { approveChallengeWithMandate, validateMandateForm } from './mandate.js';
-import type { Confirmations, MandateForm } from './mandate.js';
+import type { ActionMandateForm, Confirmations, MandateForm } from './mandate.js';
 
 const RUNS = 100;
 const MINUTE_MS = 60_000;
@@ -69,7 +69,7 @@ const clockArb = fc.integer({ min: 1_000_000_000, max: 4_100_000_000 }).map((s) 
 const textArb = fc.string({ minLength: 1, maxLength: 20 });
 
 /** A valid form relative to `now`: duration 1..1440, notAfter > max(notBefore, now). */
-const validFormArb = (now: number): fc.Arbitrary<MandateForm> =>
+const validFormArb = (now: number): fc.Arbitrary<ActionMandateForm> =>
   fc
     .record({
       action: textArb,
@@ -90,7 +90,7 @@ const validFormArb = (now: number): fc.Arbitrary<MandateForm> =>
       };
     });
 
-type Invalid = { form: MandateForm; field: 'maxDurationMinutes' | 'notAfter' };
+type Invalid = { form: ActionMandateForm; field: 'maxDurationMinutes' | 'notAfter' };
 
 const invalidFormArb = (now: number): fc.Arbitrary<Invalid> =>
   fc.oneof(

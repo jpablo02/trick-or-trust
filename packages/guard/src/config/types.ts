@@ -24,6 +24,10 @@ export const VAR_WORKSPACE_ROOT = 'TTT_WORKSPACE_ROOT';
 export const VAR_DEV = 'TTT_GUARD_DEV';
 export const VAR_RETRY_COOLDOWN = 'TTT_GUARD_RETRY_COOLDOWN';
 export const VAR_DENIAL_BURST = 'TTT_GUARD_DENIAL_BURST';
+/** Read by the pay tool only (agent-payments). Known here so it may live in the Guard_Env_File; the Guard never reads it. */
+export const VAR_PAY_APPROVAL_SECONDS = 'TTT_PAY_APPROVAL_SECONDS';
+/** Read by the pay tool only (agent-payments). The Guard never reads it. */
+export const VAR_PAY_TOOL_TIMEOUT_SECONDS = 'TTT_PAY_TOOL_TIMEOUT_SECONDS';
 
 /** Seconds a denied action is refused without asking the Owner (also the burst window). */
 export const DEFAULT_RETRY_COOLDOWN_SECONDS = 600;
@@ -48,6 +52,8 @@ export const CONFIG_VARIABLES = [
   VAR_DEV,
   VAR_RETRY_COOLDOWN,
   VAR_DENIAL_BURST,
+  VAR_PAY_APPROVAL_SECONDS,
+  VAR_PAY_TOOL_TIMEOUT_SECONDS,
 ] as const;
 
 export interface GuardConfig {
