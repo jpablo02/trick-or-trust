@@ -76,6 +76,7 @@ async function publish(
   deps: OwnerDeps,
   config: GuardConfig,
   challenge: Challenge,
+  deadlineAt: number,
   onPosted: (id: string) => void,
 ): Promise<Step<string>> {
   const { net } = deps;
@@ -83,7 +84,8 @@ async function publish(
   if (!posted.ok) return stop(posted.code);
   onPosted(posted.id);
   const link = buildApprovalLink(config.walletUrl, { relay: config.relayOrigin, id: posted.id });
-  const text = buildApprovalText(challenge.purpose, link);
+  const windowSeconds = Math.floor((Math.min(challenge.expiresAt, deadlineAt) - deps.clock.now()) / 1000);
+  const text = buildApprovalText(challenge.purpose, link, windowSeconds);
   const sent = await sendApproval(net, { botToken: config.telegramBotToken, chatId: config.telegramChatId, text });
   return sent === 'sent' ? proceed(posted.id) : stop(sent.code);
 }
@@ -156,7 +158,7 @@ export async function askOwner(
   const done = (outcome: AskOutcome): AskOwnerResult => ({ outcome, challengeId });
   const challenge = makeChallenge(deps, binding, request);
   if (!challenge.ok) return done(challenge.outcome);
-  const id = await publish(deps, config, challenge.value, (posted) => {
+  const id = await publish(deps, config, challenge.value, request.deadlineAt, (posted) => {
     challengeId = posted;
     request.onChallengeId?.(posted);
   });

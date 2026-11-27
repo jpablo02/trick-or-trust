@@ -106,9 +106,9 @@ Branch: `fix/live-run-findings`. One task group per finding, in this order: 8 (s
     - **IMPORTANT**: Re-run the SAME tests from 2.2. **EXPECTED OUTCOME**: Tests PASS
     - Run `pnpm --filter` wallet `test` and `typecheck`
 
-- [ ] 3. Finding 4: `GATEKEEPER_REVOCATIONS_URL` base URL fails
+- [x] 3. Finding 4: `GATEKEEPER_REVOCATIONS_URL` base URL fails
 
-  - [ ] 3.1 Write bug condition exploration test
+  - [x] 3.1 Write bug condition exploration test
     - **Property 4: Bug Condition** - One revocations URL for base and full form
     - **CRITICAL**: This test MUST FAIL on unfixed code
     - Create `apps/gatekeeper/src/config.property.test.ts`
@@ -119,14 +119,14 @@ Branch: `fix/live-run-findings`. One task group per finding, in this order: 8 (s
     - _Bug_Condition: isBugCondition_4(X)_
     - _Requirements: 1.4, 2.4_
 
-  - [ ] 3.2 Write preservation property tests (BEFORE implementing the fix)
+  - [x] 3.2 Write preservation property tests (BEFORE implementing the fix)
     - **Property 5: Preservation** - Full-form revocations URL
     - **IMPORTANT**: Follow observation-first methodology
     - Keep the original `secureUrl`-based config as an oracle; for every full-form URL it accepts, the result is the same string; every value it rejects stays rejected
     - Run on UNFIXED code. **EXPECTED OUTCOME**: tests PASS
     - _Requirements: 3.4_
 
-  - [ ] 3.3 Implement the fix for finding 4
+  - [x] 3.3 Implement the fix for finding 4
     - `apps/gatekeeper/src/config.ts`: add pure `resolveRevocationsUrl(raw): string | undefined` (validate with `secureUrl`, strip trailing slashes from the path, append `/v1/revocations` unless already there); `loadConfig` stores the result in `Config.revocationsUrl`
     - `apps/gatekeeper/src/adapters.ts` and `packages/revocation/src/verifier.ts`: comment-only fix ("full list URL; config resolves a base URL to it")
     - Add unit tests for `resolveRevocationsUrl`: base, full, trailing slash, path prefix, `http` on a non-local host, user information, garbage
@@ -136,19 +136,19 @@ Branch: `fix/live-run-findings`. One task group per finding, in this order: 8 (s
     - _Preservation: Property 5_
     - _Requirements: 1.4, 2.4, 3.4_
 
-  - [ ] 3.4 Verify exploration test now passes
+  - [x] 3.4 Verify exploration test now passes
     - **Property 4: Expected Behavior** - One revocations URL for base and full form
     - **IMPORTANT**: Re-run the SAME test from 3.1. **EXPECTED OUTCOME**: Test PASSES
     - _Requirements: 2.4_
 
-  - [ ] 3.5 Verify preservation tests still pass
+  - [x] 3.5 Verify preservation tests still pass
     - **Property 5: Preservation** - Full-form revocations URL
     - **IMPORTANT**: Re-run the SAME tests from 3.2. Run `pnpm --filter` gatekeeper and revocation `test` and `typecheck`
     - **EXPECTED OUTCOME**: Tests PASS
 
-- [ ] 4. Finding 5: paid body cut at 2000 characters
+- [x] 4. Finding 5: paid body cut at 2000 characters
 
-  - [ ] 4.1 Write bug condition exploration test
+  - [x] 4.1 Write bug condition exploration test
     - **Property 6: Bug Condition** - Paid body limit, banner and note
     - **CRITICAL**: This test MUST FAIL on unfixed code
     - Create `packages/pay/src/response.property.test.ts`
@@ -160,7 +160,7 @@ Branch: `fix/live-run-findings`. One task group per finding, in this order: 8 (s
     - _Bug_Condition: isBugCondition_5(X)_
     - _Requirements: 1.5, 2.5_
 
-  - [ ] 4.2 Write preservation property tests (BEFORE implementing the fix)
+  - [x] 4.2 Write preservation property tests (BEFORE implementing the fix)
     - **Property 7: Preservation** - Unpaid and rejected body limit
     - **IMPORTANT**: Follow observation-first methodology
     - Keep the original `sanitizeBody` as an oracle; for unpaid, rejected and paid bodies of 2000 characters or less the output is identical, at most 2000 including banner, never with the note
@@ -169,7 +169,7 @@ Branch: `fix/live-run-findings`. One task group per finding, in this order: 8 (s
     - Run on UNFIXED code. **EXPECTED OUTCOME**: tests PASS
     - _Requirements: 3.5_
 
-  - [ ] 4.3 Implement the fix for finding 5
+  - [x] 4.3 Implement the fix for finding 5
     - `packages/pay/src/response.ts`: add `MAX_PAID_BODY_CHARS = 16000` and `PAID_CUT_NOTE` (`\n[Note from the pay tool: the payment is already made. Do not buy this page again.]`); keep `MAX_BODY_CHARS = 2000`; `BodyInput` gains `readonly paid?: true`; on a paid cut the text budget is `limit - banner.length - marker.length - note.length`; no note without `paid`; non-text bodies unchanged
     - `packages/pay/src/pay-tool.ts`: pass `paid: true` in `resultOf` only after `settled` is true; unpaid branch and `rejectedResult` stay without it; `payment_failed` returns before any body is read
     - Add unit tests: unpaid at 2000, paid at 2000, paid at 2001, paid at the 16000 boundary (no note), paid over 16000, non-text, capped body, seller text containing the note words
@@ -178,19 +178,19 @@ Branch: `fix/live-run-findings`. One task group per finding, in this order: 8 (s
     - _Preservation: Property 7_
     - _Requirements: 1.5, 2.5, 3.5_
 
-  - [ ] 4.4 Verify exploration test now passes
+  - [x] 4.4 Verify exploration test now passes
     - **Property 6: Expected Behavior** - Paid body limit, banner and note
     - **IMPORTANT**: Re-run the SAME test from 4.1. **EXPECTED OUTCOME**: Test PASSES
     - _Requirements: 2.5_
 
-  - [ ] 4.5 Verify preservation tests still pass
+  - [x] 4.5 Verify preservation tests still pass
     - **Property 7: Preservation** - Unpaid and rejected body limit
     - **IMPORTANT**: Re-run the SAME tests from 4.2. Run `pnpm --filter` pay `test` and `typecheck`
     - **EXPECTED OUTCOME**: Tests PASS
 
-- [ ] 5. Finding 6: `retry_cooldown` text says "exact action" for payments
+- [x] 5. Finding 6: `retry_cooldown` text says "exact action" for payments
 
-  - [ ] 5.1 Write bug condition exploration test
+  - [x] 5.1 Write bug condition exploration test
     - **Property 8: Bug Condition** - Payment cooldown wording
     - **CRITICAL**: This test MUST FAIL on unfixed code
     - In `packages/pay` tests (add `errors.property.test.ts` or extend the existing errors test): for the pay tool, ask path and Gatekeeper path, the `retry_cooldown` message says a payment of this amount to this shop was declined a few minutes ago and still contains the "Do not retry on your own" hint
@@ -198,14 +198,14 @@ Branch: `fix/live-run-findings`. One task group per finding, in this order: 8 (s
     - _Bug_Condition: isBugCondition_6(X)_
     - _Requirements: 1.6, 2.6_
 
-  - [ ] 5.2 Write preservation property tests (BEFORE implementing the fix)
+  - [x] 5.2 Write preservation property tests (BEFORE implementing the fix)
     - **Property 9: Preservation** - Shell-command cooldown wording and cooldown rules
     - **IMPORTANT**: Follow observation-first methodology
     - Observe: `denyReason('retry_cooldown')` says "this exact action"; for any payment hash the cooldown key, duration, burst pause and `COOLDOWN_CODES` are unchanged; every other pay guard code keeps its `denyReason` text
     - Run on UNFIXED code. **EXPECTED OUTCOME**: tests PASS
     - _Requirements: 3.6_
 
-  - [ ] 5.3 Implement the fix for finding 6
+  - [x] 5.3 Implement the fix for finding 6
     - `packages/pay/src/errors.ts`: add `GUARD_MESSAGE_OVERRIDES: Partial<Record<PayGuardCode, string>>` with `retry_cooldown` text ending in `NO_RETRY`; `payErrorMessage` checks the override before `denyReason`
     - Leave `packages/guard/src/core/deny.ts` and its catalog test unchanged
     - Add unit test: `payErrorMessage('retry_cooldown')` and `denyReason('retry_cooldown')` differ and both contain the retry hint
@@ -214,19 +214,19 @@ Branch: `fix/live-run-findings`. One task group per finding, in this order: 8 (s
     - _Preservation: Property 9_
     - _Requirements: 1.6, 2.6, 3.6_
 
-  - [ ] 5.4 Verify exploration test now passes
+  - [x] 5.4 Verify exploration test now passes
     - **Property 8: Expected Behavior** - Payment cooldown wording
     - **IMPORTANT**: Re-run the SAME test from 5.1. **EXPECTED OUTCOME**: Test PASSES
     - _Requirements: 2.6_
 
-  - [ ] 5.5 Verify preservation tests still pass
+  - [x] 5.5 Verify preservation tests still pass
     - **Property 9: Preservation** - Shell-command cooldown wording and cooldown rules
     - **IMPORTANT**: Re-run the SAME tests from 5.2. Run `pnpm --filter` pay and guard `test`
     - **EXPECTED OUTCOME**: Tests PASS
 
-- [ ] 6. Finding 7: the approval notice always says "about 4 min"
+- [x] 6. Finding 7: the approval notice always says "about 4 min"
 
-  - [ ] 6.1 Write bug condition exploration test
+  - [x] 6.1 Write bug condition exploration test
     - **Property 10: Bug Condition** - The notice never claims more time than remains
     - **CRITICAL**: This test MUST FAIL on unfixed code
     - Create `packages/guard/src/notifier.property.test.ts`
@@ -237,7 +237,7 @@ Branch: `fix/live-run-findings`. One task group per finding, in this order: 8 (s
     - _Bug_Condition: isBugCondition_7(X)_
     - _Requirements: 1.7, 2.7_
 
-  - [ ] 6.2 Write preservation property tests (BEFORE implementing the fix)
+  - [x] 6.2 Write preservation property tests (BEFORE implementing the fix)
     - **Property 11: Preservation** - Notice body
     - **IMPORTANT**: Follow observation-first methodology
     - For any purpose and link, the part after the prefix equals the original: controls removed, hidden characters escaped, no length cut, a newline, the link
@@ -245,7 +245,7 @@ Branch: `fix/live-run-findings`. One task group per finding, in this order: 8 (s
     - Run on UNFIXED code. **EXPECTED OUTCOME**: tests PASS
     - _Requirements: 3.7_
 
-  - [ ] 6.3 Implement the fix for finding 7
+  - [x] 6.3 Implement the fix for finding 7
     - `packages/guard/src/notifier.ts`: add pure `formatApprovalWindow(seconds)` (floor to a multiple of 10 s; multiple of 60 shown as `about N min`, else `about N s`; non-finite or negative gives "about 0 s"); replace `APPROVAL_NOTICE_PREFIX` by `approvalNoticePrefix(seconds)`; `buildApprovalText(purpose, link, windowSeconds)` takes the window
     - `packages/guard/src/owner-approval.ts`: in `publish`, compute `windowSeconds = Math.floor((Math.min(challenge.expiresAt, deadlineAt) - clock.now()) / 1000)` with `deadlineAt` from `request.deadlineAt`, the same deadline `awaitResponse` uses
     - Update every caller and existing test of `buildApprovalText` and `APPROVAL_NOTICE_PREFIX`
@@ -254,19 +254,19 @@ Branch: `fix/live-run-findings`. One task group per finding, in this order: 8 (s
     - _Preservation: Property 11_
     - _Requirements: 1.7, 2.7, 3.7_
 
-  - [ ] 6.4 Verify exploration test now passes
+  - [x] 6.4 Verify exploration test now passes
     - **Property 10: Expected Behavior** - The notice never claims more time than remains
     - **IMPORTANT**: Re-run the SAME test from 6.1. **EXPECTED OUTCOME**: Test PASSES
     - _Requirements: 2.7_
 
-  - [ ] 6.5 Verify preservation tests still pass
+  - [x] 6.5 Verify preservation tests still pass
     - **Property 11: Preservation** - Notice body
     - **IMPORTANT**: Re-run the SAME tests from 6.2. Run `pnpm --filter` guard `test` and `typecheck`
     - **EXPECTED OUTCOME**: Tests PASS
 
-- [ ] 7. Finding 9: `revoked` text blames the agent only
+- [x] 7. Finding 9: `revoked` text blames the agent only
 
-  - [ ] 7.1 Write bug condition exploration test
+  - [x] 7.1 Write bug condition exploration test
     - **Property 12: Bug Condition** - Neutral revoked text
     - **CRITICAL**: This test MUST FAIL on unfixed code
     - Extend `apps/gatekeeper/src/reject.property.test.ts`: the `revoked` text is at most 160 characters, free of `FORBIDDEN_MESSAGE_CHARS` and banned terms, does not say only the agent was revoked, and the code stays `revoked`
@@ -274,14 +274,14 @@ Branch: `fix/live-run-findings`. One task group per finding, in this order: 8 (s
     - _Bug_Condition: isBugCondition_9(X)_
     - _Requirements: 1.9, 2.9_
 
-  - [ ] 7.2 Write preservation property tests (BEFORE implementing the fix)
+  - [x] 7.2 Write preservation property tests (BEFORE implementing the fix)
     - **Property 13: Preservation** - Other rejections
     - **IMPORTANT**: Follow observation-first methodology
     - Record the current text and code of every `REJECTION_MESSAGES` entry other than `revoked`; property over every code: text and code equal the original, and no text holds a key, a limit or a request value
     - Run on UNFIXED code. **EXPECTED OUTCOME**: tests PASS
     - _Requirements: 3.9_
 
-  - [ ] 7.3 Implement the fix for finding 9
+  - [x] 7.3 Implement the fix for finding 9
     - `apps/gatekeeper/src/reject.ts`: replace the `revoked` message by `The owner took back one of this agent\u2019s papers, so the door stays shut. Ask the owner for a fresh one.`; keep code `revoked` and `REASON_CODES.revoked`
     - Search tests, `docs/` and `content/` for the old sentence and update every quote
     - _Bug_Condition: isBugCondition_9(X)_
@@ -289,19 +289,19 @@ Branch: `fix/live-run-findings`. One task group per finding, in this order: 8 (s
     - _Preservation: Property 13_
     - _Requirements: 1.9, 2.9, 3.9_
 
-  - [ ] 7.4 Verify exploration test now passes
+  - [x] 7.4 Verify exploration test now passes
     - **Property 12: Expected Behavior** - Neutral revoked text
     - **IMPORTANT**: Re-run the SAME test from 7.1. **EXPECTED OUTCOME**: Test PASSES
     - _Requirements: 2.9_
 
-  - [ ] 7.5 Verify preservation tests still pass
+  - [x] 7.5 Verify preservation tests still pass
     - **Property 13: Preservation** - Other rejections
     - **IMPORTANT**: Re-run the SAME tests from 7.2. Run `pnpm --filter` gatekeeper `test` and `typecheck`
     - **EXPECTED OUTCOME**: Tests PASS
 
-- [ ] 8. Finding 10: flaky root `pnpm test` (slow Seal property tests)
+- [x] 8. Finding 10: flaky root `pnpm test` (slow Seal property tests)
 
-  - [ ] 8.1 Write bug condition exploration check
+  - [x] 8.1 Write bug condition exploration check
     - **Property 16: Bug Condition** - Seal property tests pass under parallel load
     - **GOAL**: Confirm which tests cross 5000 ms before changing anything
     - Run `pnpm --filter` seal `test` quietly and under a CPU-bound neighbor; list tests over about 1 s without their own timeout (expected: `chain.preservation`, `chain.property`, `presentation.property`)
@@ -310,13 +310,13 @@ Branch: `fix/live-run-findings`. One task group per finding, in this order: 8 (s
     - _Bug_Condition: isBugCondition_10(X)_
     - _Requirements: 1.10, 2.10_
 
-  - [ ] 8.2 Write preservation check (BEFORE implementing the fix)
+  - [x] 8.2 Write preservation check (BEFORE implementing the fix)
     - **Property 16: Preservation** - Same properties, same `numRuns`
     - **IMPORTANT**: Follow observation-first methodology
     - Record the current Seal test count and `numRuns` values; run the Seal suite on UNFIXED code. **EXPECTED OUTCOME**: all pass in a quiet run
     - _Requirements: 3.10_
 
-  - [ ] 8.3 Implement the fix for finding 10
+  - [x] 8.3 Implement the fix for finding 10
     - `packages/seal/src/testing/config.ts`: export `PROPERTY_TIMEOUT_MS = 60_000` next to `RUNS`
     - `packages/seal/vitest.config.ts`: set `testTimeout: PROPERTY_TIMEOUT_MS`
     - Keep existing per-test timeouts of 60 s and 120 s; add a per-test timeout only if a test needs more than 60 s
@@ -325,14 +325,14 @@ Branch: `fix/live-run-findings`. One task group per finding, in this order: 8 (s
     - _Preservation: Property 16, requirements 3.10_
     - _Requirements: 2.10, 3.10_
 
-  - [ ] 8.4 Verify Seal suite under load
+  - [x] 8.4 Verify Seal suite under load
     - **Property 16: Expected Behavior** - Seal property tests pass under parallel load
     - Re-run the checks from 8.1 and 8.2 with the CPU-bound neighbor. **EXPECTED OUTCOME**: all pass, same count, same `numRuns`
     - Run `pnpm --filter` seal `typecheck`
 
-- [ ] 9. Finding 1: `apps/gatekeeper/data` shows as untracked
+- [x] 9. Finding 1: `apps/gatekeeper/data` shows as untracked
 
-  - [ ] 9.1 Write bug condition exploration test
+  - [x] 9.1 Write bug condition exploration test
     - **Property 17: Bug Condition** - Ignore rule
     - **CRITICAL**: This test MUST FAIL on unfixed code
     - Create `apps/gatekeeper/src/repo-files.test.ts`: via `spawnSync`, `git check-ignore apps/gatekeeper/data/ledger.json` reports ignored; skip with a clear message when `git` is missing
@@ -340,26 +340,26 @@ Branch: `fix/live-run-findings`. One task group per finding, in this order: 8 (s
     - _Bug_Condition: isBugCondition_1(X)_
     - _Requirements: 1.1, 2.1_
 
-  - [ ] 9.2 Write preservation test (BEFORE implementing the fix)
+  - [x] 9.2 Write preservation test (BEFORE implementing the fix)
     - **Property 17: Preservation** - Other paths keep their status
     - **IMPORTANT**: Follow observation-first methodology
     - In the same file: `apps/gatekeeper/.env.example`, `apps/gatekeeper/content/lab-notes/x.md` and `.kiro/specs/x.md` are NOT ignored; `apps/registry/data/x` stays ignored
     - Run on UNFIXED code. **EXPECTED OUTCOME**: these cases PASS
     - _Requirements: 3.1_
 
-  - [ ] 9.3 Implement the fix for finding 1
+  - [x] 9.3 Implement the fix for finding 1
     - `.gitignore`: under the registry data rule add `# Gatekeeper (Lab Library) data directory: daily ledger and revocation cache` and `apps/gatekeeper/data/`; change nothing else
     - _Bug_Condition: isBugCondition_1(X)_
     - _Requirements: 1.1, 2.1, 3.1_
 
-  - [ ] 9.4 Verify tests now pass
+  - [x] 9.4 Verify tests now pass
     - **Property 17: Expected Behavior** - Ignore rule
     - **IMPORTANT**: Re-run the SAME tests from 9.1 and 9.2. Run `pnpm --filter` gatekeeper `test`
     - **EXPECTED OUTCOME**: Tests PASS
 
-- [ ] 10. Finding 2: `REGISTRY_DATA_DIR` looks optional
+- [x] 10. Finding 2: `REGISTRY_DATA_DIR` looks optional
 
-  - [ ] 10.1 Write bug condition exploration test
+  - [x] 10.1 Write bug condition exploration test
     - **Property 17: Bug Condition** - Example file sets the data directory
     - **CRITICAL**: This test MUST FAIL on unfixed code
     - Create `apps/registry/src/env-example.test.ts`: read `apps/registry/.env.example`, parse uncommented `KEY=VALUE` lines, fill the secret placeholders, and check the registry `loadConfig` yields a data directory
@@ -367,20 +367,20 @@ Branch: `fix/live-run-findings`. One task group per finding, in this order: 8 (s
     - _Bug_Condition: isBugCondition_2(X)_
     - _Requirements: 1.2, 2.2_
 
-  - [ ] 10.2 Write preservation test (BEFORE implementing the fix)
+  - [x] 10.2 Write preservation test (BEFORE implementing the fix)
     - **Property 17: Preservation** - Other registry variables unchanged
     - **IMPORTANT**: Follow observation-first methodology
     - Observe the other uncommented variables of `.env.example` and assert they parse to the same values; assert existing registry tests with `REGISTRY_DATA_DIR` set still pass
     - Run on UNFIXED code. **EXPECTED OUTCOME**: tests PASS
     - _Requirements: 3.2_
 
-  - [ ] 10.3 Implement the fix for finding 2
+  - [x] 10.3 Implement the fix for finding 2
     - `apps/registry/.env.example`: replace the commented line by a comment saying the Gatekeeper setup requires it (without it `/v1/revocations` answers 503 and no Gatekeeper shop works) and the uncommented line `REGISTRY_DATA_DIR=./data`
     - `apps/registry/README.md`: set "Required" for `REGISTRY_DATA_DIR` to `yes, for the Gatekeeper`; add one sentence under "Persistence" about the 503
     - _Bug_Condition: isBugCondition_2(X)_
     - _Requirements: 1.2, 2.2, 3.2_
 
-  - [ ] 10.4 Verify tests now pass
+  - [x] 10.4 Verify tests now pass
     - **Property 17: Expected Behavior** - Example file sets the data directory
     - **IMPORTANT**: Re-run the SAME tests from 10.1 and 10.2. Run `pnpm --filter` registry `test`
     - **EXPECTED OUTCOME**: Tests PASS

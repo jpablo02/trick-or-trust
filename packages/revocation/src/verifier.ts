@@ -25,7 +25,7 @@ export interface FetchedList {
 
 export interface RevocationPorts {
   /**
-   * GET `<baseUrl>/v1/revocations?did=<did>`. Returns `undefined` when the host cannot be reached.
+   * GET `<baseUrl>?did=<did>`, where `baseUrl` is the full list URL; the caller's config resolves a base URL to it. Returns `undefined` when the host cannot be reached.
    * The adapter should stop reading after `MAX_FETCH_BYTES`; the verifier discards longer bodies anyway.
    */
   fetchList(did: string, signal: AbortSignal, baseUrl: string): Promise<FetchedList | undefined>;

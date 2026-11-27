@@ -50,7 +50,7 @@ describe('5-second timeouts on the virtual clock', () => {
     const net = createScriptedNetwork(clock);
     net.script('https://api.telegram.org/bot', { status: 200, delayMs: 5001 });
     const start = clock.now();
-    const result = await sendApproval(net, { botToken: TOKEN, chatId: CHAT, text: buildApprovalText('p', 'l') });
+    const result = await sendApproval(net, { botToken: TOKEN, chatId: CHAT, text: buildApprovalText('p', 'l', 240) });
     expect(result).toEqual({ code: 'notify_failed', detail: 'timeout' });
     expect(clock.now() - start).toBe(5000);
   });

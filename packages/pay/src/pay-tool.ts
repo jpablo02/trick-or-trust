@@ -369,11 +369,12 @@ export function createPayTool(tool: PayToolDeps): PayTool {
       return failure(state, 'fetch_failed');
     }
     const status = response.status;
-    const body = sanitizeBody({ bytes, contentType: response.headers.get('content-type') ?? undefined, capped: wasCapped(response) });
-    if (!state.signed || state.chosen === undefined) return { ok: true, status, paid: false, untrusted: true, body };
+    const bodyInput = { bytes, contentType: response.headers.get('content-type') ?? undefined, capped: wasCapped(response) };
+    if (!state.signed || state.chosen === undefined) return { ok: true, status, paid: false, untrusted: true, body: sanitizeBody(bodyInput) };
     const settlement = settlementOf(response);
     const settled = status >= 200 && status < 300 && settlement?.success === true;
     if (!settled) return payError('payment_failed');
+    const body = sanitizeBody({ ...bodyInput, paid: true });
     const requirement = state.chosen.requirement;
     startNotice(state, origin);
     return {

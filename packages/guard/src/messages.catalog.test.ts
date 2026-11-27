@@ -140,7 +140,7 @@ describe('Approval line on stderr (Requirement 12)', () => {
 
 describe('Telegram approval text (Requirements 19.1, 19.3)', () => {
   it('has a template within the limit and no banned words', () => {
-    const text = buildApprovalText('', 'https://x.test/a');
+    const text = buildApprovalText('', 'https://x.test/a', 240);
     const template = text.replace('https://x.test/a', '');
     expect(template.length).toBeLessThanOrEqual(MAX_MESSAGE_LENGTH);
     expect(text).not.toMatch(BANNED);

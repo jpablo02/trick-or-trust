@@ -78,7 +78,8 @@ export const REJECTION_MESSAGES: Readonly<Record<RejectionCode, string>> = {
   bad_signature: 'A stitch in this letter does not hold.',
   wrong_key: 'Nice mask! The signature on this letter is not the agent\u2019s own.',
   expired: 'This letter has gone stale. Ask the owner for a fresh one.',
-  revoked: 'The owner crossed this agent off the list.',
+  revoked:
+    'The owner took back one of this agent\u2019s papers, so the door stays shut. Ask the owner for a fresh one.',
   revocation_unavailable:
     'The ghost librarian cannot check the owner\u2019s list right now, so the door stays shut.',
   chain_broken: 'These letters do not belong together.',

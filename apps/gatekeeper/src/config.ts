@@ -24,6 +24,7 @@ export interface Config {
   readonly facilitatorUrl: string;
   /** did:jwk of the Registry that issues person credentials. */
   readonly registryDid: string;
+  /** Full list URL (`.../v1/revocations`). A base URL in the environment is resolved to it. */
   readonly revocationsUrl: string;
   readonly dataDir: string;
   readonly nonceSeconds: number;
@@ -71,6 +72,22 @@ function secureUrl(raw: string): string | undefined {
   return undefined;
 }
 
+const REVOCATIONS_PATH = '/v1/revocations';
+
+/**
+ * Resolves GATEKEEPER_REVOCATIONS_URL to the full list URL. Accepts the registry base URL or the
+ * full `.../v1/revocations` form (trailing slashes tolerated), like `TTT_REVOCATIONS_URL` in the pay tool.
+ * Validation is `secureUrl`, so anything it rejects stays rejected (`undefined`).
+ */
+export function resolveRevocationsUrl(raw: string): string | undefined {
+  const safe = secureUrl(raw);
+  if (safe === undefined) return undefined;
+  const url = new URL(safe);
+  const path = url.pathname.replace(/\/+$/, '');
+  url.pathname = path.endsWith(REVOCATIONS_PATH) ? path : `${path}${REVOCATIONS_PATH}`;
+  return url.href;
+}
+
 /** A Canonical_Origin of at most 80 characters, `https` unless the host is localhost or 127.0.0.1. */
 function parseOrigin(raw: string | undefined): string | undefined {
   if (raw === undefined) return undefined;
@@ -102,7 +119,7 @@ export function loadConfig(env: Env): ConfigResult {
   if (registryDid === undefined || !DID_JWK.test(registryDid)) return bad('GATEKEEPER_REGISTRY_DID');
 
   const revocationsRaw = env['GATEKEEPER_REVOCATIONS_URL']?.trim();
-  const revocationsUrl = revocationsRaw === undefined ? undefined : secureUrl(revocationsRaw);
+  const revocationsUrl = revocationsRaw === undefined ? undefined : resolveRevocationsUrl(revocationsRaw);
   if (revocationsUrl === undefined) return bad('GATEKEEPER_REVOCATIONS_URL');
 
   const dataDirRaw = env['GATEKEEPER_DATA_DIR'];

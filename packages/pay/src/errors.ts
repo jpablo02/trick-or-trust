@@ -100,6 +100,12 @@ const OWN_MESSAGES: Readonly<Record<PayOwnCode, string>> = {
   gatekeeper_rejected: `Refused: the shop's gatekeeper rejected this agent. ${NO_RETRY}`,
 };
 
+// Pay-only wording for Guard codes whose shell-command text does not fit a payment. The pay cooldown key is the payment
+// hash (shop, payee, amount, asset, network), not an "exact action".
+const GUARD_MESSAGE_OVERRIDES: Partial<Record<PayGuardCode, string>> = {
+  retry_cooldown: `Denied again: a payment of this amount to this shop was declined a few minutes ago. ${NO_RETRY}`,
+};
+
 const GUARD_SET: ReadonlySet<string> = new Set(PAY_GUARD_CODES);
 const OWN_SET: ReadonlySet<string> = new Set(PAY_OWN_CODES);
 
@@ -110,6 +116,8 @@ export function isPayErrorCode(value: unknown): value is PayErrorCode {
 /** Fixed message of a code. Any unknown value gives the `internal_error` text. */
 export function payErrorMessage(code: PayErrorCode): string {
   if (OWN_SET.has(code)) return OWN_MESSAGES[code as PayOwnCode];
+  const override = GUARD_MESSAGE_OVERRIDES[code as PayGuardCode];
+  if (override !== undefined) return override;
   return denyReason(GUARD_SET.has(code) ? (code as PayGuardCode) : 'internal_error');
 }
 

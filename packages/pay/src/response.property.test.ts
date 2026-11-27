@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { MAX_BODY_CHARS, sanitizeBody, TRUNCATION_MARKER, UNTRUSTED_BANNER } from './response.js';
+import { MAX_BODY_CHARS, PAID_CUT_NOTE, sanitizeBody, TRUNCATION_MARKER, UNTRUSTED_BANNER } from './response.js';
 
 const RUNS = { numRuns: 300 };
 const HIDDEN_OR_CONTROL = /[\p{Cc}\p{Cf}\u2028\u2029]/u;
@@ -81,5 +81,68 @@ describe('Feature: agent-payments, Property 21: untrusted body', () => {
       }),
       RUNS,
     );
+  });
+});
+
+// Feature: live-run-findings, Property 6 (finding 5). Bug condition exploration: a settled paid body gets the 16000
+// limit and a note that the payment is already made. EXPECTED TO FAIL on unfixed code (limit is 2000, no `paid` option).
+const PAID_LIMIT = 16000;
+const PAID_NOTE_WORDS = 'payment is already made';
+const sanitizePaid = (input: Parameters<typeof sanitizeBody>[0]): string => sanitizeBody({ ...input, paid: true } as Parameters<typeof sanitizeBody>[0]);
+const paidAscii = (min: number, max: number) => fc.integer({ min, max }).map((n) => 'ab cd.'.repeat(Math.ceil(n / 6)).slice(0, n));
+describe('Feature: live-run-findings, Property 6: paid body limit, banner and note', () => {
+  it('a settled paid body over the limit stays within 16000 including banner, marker and note, and says the payment is made', () => {
+    fc.assert(
+      fc.property(
+        fc.oneof(paidAscii(PAID_LIMIT - UNTRUSTED_BANNER.length + 1, 20000), trickyText.map((t) => t + 'a'.repeat(PAID_LIMIT)),
+        ),
+        (text) => {
+          const bytes = new TextEncoder().encode(text);
+          const result = sanitizePaid({ bytes, contentType: 'text/plain' });
+          expect(result.startsWith(UNTRUSTED_BANNER)).toBe(true);
+          expect(result.length).toBeLessThanOrEqual(PAID_LIMIT);
+          expect(result).toContain(PAID_NOTE_WORDS);
+          // The fixed note starts with a newline of its own; check only the seller text before it.
+          const sellerPart = result.slice(UNTRUSTED_BANNER.length, result.length - PAID_CUT_NOTE.length);
+          expect(result.endsWith(PAID_CUT_NOTE)).toBe(true);
+          expect(HIDDEN_OR_CONTROL.test(sellerPart)).toBe(false);
+          expect(sellerPart).not.toMatch(/<(?:U\+[0-9A-F]{0,5})?$/);
+        },
+      ),
+      { numRuns: 50, endOnFailure: true },
+    );
+  });
+  it('a settled paid body that fits (banner included) is returned whole with no note', () => {
+    fc.assert(
+      fc.property(paidAscii(0, PAID_LIMIT - UNTRUSTED_BANNER.length), (text) => {
+        const result = sanitizePaid({ bytes: new TextEncoder().encode(text), contentType: 'text/plain' });
+        expect(result).toBe(UNTRUSTED_BANNER + text);
+        expect(result).not.toContain(PAID_NOTE_WORDS);
+      }),
+      { numRuns: 100 },
+    );
+  });
+  it('a paid body between 2001 and the fitting size is returned whole (6000 characters)', () => {
+    const text = 'x'.repeat(6000);
+    expect(sanitizePaid({ bytes: new TextEncoder().encode(text), contentType: 'text/plain' })).toBe(UNTRUSTED_BANNER + text);
+  });
+});
+
+// Feature: live-run-findings, Property 6, integration through the pay tool with a fake x402 seller.
+describe('Feature: live-run-findings, Property 6: paid pay-tool result', () => {
+  it('returns a 6000 character paid body whole and cuts a 20000 character one within 16000 with the note', async () => {
+    const { createWorld } = await import('./testing/world.js');
+    const whole = await createWorld({ mandates: [{}], seller: { body: 'n'.repeat(6000) } });
+    const full = await whole.tool.pay((await import('./testing/world.js')).SHOP_URL);
+    await whole.tool.settled();
+    expect(full).toMatchObject({ ok: true, paid: true });
+    expect((full as { body: string }).body).toBe(UNTRUSTED_BANNER + 'n'.repeat(6000));
+
+    const long = await createWorld({ mandates: [{}], seller: { body: 'n'.repeat(20000) } });
+    const cut = await long.tool.pay((await import('./testing/world.js')).SHOP_URL);
+    await long.tool.settled();
+    const body = (cut as { body: string }).body;
+    expect(body.length).toBeLessThanOrEqual(PAID_LIMIT);
+    expect(body).toContain(PAID_NOTE_WORDS);
   });
 });

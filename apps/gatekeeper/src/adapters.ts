@@ -118,7 +118,7 @@ async function readBodyLimited(res: Response, limit: number): Promise<string> {
   return Buffer.concat(chunks).toString('utf8');
 }
 
-/** Ports of `packages/revocation` over Node `fs` and `fetch`. `revocationsUrl` is the full list URL. */
+/** Ports of `packages/revocation` over Node `fs` and `fetch`. `revocationsUrl` is the full list URL; config resolves a base URL to it. */
 export function revocationPorts(adapters: Pick<Adapters, 'clock' | 'fetch'>): RevocationPorts {
   return {
     async fetchList(did, signal, baseUrl): Promise<FetchedList | undefined> {
