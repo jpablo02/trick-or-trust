@@ -120,9 +120,16 @@ describe('Signer public API surface', () => {
     }
   });
 
-  it('keeps FAILURE_REASONS at 26 members in the original order (Req 7.3)', () => {
-    expect(FAILURE_REASONS.length).toBe(26);
-    expect([...FAILURE_REASONS]).toEqual(EXPECTED_REASONS);
+  it('keeps the original 26 FAILURE_REASONS first and in order, then the five payment reasons (Req 7.3)', () => {
+    expect(FAILURE_REASONS.length).toBe(31);
+    expect([...FAILURE_REASONS].slice(0, 26)).toEqual(EXPECTED_REASONS);
+    expect([...FAILURE_REASONS].slice(26)).toEqual([
+      'amount_exceeded',
+      'network_not_allowed',
+      'asset_not_allowed',
+      'payer_not_allowed',
+      'daily_limit_exceeded',
+    ]);
   });
 
   it('keeps createChallenge and newCredentialId synchronous (Req 7.4)', () => {

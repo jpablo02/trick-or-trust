@@ -43,7 +43,7 @@ export function causeOf(error: unknown): string {
 }
 
 /** True when the path, or one of its ancestors, is a Git work tree root or sits inside `.git`. */
-async function insideGitWorkTree(fs: Fs, path: string): Promise<boolean> {
+export async function insideGitWorkTree(fs: Fs, path: string): Promise<boolean> {
   const platform = fs.platform();
   if (hasGitSegment(path, platform)) return true;
   for (const dir of selfAndAncestors(path, platform)) {

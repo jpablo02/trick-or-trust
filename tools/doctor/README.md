@@ -42,13 +42,16 @@ Checks run in this order. "Required" Checks can fail the run. "Warning" Checks n
 | | `agent.protection`, `agent.binding.expiry` | warning |
 | Kiro Crew hooks | `hooks.file`, `hooks.set`, `hooks.extra`, `hooks.enabled`, `hooks.flags`, `hooks.path` | required |
 | | `hooks.stale` | warning |
+| Agent payments (agent store, MCP settings) | `pay.key`, `pay.key.protection`, `pay.mandates`, `pay.ledger`, `pay.registered` | warning |
+| | `pay.hooks.match`, `pay.hooks.intact` | required |
 | Running services (`--online` only) | `online.registry-reachable`, `online.registry-did`, `online.relay-cors`, `online.wallet`, `online.telegram` | required |
 | Last Guard decisions | `log.last-decisions` | warning |
 
 Notes:
 
 - `guardenv.dev-flag` applies only while `TTT_RELAY_ORIGIN` starts with `http://localhost` or `http://127.0.0.1`. Otherwise it is `SKIP`.
-- `hooks.stale` warns when Kiro Crew may still run old hooks. It is `SKIP` when the Crew gateway cannot be identified.
+- The pay checks print counts and fixed texts only: never the address, a key, a credential or a path. `pay.key` and `pay.mandates` read `pay-key.json` and `mandates.json` in the agent store (`TTT_AGENT_STORE`, default `~/.trick-or-trust/agent`). `pay.registered` looks for a `ttt-pay` server that runs `ttt-pay.js` in `.kiro/settings/mcp.json` of the checkout or of your home folder. `pay.hooks.match` fails when a Guard matcher matches `@ttt-pay/pay_x402` (or the tool of any other server that runs the Pay_Server), and `pay.hooks.intact` fails when `packages/guard/hooks/crew-hooks.json` no longer holds the six shipped matchers or your hooks.json lacks one of them.
+- ``hooks.stale`` warns when Kiro Crew may still run old hooks. It is `SKIP` when the Crew gateway cannot be identified.
 - `log.last-decisions` shows the time, decision and short tool name of the last three Guard log entries.
 
 ## The `--online` flag

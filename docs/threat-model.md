@@ -193,3 +193,98 @@ Later live results are appended to this record with their date. Entries above ar
 - **Non-ASCII account names weaken the ACL check:** `icacls` prints in the OEM code page, so the verifier compares account names after reducing both sides to ASCII. A different account whose name reduces to the same ASCII text would pass the check. The ACL itself is applied by SID and is not affected. Only the read-back verification is weaker.
 - **Pre-approved tools elsewhere:** the protection holds only on the path where the Crew gateway approves the call. A tool listed in `allowedTools` of another agent file, for example after `/agent` switches to a broader agent, is outside it. See "Kiro Crew coverage".
 - **Untested controls:** the `allowedTools` bypass and `deniedPaths` are not confirmed live (see the record above).
+
+## Agent payments
+
+Scope: the `ttt-pay` MCP server and CLI (`packages/pay`) paying x402 URLs for the owner's agent, and the payment mandate it checks (`packages/seal`, `apps/wallet`). Testnet only: Base Sepolia (`eip155:84532`) and its test USDC. The limits are deterministic code, checked before anything is signed. No LLM takes part in a payment decision. The Guard's six hook entries are unchanged. `ttt-pay` has a server name that none of them matches (see the live record below), so the tool enforces the limits itself and asks the Owner through the Seal for anything outside them.
+
+### Threats and layers
+
+Each entry says what the layer protects, what it does not, and the residual risk.
+
+- **Hijacked chat account spending inside a mandate.**
+  - Protects: the thief cannot pay outside a mandate the Owner already signed. A payment needs the mandate's origin (the seller's canonical origin), at most the per-payment and per-day amounts, the bound payer address and the dates. Anything else asks the Owner, who answers with a passkey signature the thief cannot produce. No answer means deny. Each payment inside a mandate sends the Owner a Telegram notice.
+  - Does not protect: a payment that fits the mandate. The agent is allowed to make it, whoever steers the agent. This is the authority the Owner chose.
+  - Residual risk: loss up to the daily cap per 24 hours, until the Owner revokes the mandate. The notice is the only signal, and it arrives after the payment.
+- **Hostile or changing seller (amount, payTo, body with instructions).**
+  - Protects: the amount and payTo of the 402 are checked at signing time, so a raised price is checked against the limits again. Another network, another asset (any case change of the asset passes) or a scheme other than `exact` is denied and nothing is signed. The approval screen and the log show the payTo. The response body is untrusted data: it is truncated, starts with a banner that marks it as untrusted, and has control and hidden format characters escaped before it reaches the agent.
+  - Does not protect: the counterparty is the origin, not the payTo. A seller can move its payTo to another address inside the same origin and the same caps. The agent can still follow instructions in a body if the model chooses to, but those instructions gain no payment authority.
+  - Residual risk: payments to a changed payTo up to the caps. Every payment's payTo is logged and shown in the notice. A later mandate field `payTo` can close this.
+- **Compromised agent choosing the URL.**
+  - Protects: a URL whose origin matches no valid mandate is not paid. The Owner is asked and sees the real origin and payTo from the 402, never text from the agent. Over-long, non-https (other than localhost) and user-info URLs are rejected before any request.
+  - Does not protect: a URL on an origin the Owner already trusts with a mandate. The agent decides which path to call on that origin.
+  - Residual risk: spending inside the caps at an approved origin.
+- **Race on the daily limit.**
+  - Protects: the ledger is read, checked and written under an exclusive lock, and the amount is reserved before the library signs. Two parallel payments cannot both fit in the same remaining amount. A failed write denies.
+  - Does not protect: a lock that cannot be taken within 5 s. That payment is denied (`ledger_busy`), which is a denial of service and never an approval.
+  - Residual risk: see "Stale lock reclaim race" below.
+- **Tampering with the Spend_Ledger or Mandate_Store.**
+  - Protects: both files live in the Agent_Store, with the ACL, DPAPI, path check and mention check described in "Agent key store protection". A mandate is verified again on every payment (owner signature, binding link, payer address, revocation, dates), so a pasted or edited mandate is dropped. A ledger or store that is corrupt, oversized, of an unknown version or unreadable denies and is never replaced by an empty one.
+  - Does not protect: a process running as the same user, which can edit or delete `payment-spend.json` and so reset the daily total. It cannot create a valid mandate without the Owner's key.
+  - Residual risk: same-user malware can lift the daily limit by deleting the ledger. It cannot create a valid mandate without the Owner's key, and a payment through 	tt-pay still needs a verified mandate, but with a reset total the daily cap is no longer enforced. Keeping the files out of reach of other code is the only control.
+- **Theft of the Pay_Key by same-user malware.**
+  - Protects: `pay-key.json` is stored like the identity key (mode 0600, or DPAPI `CurrentUser` on Windows, inside an ACL-restricted folder). A copy taken to another account or machine cannot be decrypted. The agent's own file tools cannot read it, and shell calls that name the store are denied by the Guard.
+  - Does not protect: any process running as the same user, which can ask DPAPI to decrypt. With the key, such a process can sign payments outside `ttt-pay` and outside every mandate limit.
+  - Residual risk: the key's balance. Keep only a small amount of test USDC in the payer address. This is why only testnet funds are allowed.
+- **Untrusted Relay.**
+  - Protects: the agent verifies a received mandate itself (the Owner's signature, the links to the binding and to the Pay_Key address), so a forged credential on the Relay is rejected and the Owner retries. Approval answers are verified with the Seal against the challenge the tool created. The deadline is `min(290, tool timeout - 10, approval setting)` seconds.
+  - Does not protect: availability. A broken or hostile Relay can make an approval fail, never succeed. Anyone who sees the mandate QR could post a forged credential first. It is rejected.
+  - Residual risk: denial of service on the `ask` path.
+- **Stale local revocation list.**
+  - Protects: revocations are read from the local file in `TTT_GUARD_REVOCATIONS` on every payment. A mandate listed there is not usable, and an unreadable file denies. The Relay keeps entries for at most 300 seconds, so it never holds a revocation list.
+  - Does not protect: a revocation the Owner made in the Wallet that was not copied to the file. Until the gatekeeper spec publishes signed lists, the Owner copies the Wallet's list by hand.
+  - Residual risk: a revoked mandate stays usable until the list is copied, up to its expiry. Short mandates reduce this.
+- **Approval fatigue.**
+  - Protects: payments reuse the Guard's owner flow (`askOwner`) and its denial store. A denied payment is not asked again inside the cooldown, and a burst of denials pauses all asks (`retry_cooldown`, `owner_paused`). The signed decline works as in the Guard. Every deny reason says "Do not retry on your own".
+  - Does not protect: an Owner who approves different, plausible payments out of habit. The payment hash covers origin, payTo, amount, asset and network, so a changed amount is a new request.
+  - Residual risk: the same as in "Approval fatigue" above. The approval screen shows the facts from the 402 and the mandate, and the Owner decides each one.
+- **The Spend_Window edge.**
+  - Protects: the window is a rolling 24 hours with no midnight reset: an entry counts when `at > now - 24 h`. An entry dated in the future (clock change or tampering) counts as inside, so a skew can only tighten the limit.
+  - Does not protect: a clock set far back by an attacker with control of the machine, which makes old entries look recent and so also only tightens it. Moving the clock forward expires entries early, and the next write drops them for good, so moving the clock forward and then back erases that spend from the ledger.
+  - Residual risk: same-user control of the clock or the ledger file. A full ledger (1000 entries inside the window) denies new payments (`ledger_full`).
+- **The testnet-only rule.**
+  - Protects: the code allow-lists exactly Base Sepolia and its test USDC and denies everything else (fail closed). A seller that asks for another network or asset gets a denial, with nothing signed. Property tests cover every other network and asset. No mainnet identifier exists in code or configuration outside tests that assert refusal.
+  - Does not protect: the meaning of test tokens. They have no value, so a loss costs nothing, but the facilitator is a public service that the code does not control.
+  - Residual risk: the public testnet facilitator can be down or slow. The payment then fails and the entry stays counted.
+
+### The paid notice
+
+After a payment inside a mandate has settled (HTTP 2xx and a settlement header that reports success), the tool sends the Owner one Telegram message from a pure function with a fixed template. Its inputs are the amount, the canonical origin, the payTo, the total spent in the window and the daily cap. No seller body, header, transaction hash, URL path or query, agent text, key or credential can enter it. The send does not delay or change the tool result. A failed or timed-out send is logged as `notify_failed`, missing settings as `notify_skipped`, and the payment, the ledger and the result stay as they were. The log holds no token, chat id or message text. Nothing is sent for an approved, denied or unsettled payment.
+
+- Does not protect: the notice comes after the payment, so it informs and does not stop. If Telegram is down, or the Owner does not read it, nobody sees the spending in time. The facts come from the signed requirement and the verified mandate, so the notice reports what the tool checked, not what the seller settled on chain.
+
+### Stale lock reclaim race
+
+A lock file older than 30 s is treated as left by a crash and removed once. Two processes that both reclaim the same stale lock at the same moment could both enter the critical section. This needs a crash and an exact race. The window of the critical section is a ledger read, a decision and a write. Residual risk: in that case two payments could each fit the remaining daily amount, so the day total could pass the cap by one payment.
+
+### Reserved but unsigned amounts
+
+The tool reserves the amount in the ledger before the library signs. If the library then throws before signing, the entry stays. After signing, a seller failure leaves the entry too. Both only make the limit tighter, never looser. Residual risk: failed payments can use up the daily cap, so the agent may be refused until the entries leave the window.
+
+### The library's own cap
+
+`@x402/core` 2.31.0 refuses payments above $1 per payment on recognized assets by default, before any policy runs. That would silently refuse an approved payment above 1 USDC. The client is created with a cap of $1000 (1000000000 base units, the Seal's upper bound), so the library is a second layer that can refuse more and never allow more. Does not protect: it is a coarse ceiling, not the Owner's limit. The mandate's limits are the real control.
+
+### Revocation
+
+The Pay_Tool reads revocations only from the local file, checked on every payment. See "Stale local revocation list" above.
+
+### Live verification record (probe)
+
+Probe date: 2026-11-26. Kiro Crew 0.13.1 (win32-x64, KAS backend) and Kiro IDE 1.5.11 (Kiro Agent 0.66.123). The probe is `tools/mcp-probe` (an MCP server with probe tools and probe hooks). It ran every step of `tools/mcp-probe/PROBE.md`, including a control test. Later results are appended with their date. Entries below are not rewritten.
+
+| Item | Crew | IDE |
+|---|---|---|
+| MCP tool title in hook input | `tool_name` is `@<server>/<tool>`, for example `@ttt-pay/probe_url`. The other fields are `hook_event_name`, `cwd`, `tool_input` and `session_key`. There is no separate server field. A URL appears only in `tool_input`, never in the title. | Same name shown: `@ttt-pay/probe_sleep`. |
+| Matchers that fire | Only `*` fired for `ttt-pay`. `ttt-pay`, `@ttt-pay`, `ttt-pay*` and `*trick-or-trust*` did not fire, also when the URL contained `trick-or-trust`. Control: the server `trick-or-trust-probe` (title `@trick-or-trust-probe/probe_url`) was matched by `*trick-or-trust*`, and the real Guard denied the call. A matcher is a glob against `tool_name` only. Later hooks still run after an earlier hook denies. | Not applicable. |
+| MCP tool timeout | 30, 55, 65, 125 and 305 seconds all returned. The timeout is at least 305 s. | The same: at least 305 s. |
+| Approval prompt for MCP tools | No Crew prompt in any of the four modes (Normal, Lecturas, Confianza, YOLO). The Guard still denied the `trick-or-trust-probe` call in all four. | Prompts in "Accept file changes". No prompt in "Approve for me". |
+| Hooks on a Telegram turn | PreToolUse hooks fire for MCP tools on Telegram turns (`session_key` `telegram:...`). This contradicts the Crew documentation, which says they do not run on messaging turns, and confirms the Guard README. | Not applicable. |
+
+What this means, as of these versions and this date:
+
+- Hooks run on Telegram turns, and the Guard holds in every Crew approval mode, including YOLO.
+- The title of a `ttt-pay` tool is `@ttt-pay/pay_x402`. None of the six Guard matchers (`execute_bash`, `fs_write`, `*trick-or-trust*`, `fs_read`, `grep`, `glob`) matches it, so the six entries stay unchanged. The hooks checker applies the measured semantics: a glob against `@<server>/<tool>`, never the bare server name and never `tool_input`.
+- The payment tool timeout defaults to 305 s, so the approval deadline is 290 s and no `pending` result is built.
+- Crew also reads the user-level `~/.kiro/settings/mcp.json`, so one registration there serves the IDE and Crew.
+- Scope of the record: one machine, one agent. It does not show that a future Crew or IDE version behaves the same. Re-run the probe after an upgrade.

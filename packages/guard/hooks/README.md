@@ -37,7 +37,7 @@ A Hooks-page hook runs at the Crew permission gate for every backend and every t
 
 ### Agent_Spec
 
-`agents/trick-or-trust.json` pre-approves nothing (`allowedTools` is empty) and declares the `trick-or-trust` MCP server without `autoApprove`, so `fs_read`, `grep` and `glob` reach the gate and the Path_Check_Mode hooks. Copy it to your Crew agents directory and run the Crew bot with it. Replace `{{TTT_MCP_SERVER_PATH}}` with the path of your Trick or Trust MCP server script. Do not add `fs_read`, `grep`, `glob`, `web_fetch`, `web_search`, `send_message` or `@kirocrew-core` to `allowedTools`.
+`agents/trick-or-trust.json` pre-approves nothing (`allowedTools` is empty) and declares the `trick-or-trust` MCP server without `autoApprove`, so `fs_read`, `grep` and `glob` reach the gate and the Path_Check_Mode hooks. Copy it to your Crew agents directory and run the Crew bot with it. Replace `{{TTT_MCP_SERVER_PATH}}` with the path of your Trick or Trust MCP server script. To pay x402 sellers, also replace `{{TTT_PAY_PATH}}` with the path of `packages/pay` (its `dist/bin/ttt-pay.js` must exist). The `ttt-pay` server has no `autoApprove`. Keep the name `ttt-pay`: Crew matches hook matchers against the tool title `@<server>/<tool>`, and a server name that contains `trick-or-trust` would make the `*trick-or-trust*` Guard hook ask for a signature on every payment (the hooks checker rejects such a name). Do not add `fs_read`, `grep`, `glob`, `web_fetch`, `web_search`, `send_message` or `@kirocrew-core` to `allowedTools`.
 
 ### Crew approval mode
 

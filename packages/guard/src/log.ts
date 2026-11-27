@@ -19,10 +19,19 @@ export interface DecisionLogEntry {
   readonly reason: string;
   /** Names of the tool_input fields, never values. Written sorted and deduplicated. */
   readonly fields?: readonly string[];
+  /**
+   * Optional flat record of short strings and numbers (used by the pay tool: origin, payTo, amount, network,
+   * reason, mandate id). Written only when present. Values are redacted and cut; see `formatDetail`.
+   */
+  readonly detail?: Readonly<Record<string, string | number>>;
 }
 
 export const MAX_LOG_FIELD_LENGTH = 64;
 export const MAX_LOG_FIELDS = 32;
+/** Bounds of `detail`: key shape, number of keys and length of a string value. */
+export const LOG_DETAIL_KEY = /^[A-Za-z][A-Za-z0-9_]{0,31}$/;
+export const MAX_LOG_DETAIL_KEYS = 16;
+export const MAX_LOG_DETAIL_VALUE_LENGTH = 256;
 
 export type LogResult = { readonly ok: true } | { readonly ok: false; readonly code: Extract<DenyCode, 'log_unavailable'> };
 
@@ -44,20 +53,43 @@ export function resolveLogPath(location: LogLocation, fs: Pick<Fs, 'homedir' | '
   return store.endsWith('/') || store.endsWith('\\') ? `${store}guard.log` : `${store}${sep}guard.log`;
 }
 
-/** Builds the single JSON line (with trailing newline): the five named fields plus the sorted tool_input field names. */
+/**
+ * The `detail` object as written: keys matching `LOG_DETAIL_KEY`, sorted, at most `MAX_LOG_DETAIL_KEYS`;
+ * string values redacted and cut to `MAX_LOG_DETAIL_VALUE_LENGTH`; finite numbers as they are. Anything else is dropped.
+ */
+export function formatDetail(
+  detail: Readonly<Record<string, unknown>>,
+  secrets: readonly string[],
+): Record<string, string | number> {
+  const out: Record<string, string | number> = {};
+  const keys = Object.keys(detail).filter((k) => LOG_DETAIL_KEY.test(k)).sort();
+  for (const key of keys) {
+    if (Object.keys(out).length >= MAX_LOG_DETAIL_KEYS) break;
+    const value = detail[key];
+    if (typeof value === 'string') out[key] = redact(value, secrets).slice(0, MAX_LOG_DETAIL_VALUE_LENGTH);
+    else if (typeof value === 'number' && Number.isFinite(value)) out[key] = value;
+  }
+  return out;
+}
+/**
+ * Builds the single JSON line (with trailing newline): the five named fields plus the sorted tool_input field names,
+ * then `detail` only when the entry has one. An entry without `detail` gives the same bytes as before it existed.
+ */
 export function formatLogLine(entry: DecisionLogEntry, secrets: readonly string[]): string {
   const tool = redact(entry.tool, secrets).slice(0, MAX_LOG_TOOL_LENGTH);
   const fields = [...new Set((entry.fields ?? []).map((n) => redact(n, secrets).slice(0, MAX_LOG_FIELD_LENGTH)))]
     .sort()
     .slice(0, MAX_LOG_FIELDS);
-  return `${JSON.stringify({
+  const line: Record<string, unknown> = {
     at: entry.at,
     decision: entry.decision,
     tool,
     challengeId: entry.challengeId,
     reason: entry.reason,
     fields,
-  })}\n`;
+  };
+  if (entry.detail !== undefined) line['detail'] = formatDetail(entry.detail, secrets);
+  return `${JSON.stringify(line)}\n`;
 }
 
 function parentDir(path: string): string | undefined {

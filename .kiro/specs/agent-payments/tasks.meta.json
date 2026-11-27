@@ -1,0 +1,53 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Scaffold `tools/mcp-probe`": [
+      {
+        "executionId": "719cfadf-bdf5-420e-83dd-976641555e7c",
+        "chatSessionId": "sess_84e078e7-1bf1-459a-9e73-33f17e9d9755",
+        "timestamp": 1795730479795
+      },
+      {
+        "executionId": "719cfadf-bdf5-420e-83dd-976641555e7c",
+        "chatSessionId": "sess_84e078e7-1bf1-459a-9e73-33f17e9d9755",
+        "timestamp": 1795730567838
+      }
+    ],
+    "1.2 Probe MCP server": [
+      {
+        "executionId": "719cfadf-bdf5-420e-83dd-976641555e7c",
+        "chatSessionId": "sess_84e078e7-1bf1-459a-9e73-33f17e9d9755",
+        "timestamp": 1795730570598
+      },
+      {
+        "executionId": "719cfadf-bdf5-420e-83dd-976641555e7c",
+        "chatSessionId": "sess_84e078e7-1bf1-459a-9e73-33f17e9d9755",
+        "timestamp": 1795730618583
+      }
+    ],
+    "1.3 Probe hook command": [
+      {
+        "executionId": "719cfadf-bdf5-420e-83dd-976641555e7c",
+        "chatSessionId": "sess_84e078e7-1bf1-459a-9e73-33f17e9d9755",
+        "timestamp": 1795730570996
+      },
+      {
+        "executionId": "719cfadf-bdf5-420e-83dd-976641555e7c",
+        "chatSessionId": "sess_84e078e7-1bf1-459a-9e73-33f17e9d9755",
+        "timestamp": 1795730618394
+      }
+    ],
+    "1.4 Step-by-step probe instructions": [
+      {
+        "executionId": "719cfadf-bdf5-420e-83dd-976641555e7c",
+        "chatSessionId": "sess_84e078e7-1bf1-459a-9e73-33f17e9d9755",
+        "timestamp": 1795730621352
+      },
+      {
+        "executionId": "719cfadf-bdf5-420e-83dd-976641555e7c",
+        "chatSessionId": "sess_84e078e7-1bf1-459a-9e73-33f17e9d9755",
+        "timestamp": 1795730695917
+      }
+    ]
+  }
+}

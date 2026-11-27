@@ -46,6 +46,11 @@ describe('architecture: guard wire subpath (Requirement 22.3)', () => {
   it('scans a non-empty set of wire sources', () => {
     expect(wireSources.length).toBeGreaterThanOrEqual(4);
   });
+  it('covers the agent-payments wire files', () => {
+    const names = wireSources.map((f) => f.slice(f.lastIndexOf(sep) + 1));
+    expect(names).toContain('payment-purpose.ts');
+    expect(names).toContain('mandate-payload.ts');
+  });
 
   it('imports nothing from node:*', () => {
     for (const file of wireSources) {

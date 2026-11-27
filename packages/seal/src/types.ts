@@ -84,6 +84,11 @@ export const FAILURE_REASONS = [
   'invalid_revocation_list',
   'invalid_identifier',
   'verification_error',
+  'amount_exceeded',
+  'network_not_allowed',
+  'asset_not_allowed',
+  'payer_not_allowed',
+  'daily_limit_exceeded',
 ] as const;
 
 export type FailureReason = (typeof FAILURE_REASONS)[number];
@@ -94,7 +99,18 @@ export type Result<T> = Success<T> | Failure;
 export type VerificationResult<T> = Result<T>;
 
 // ---- mandate limits and actions ----
-export interface MandateLimits {
+/** Action of a payment mandate: an x402 payment. */
+export const PAYMENT_ACTION = 'x402.pay';
+/** The only network a payment may use: Base Sepolia (testnet). */
+export const PAYMENT_NETWORK = 'eip155:84532';
+/** The only asset a payment may use: test USDC on Base Sepolia (6 decimals). */
+export const PAYMENT_ASSET = '0x036CbD53842c5426634e7929541eC2318f3dCF7e';
+/** Largest amount in base units a mandate may allow: 1000 USDC. */
+export const MAX_PAYMENT_UNITS = 1_000_000_000;
+/** Rolling window of the daily payment limit: 24 hours. */
+export const SPEND_WINDOW_MS = 86_400_000;
+
+export interface ActionMandateLimits {
   /** 1..256 chars */
   action: string;
   /** 1..256 chars */
@@ -105,12 +121,37 @@ export interface MandateLimits {
   notAfter: Instant;
 }
 
+export interface PaymentMandateLimits {
+  action: typeof PAYMENT_ACTION;
+  /** Canonical origin of the seller, e.g. `https://shop.example`. */
+  counterparty: string;
+  /** Base units, 1..MAX_PAYMENT_UNITS. */
+  maxAmountPerPayment: number;
+  /** Base units, >= maxAmountPerPayment and <= MAX_PAYMENT_UNITS. */
+  maxAmountPerDay: number;
+  /** `0x` followed by 40 hex digits. */
+  payerAddress: string;
+  notBefore: Instant;
+  notAfter: Instant;
+}
+
+export type MandateLimits = ActionMandateLimits | PaymentMandateLimits;
+
 export interface ActionRequest {
   action: string;
   counterparty: string;
   start: Instant;
   durationMinutes: number;
 }
+
+export interface PaymentRequest {
+  action: typeof PAYMENT_ACTION;
+  counterparty: string;
+  start: Instant;
+  payment: { network: string; asset: string; amount: number; payer: string };
+}
+
+export type AnyActionRequest = ActionRequest | PaymentRequest;
 
 // ---- challenges ----
 export interface Challenge {
@@ -152,3 +193,4 @@ export interface ChainSuccess {
 }
 
 export type ChainResult = Result<ChainSuccess>;
+

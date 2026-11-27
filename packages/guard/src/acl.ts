@@ -11,7 +11,21 @@ import { AGENT_KEY_FILE, BINDING_FILE, joinPath } from './keystore.js';
 export const ACL_TIMEOUT_MS = 15_000;
 const GUARD_LOG_FILE = 'guard.log';
 const DENIALS_FILE = 'retry-denials.json';
-export const STORE_FILES = [AGENT_KEY_FILE, BINDING_FILE, GUARD_LOG_FILE, DENIALS_FILE] as const;
+// Files written by the pay tool (agent-payments). The Guard only hardens and verifies them when they exist.
+const PAY_KEY_FILE = 'pay-key.json';
+const MANDATES_FILE = 'mandates.json';
+const PAYMENT_SPEND_FILE = 'payment-spend.json';
+const PAYMENT_SPEND_LOCK_FILE = 'payment-spend.lock';
+export const STORE_FILES = [
+  AGENT_KEY_FILE,
+  BINDING_FILE,
+  GUARD_LOG_FILE,
+  DENIALS_FILE,
+  PAY_KEY_FILE,
+  MANDATES_FILE,
+  PAYMENT_SPEND_FILE,
+  PAYMENT_SPEND_LOCK_FILE,
+] as const;
 
 export interface AclDeps {
   readonly fs: Fs;

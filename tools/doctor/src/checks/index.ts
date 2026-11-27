@@ -5,6 +5,7 @@ import { decisionChecks } from './decisions.js';
 import { guardEnvChecks } from './guard-env.js';
 import { hooksChecks } from './hooks.js';
 import { onlineChecks } from './online.js';
+import { payChecks } from './pay.js';
 import { registryChecks } from './registry.js';
 import { relayChecks } from './relay.js';
 import { secretsChecks } from './secrets.js';
@@ -20,6 +21,7 @@ export const allChecks: readonly Check[] = [
   ...guardEnvChecks,
   ...agentChecks,
   ...hooksChecks,
+  ...payChecks,
   ...onlineChecks,
   ...decisionChecks,
 ];

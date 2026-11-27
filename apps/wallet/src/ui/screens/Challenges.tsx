@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type JSX } from 'react';
 import { useApp } from '../../app-context.js';
 import { approveChallenge, denyChallenge, expireChallenge, receiveChallenge } from '../../flows/challenge.js';
 import type { ChallengeError } from '../../flows/challenge.js';
-import { approveChallengeWithMandate } from '../../flows/mandate.js';
+import { approveChallengeWithMandate, mandateFieldsFor } from '../../flows/mandate.js';
 import { postRelayResponse } from '../../flows/relay.js';
 import type { ChallengeResponse } from '@trick-or-trust/seal';
 import type { MandateField, MandateFlowError } from '../../flows/mandate.js';
@@ -22,6 +22,7 @@ import {
   NO_CONFIRMATIONS,
   prefillValues,
   toMandateInput,
+  VALUE_KEY,
   type FieldConfirmations,
   type MandateFormValues,
 } from './MandateForm.js';
@@ -165,7 +166,7 @@ function DecisionCard({
     void expireChallenge(challenge, services).then(() => setDecision((d) => d ?? 'expired'));
   }, [expired, decision, flow.running, challenge, services]);
 
-  const allConfirmed = allFieldsConfirmed(confirmations) && (unbound === false || unboundConfirmed);
+  const allConfirmed = allFieldsConfirmed(confirmations, values.action) && (unbound === false || unboundConfirmed);
   const needsConfirm = requestsMandate && !allConfirmed;
   const approveDisabled = expired || decision !== undefined || needsConfirm;
 
@@ -201,8 +202,7 @@ function DecisionCard({
           idPrefix={`m-${challenge.nonce}`}
           values={values}
           onChange={(field, value) => {
-            const key = field === 'maxDurationMinutes' ? 'maxDuration' : field;
-            setValues((v) => ({ ...v, [key]: value }));
+            setValues((v) => ({ ...v, [VALUE_KEY[field]]: value }));
             // A changed value needs a fresh confirmation.
             setConfirmations((c) => ({ ...c, [field]: false }));
             setInvalid((list) => list.filter((f) => f !== field));
@@ -287,8 +287,8 @@ function DecisionCard({
   );
 }
 
-function allFieldsConfirmed(c: FieldConfirmations): boolean {
-  return c.action && c.counterparty && c.maxDurationMinutes && c.notBefore && c.notAfter;
+function allFieldsConfirmed(c: FieldConfirmations, action: string): boolean {
+  return mandateFieldsFor(action).every((f) => c[f]);
 }
 
 /** Pending challenges with a live countdown, and Approve and Deny (Requirements 11.1 to 11.3, 11.7, 12.1, 12.2, 12.9). */

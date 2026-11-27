@@ -20,7 +20,11 @@ export type {
   Result,
   VerificationResult,
   MandateLimits,
+  ActionMandateLimits,
+  PaymentMandateLimits,
   ActionRequest,
+  PaymentRequest,
+  AnyActionRequest,
   Challenge,
   ChallengeResponse,
   CredentialKind,
@@ -30,7 +34,14 @@ export type {
   ChainSuccess,
   ChainResult,
 } from './types.js';
-export { FAILURE_REASONS } from './types.js';
+export {
+  FAILURE_REASONS,
+  PAYMENT_ACTION,
+  PAYMENT_NETWORK,
+  PAYMENT_ASSET,
+  MAX_PAYMENT_UNITS,
+  SPEND_WINDOW_MS,
+} from './types.js';
 
 // Did_Jwk
 export { isPublicJwk, jwkToDid, didToJwk } from './did.js';
@@ -49,6 +60,18 @@ export {
 
 // Limits
 export { authorize } from './limits.js';
+
+// Payment limits (x402, testnet only)
+export {
+  isPaymentLimits,
+  validateMandateLimits,
+  canonicalOrigin,
+  spentInWindow,
+  checkDailyLimit,
+  parseUsdc,
+  formatUsdc,
+} from './payment.js';
+export type { SpendEntry } from './payment.js';
 
 // Nonce store
 export { InMemoryNonceStore } from './nonce-store.js';

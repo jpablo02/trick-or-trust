@@ -20,6 +20,29 @@ export {
 export type { PurposeInspection } from './purpose-inspect.js';
 export type { BindPayload, BindPayloadError, BindPayloadResult } from './bind-payload.js';
 export {
+  encodeMandatePayload,
+  decodeMandatePayload,
+  MAX_MANDATE_PAYLOAD_LENGTH,
+  MANDATE_PAYLOAD_PREFIX,
+} from './mandate-payload.js';
+export type { MandatePayload, MandatePayloadError, MandatePayloadResult } from './mandate-payload.js';
+export {
+  buildPaymentPurpose,
+  parsePaymentPurpose,
+  PAYMENT_PURPOSE_PREFIX,
+  PAYMENT_PURPOSE_REASONS,
+  MAX_PAYMENT_PURPOSE_LENGTH,
+  MAX_PURPOSE_ORIGIN_LENGTH,
+  MAX_PURPOSE_AMOUNT,
+} from './payment-purpose.js';
+export type {
+  PaymentPurpose,
+  ParsedPurpose,
+  PaymentPurposeReason,
+  PaymentPurposeError,
+  PaymentPurposeResult,
+} from './payment-purpose.js';
+export {
   isChallengeId,
   isOfferId,
   isPairingCode,

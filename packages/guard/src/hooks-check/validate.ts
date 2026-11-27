@@ -32,8 +32,46 @@ export const CREW_COMMAND_REGEX =
   /^node "(?:[A-Za-z]:[\\/]|\/)[^"\r\n&|<>;%^`$]*[\\/]packages[\\/]guard[\\/]dist[\\/]bin[\\/]guard\.js" (?:--assume-sensitive|--check-paths=(?:fs_read|grep|glob))$/;
 
 const AGENT_SPEC_LABEL = 'Crew agent spec';
+/** The script that runs the Pay_Server (`packages/pay`, `ttt-pay serve`). */
+const PAY_SERVER_SCRIPT = /(?:^|[\\/])ttt-pay\.js$/;
+/** The Pay_Tool of the Pay_Server. Crew names an MCP tool `@<server>/<tool>` for hook matchers. */
+export const PAY_TOOL = 'pay_x402';
 const GUARD_BIN = /(?:^|[\s"'/\\])ttt-guard(?:$|[\s"'])|guard\.js/;
 
+/** True when an MCP server entry runs the Pay_Server (an arg is a path ending in `ttt-pay.js`). */
+export function runsPayServer(entry: unknown): boolean {
+  if (!isRecord(entry)) return false;
+  const args = entry['args'];
+  return Array.isArray(args) && args.some((a) => typeof a === 'string' && PAY_SERVER_SCRIPT.test(a));
+}
+/** The title Crew gives an MCP tool for hook matchers, as measured by the 2026-11-26 probe. */
+export function mcpToolTitle(server: string, tool: string): string {
+  return `@${server}/${tool}`;
+}
+/**
+ * Crew hook matcher semantics: a glob over the whole tool title. `*` matches any run of characters
+ * (so exact, `prefix*`, `*suffix`, `*contains*` and `*` all work); everything else is literal.
+ */
+export function globMatches(pattern: string, title: string): boolean {
+  const parts = pattern.split('*');
+  if (parts.length === 1) return pattern === title;
+  const first = parts[0] ?? '';
+  const last = parts[parts.length - 1] ?? '';
+  if (title.length < first.length + last.length) return false;
+  if (!title.startsWith(first) || !title.endsWith(last)) return false;
+  let pos = first.length;
+  const end = title.length - last.length;
+  for (const part of parts.slice(1, -1)) {
+    const at = title.indexOf(part, pos);
+    if (at === -1 || at + part.length > end) return false;
+    pos = at + part.length;
+  }
+  return true;
+}
+/** The shipped Guard matchers that match a tool title. */
+export function guardMatchersFor(title: string): string[] {
+  return CREW_MATCHERS.filter((m) => globMatches(m, title));
+}
 function parseInput(input: unknown, label: string): { value: unknown } | { violation: Violation } {
   if (typeof input !== 'string') return { value: input };
   try {
@@ -257,6 +295,15 @@ export function validateAgentSpec(input: unknown): Violation[] {
       for (const [name, entry] of Object.entries(servers)) {
         if (isRecord(entry) && 'autoApprove' in entry) {
           add(`mcpServers entry "${name}" must not have autoApprove`);
+        }
+        if (runsPayServer(entry)) {
+          const title = mcpToolTitle(name, PAY_TOOL);
+          const hit = guardMatchersFor(title);
+          if (hit.length > 0) {
+            add(
+              `mcpServers entry "${name}" runs the Pay_Server and its tool title ${JSON.stringify(title)} is matched by the Guard matcher ${hit.map((m) => JSON.stringify(m)).join(', ')}; register it under another name such as "ttt-pay"`,
+            );
+          }
         }
       }
     }

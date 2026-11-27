@@ -472,3 +472,43 @@ describe('docs of guard-retry-key-bind-fixes (task 3.10)', () => {
     expect(md).toContain('Key reader audit');
   });
 });
+
+describe('docs of agent-payments (task 8.2 and 8.3)', () => {
+  const flat = (rel: string): string => read(rel).replace(/\s+/g, ' ');
+  it('threat-model.md has the Agent payments section with every Requirement 17.1 item and the probe record', () => {
+    const raw = read('docs/threat-model.md');
+    expect(raw).toMatch(/^## Agent payments$/m);
+    expect(raw).toMatch(/^### Live verification record \(probe\)$/m);
+    const md = flat('docs/threat-model.md');
+    for (const s of [
+      'Hijacked chat account spending inside a mandate',
+      'Hostile or changing seller',
+      'Compromised agent choosing the URL',
+      'Race on the daily limit',
+      'Tampering with the Spend_Ledger or Mandate_Store',
+      'Theft of the Pay_Key by same-user malware',
+      'Untrusted Relay',
+      'Stale local revocation list',
+      'Approval fatigue',
+      'The Spend_Window edge',
+      'The testnet-only rule',
+      'The paid notice',
+      'Stale lock reclaim race',
+      'Reserved but unsigned amounts',
+      "The library's own cap",
+      'Probe date: 2026-11-26',
+      'Kiro Crew 0.13.1',
+      'Kiro IDE 1.5.11',
+      'including YOLO',
+    ]) {
+      expect(md, s).toContain(s);
+    }
+    expect(md).not.toMatch(/to confirm/i);
+  });
+  it('kiro-usage.md has the Agent payments section', () => {
+    const md = flat('docs/kiro-usage.md');
+    for (const s of ['## Agent payments', '.kiro/specs/agent-payments', 'BLOCKED Gate P', 'tools/mcp-probe', 'ttt-pay', 'Kiro Power', 'Agent payments properties']) {
+      expect(md, s).toContain(s);
+    }
+  });
+});

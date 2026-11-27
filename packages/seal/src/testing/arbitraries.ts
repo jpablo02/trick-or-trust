@@ -11,7 +11,7 @@ import { issueCredential } from '../sdjwt.js';
 import type {
   ActionRequest,
   Instant,
-  MandateLimits,
+  ActionMandateLimits,
   PrivateJwk,
   PublicJwk,
   Result,
@@ -147,7 +147,7 @@ const MINUTE_MS = 60_000;
 const DAY_MS = 86_400_000;
 
 /** Valid Mandate_Limits (5.3 to 5.6): whole-millisecond window, `notAfter > notBefore`. */
-export const arbLimits: fc.Arbitrary<MandateLimits> = fc
+export const arbLimits: fc.Arbitrary<ActionMandateLimits> = fc
   .record({
     action: fc.string({ minLength: 1, maxLength: 60 }),
     counterparty: fc.string({ minLength: 1, maxLength: 60 }),
@@ -174,7 +174,7 @@ type Perturbation =
  * values 1 ms or 1 minute beyond each bound. Some are authorized and some are
  * not; use an independent reference predicate to decide which.
  */
-export function arbActionRequest(limits: MandateLimits): fc.Arbitrary<ActionRequest> {
+export function arbActionRequest(limits: ActionMandateLimits): fc.Arbitrary<ActionRequest> {
   return fc
     .record({
       duration: fc.oneof(
@@ -221,7 +221,7 @@ export function arbActionRequest(limits: MandateLimits): fc.Arbitrary<ActionRequ
 }
 
 /** A request that is inside `limits` on every axis (for building valid chains). */
-export function arbValidActionRequest(limits: MandateLimits): fc.Arbitrary<ActionRequest> {
+export function arbValidActionRequest(limits: ActionMandateLimits): fc.Arbitrary<ActionRequest> {
   const maxDuration = Math.min(
     limits.maxDurationMinutes,
     Math.floor((limits.notAfter - limits.notBefore) / MINUTE_MS),
@@ -309,7 +309,7 @@ export interface ChainIssuers {
     ctx: ClockCtx,
   ): Promise<Result<IssuedCredential>>;
   issueMandate(
-    args: { ownerKey: PrivateJwk; agentDid: string; limits: MandateLimits; expiresAt: Instant },
+    args: { ownerKey: PrivateJwk; agentDid: string; limits: ActionMandateLimits; expiresAt: Instant },
     ctx: ClockCtx,
   ): Promise<Result<IssuedCredential>>;
   createPresentation(
@@ -318,7 +318,7 @@ export interface ChainIssuers {
   ): Promise<Result<{ presentation: string }>>;
   /** Optional test-only hook: a mandate signed by `ownerKey` whose `cnf.jwk` is `cnf` instead of the agent key. */
   forgeMandateWithCnf?(
-    args: { ownerKey: PrivateJwk; agentDid: string; limits: MandateLimits; expiresAt: Instant; cnf: PublicJwk },
+    args: { ownerKey: PrivateJwk; agentDid: string; limits: ActionMandateLimits; expiresAt: Instant; cnf: PublicJwk },
     ctx: ClockCtx,
   ): Promise<Result<IssuedCredential>>;
 }
@@ -366,7 +366,7 @@ export interface ChainBundle {
   readonly now: Instant;
   readonly args: ChainFixtureArgs;
   readonly ids: { readonly person: string; readonly binding: string; readonly mandate: string };
-  readonly limits: MandateLimits;
+  readonly limits: ActionMandateLimits;
   readonly claims: { name: string } & Record<string, unknown>;
   readonly keys: { readonly owner: KeyPair; readonly agent: KeyPair };
   /**
@@ -382,7 +382,7 @@ export interface ChainSpec {
   readonly nowSeconds: number;
   readonly keyIndexes: readonly number[];
   readonly claims: { name: string } & Record<string, unknown>;
-  readonly limits: MandateLimits;
+  readonly limits: ActionMandateLimits;
   readonly action: ActionRequest;
   readonly registryIssuer: string;
   readonly audience: string;
@@ -418,7 +418,7 @@ export const arbChainSpec: fc.Arbitrary<ChainSpec> = fc
   .chain((s) => {
     const nowMs = s.nowSeconds * 1000;
     const notBefore = nowMs + s.startOffsetMinutes * MINUTE_MS;
-    const limits: MandateLimits = {
+    const limits: ActionMandateLimits = {
       action: s.action,
       counterparty: s.counterparty,
       maxDurationMinutes: s.maxDurationMinutes,

@@ -5,6 +5,7 @@
   "tools": ["*"],
   "allowedTools": [],
   "mcpServers": {
-    "trick-or-trust": { "command": "node", "args": ["{{TTT_MCP_SERVER_PATH}}"] }
+    "trick-or-trust": { "command": "node", "args": ["{{TTT_MCP_SERVER_PATH}}"] },
+    "ttt-pay": { "command": "node", "args": ["{{TTT_PAY_PATH}}/dist/bin/ttt-pay.js", "serve"] }
   }
 }

@@ -1,4 +1,4 @@
-﻿# @trick-or-trust/seal
+# @trick-or-trust/seal
 
 The deterministic core of Trick or Trust. It issues, signs and verifies person, binding and mandate credentials (SD-JWT VC, ES256, `did:jwk`), owner challenges, key-bound presentations and the full verification chain.
 
@@ -33,9 +33,9 @@ interface NonceStore {
 
 ## Failure reasons
 
-`FAILURE_REASONS` is the closed set of 26 values:
+`FAILURE_REASONS` is the closed set of 31 values:
 
-`invalid_input`, `invalid_did`, `invalid_jwk`, `invalid_expiry`, `invalid_limits`, `invalid_signature`, `untrusted_issuer`, `expired`, `revoked`, `revocation_unavailable`, `store_unavailable`, `nonce_mismatch`, `challenge_mismatch`, `nonce_reused`, `key_binding_missing`, `key_binding_mismatch`, `audience_mismatch`, `claim_not_found`, `chain_broken`, `action_not_allowed`, `counterparty_not_allowed`, `duration_exceeded`, `outside_date_range`, `invalid_revocation_list`, `invalid_identifier`, `verification_error`.
+`invalid_input`, `invalid_did`, `invalid_jwk`, `invalid_expiry`, `invalid_limits`, `invalid_signature`, `untrusted_issuer`, `expired`, `revoked`, `revocation_unavailable`, `store_unavailable`, `nonce_mismatch`, `challenge_mismatch`, `nonce_reused`, `key_binding_missing`, `key_binding_mismatch`, `audience_mismatch`, `claim_not_found`, `chain_broken`, `action_not_allowed`, `counterparty_not_allowed`, `duration_exceeded`, `outside_date_range`, `invalid_revocation_list`, `invalid_identifier`, `verification_error`, and the payment reasons `amount_exceeded`, `network_not_allowed`, `asset_not_allowed`, `payer_not_allowed`, `daily_limit_exceeded`.
 
 Every async function below can additionally return `invalid_input` and `verification_error` through the common guard. Those two are omitted from the "Failures" columns unless they are the main reason.
 
@@ -63,6 +63,11 @@ Every async function below can additionally return `invalid_input` and `verifica
 |---|---|---|---|
 | `authorize(request, limits)` | `ActionRequest`, `MandateLimits` (both `unknown`-tolerant) | `Result<MandateLimits>` | `invalid_input`, `action_not_allowed`, `counterparty_not_allowed`, `duration_exceeded`, `outside_date_range` (reported in this precedence) |
 
+### Payment limits (x402, testnet only)
+
+`authorize` dispatches on `limits.action`. For `PAYMENT_ACTION` (`x402.pay`) the limits are a `PaymentMandateLimits` (`counterparty` as a canonical origin, `maxAmountPerPayment`, `maxAmountPerDay` in USDC base units, `payerAddress`, `notBefore`, `notAfter`; no `maxDurationMinutes`) and the request is a `PaymentRequest`. Failures in this precedence: `invalid_input`, `action_not_allowed`, `counterparty_not_allowed`, `network_not_allowed` (only `PAYMENT_NETWORK`, `eip155:84532`), `asset_not_allowed` (only `PAYMENT_ASSET`, test USDC, case-insensitive), `payer_not_allowed` (case-insensitive), `amount_exceeded`, `outside_date_range` (`start < notBefore || start >= notAfter`). Every other action keeps the existing rules.
+
+Pure helpers (no clock, no I/O, browser-safe): `isPaymentLimits`, `validateMandateLimits`, `canonicalOrigin`, `spentInWindow` (rolling 24 hours), `checkDailyLimit` (exact, BigInt inside), `parseUsdc` (`'0.05'` gives `50000`, 1 to 1000 USDC, at most 6 decimals, else `undefined`) and `formatUsdc`.
 ## Person credentials
 
 | Function | Input | Returns | Failures |

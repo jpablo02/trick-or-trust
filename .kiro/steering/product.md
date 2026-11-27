@@ -23,18 +23,18 @@ Trick or Trust lets AI agents prove **who they work for** and **what they are al
 | Owner | The human. Gives orders and approves with a biometric signature on their phone |
 | Wallet | Web app (PWA) on the owner's phone. Holds the owner's keys and credentials; signs and presents |
 | Registry | Issuer that verifies a person (demo: GitHub/email login) and issues a person credential |
-| Agent | The owner's bot running in Kiro Crew. Has its own key pair |
+| Agent | The owner's bot running in Kiro Crew. Has its own key pair and, for payments, its own testnet Ethereum key |
 | Seal | Deterministic core library: issues, signs and verifies credentials. No AI |
 | Guard | Kiro/Crew hook that intercepts sensitive agent actions and requires the owner's signature |
-| Gatekeeper | Verifier placed in front of a third party's calendar/service. Accepts only agents with a valid binding + mandate |
-| Counterparty | The third party (demo: "Dr. Frankenstein's Clinic") with a real calendar |
+| Gatekeeper | Verifier placed in front of a third party's x402 shop. Accepts only agents with a valid binding + mandate (details in the gatekeeper spec) |
+| Counterparty | The third party: the shop (demo: an x402 shop in the Frankenstein lab theme, testnet only) |
 | Impostor | Attacker: a hijacked chat account or a fake agent |
 
 ## Core flows
 1. **Owner identity:** the owner creates a key in the Wallet (biometric-protected) and receives a person credential from the Registry (OID4VCI).
 2. **Binding (agent birth):** the agent generates its key and shows a QR; the owner scans it and signs a binding credential: "agent with key X belongs to owner Y, expires in 30 days".
-3. **Owner check ("I am your owner"):** a sensitive order arrives through a chat channel → the Guard blocks it → the Seal sends a challenge to the owner's phone → the owner approves with biometrics → the Seal verifies → the action proceeds. The owner also signs a **mandate** with limits (e.g. "book with the Clinic, max 1 hour, this week").
-4. **Agent to agent:** the agent contacts the Clinic; the Gatekeeper requests a presentation (OID4VP); the agent presents binding + mandate (selective disclosure: only the owner's name). The agent also verifies the Clinic's credential. Then they agree on a slot and book it in a real calendar.
+3. **Owner check ("I am your owner"):** a sensitive order arrives through a chat channel → the Guard blocks it → the Seal sends a challenge to the owner's phone → the owner approves with biometrics → the Seal verifies → the action proceeds. The owner also signs a **mandate** with limits (e.g. "pay the Shop at most 0.05 USDC per payment and 0.20 USDC per day, this week").
+4. **Agent to shop:** the agent contacts the Shop; the Gatekeeper requests a presentation (OID4VP); the agent presents binding + mandate (selective disclosure: only the owner's name). The agent also verifies the Shop's credential. Then the agent pays the Shop's price with x402 on a testnet, within the mandate's money limits (details in the gatekeeper spec). The presentation (OID4VP) and the check of the Shop's credential are specified and built in the gatekeeper spec, not in the agent-payments spec.
 5. **Impostors rejected:** a hijacked chat account cannot produce the owner's signature → blocked and alerted. A fake agent without a valid binding → rejected by the Gatekeeper. Everything is logged.
 6. **Revocation:** the owner can revoke an agent or a mandate from the Wallet at any time.
 
@@ -44,6 +44,8 @@ Trick or Trust lets AI agents prove **who they work for** and **what they are al
 - **Fail closed.** If verification cannot complete, the action is denied.
 - **Every challenge is single-use and time-limited** (nonce + expiry) to prevent replay.
 - **The owner stays in control**: humans approve what matters; agents do the rest.
+- **Testnet only, never real money.** Payments use Base Sepolia (`eip155:84532`) and its test USDC (`0x036CbD53842c5426634e7929541eC2318f3dCF7e`). Never mainnet, never real funds, in code, config, docs or demo.
+- **Money limits are deterministic code too.** Per-payment and per-day limits are checked before anything is signed. Without a mandate for the seller, or over a limit, the owner is asked; no answer means deny.
 
 ## Judging priorities (Kiroween 2026)
 - Five equal criteria: Potential Impact, Technological Implementation (depth of Kiro usage), Design (complete product, not a proof of concept), Innovation, Presentation (video < 3 min).
@@ -51,11 +53,14 @@ Trick or Trust lets AI agents prove **who they work for** and **what they are al
 - The third-party verification (flow 4) is the star of the demo.
 
 ## Theme and tone
-- Halloween, friendly: costumes and masks (impostors are agents in disguise), ghosts (Kiro's mascot), pumpkins, "trick or treat".
+- Halloween, friendly: costumes and masks (impostors are agents in disguise), pumpkins, "trick or treat".
+- Setting: a Frankenstein lab. Credentials, agents and mandates are pieces "stitched and signed" (stitches, seals, tags, lab gadgets, sparks).
+- Guide: our own friendly ghost, designed for this project. **Never Kiro's ghost mascot**, and never a lookalike of it.
+- **Never the Universal Frankenstein monster look** (green skin, flat head, neck bolts): it is a trademark. Use original characters and props.
 - **No demonic or occult imagery** (no pacts, possession, summoning, witchcraft).
 - UI copy is short, playful and clear. The binding step is called "binding", not a ritual.
 
 ## Non-goals (for the hackathon)
-- No payments.
+- No real money: payments exist only on a testnet (see Principles). No mainnet, no fiat, no custody of real funds.
 - No production-grade key recovery or multi-device sync.
 - No support for every wallet; our own PWA wallet first, interoperability with other OID4VC wallets as a bonus.

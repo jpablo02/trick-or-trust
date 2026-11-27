@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { jwkToDid } from '@trick-or-trust/seal';
+import { PAYMENT_ACTION, jwkToDid } from '@trick-or-trust/seal';
 import type { PublicJwk } from '@trick-or-trust/seal';
 import { MemoryKeyStore } from '../store/memory-store.js';
 import { createUnlockGate } from '../unlock/gate.js';
@@ -7,8 +7,8 @@ import { GrantLedger } from '../unlock/grant-ledger.js';
 import { createWebAuthnDouble, deterministicPrf } from '../testing/webauthn-double.js';
 import { receiveChallenge } from './challenge.js';
 import type { SigningDeps } from './deps.js';
-import { approveChallengeWithMandate, validateMandateForm } from './mandate.js';
-import type { Confirmations, MandateForm } from './mandate.js';
+import { approveChallengeWithMandate, mandateFieldsFor, validateMandateForm } from './mandate.js';
+import type { Confirmations, MandateForm, PaymentMandateForm } from './mandate.js';
 import { runSetup } from './setup.js';
 
 const NOW = 1_000_000;
@@ -203,5 +203,80 @@ describe('approveChallengeWithMandate', () => {
     await expectNothingStored(store);
     port.settings.outcome = 'ok';
     expect((await approveChallengeWithMandate(input, deps)).ok).toBe(true);
+  });
+});
+
+const payForm = (over: Partial<PaymentMandateForm> = {}): PaymentMandateForm => ({
+  action: PAYMENT_ACTION,
+  counterparty: 'https://shop.example',
+  maxAmountPerPayment: 50_000,
+  maxAmountPerDay: 200_000,
+  payerAddress: `0x${'ab'.repeat(20)}`,
+  notBefore: NOW,
+  notAfter: NOW + 3_600_000,
+  ...over,
+});
+const payConfirmed: Confirmations = {
+  action: true,
+  counterparty: true,
+  maxDurationMinutes: false,
+  notBefore: true,
+  notAfter: true,
+  maxAmountPerPayment: true,
+  maxAmountPerDay: true,
+  payerAddress: true,
+  unboundAgent: true,
+};
+describe('payment mandate form', () => {
+  it('accepts a valid payment form through the Seal and keeps only payment fields', () => {
+    const r = validateMandateForm(payForm(), NOW);
+    expect(r).toEqual({ ok: true, value: payForm() });
+    const stray = validateMandateForm({ ...payForm(), maxDurationMinutes: 60 } as never, NOW);
+    expect(stray).toEqual({ ok: true, value: payForm() });
+  });
+  it('names every failing payment field', () => {
+    const bad = validateMandateForm(
+      payForm({
+        counterparty: 'https://shop.example/menu',
+        maxAmountPerPayment: 0,
+        maxAmountPerDay: 1,
+        payerAddress: '0x12',
+        notBefore: 0,
+        notAfter: NOW - 1,
+      }),
+      NOW,
+    );
+    expect(!bad.ok && bad.error.fields).toEqual([
+      'counterparty',
+      'maxAmountPerPayment',
+      'payerAddress',
+      'notBefore',
+      'notAfter',
+    ]);
+  });
+  it('requires the daily limit to be at least the per-payment limit', () => {
+    const r = validateMandateForm(payForm({ maxAmountPerPayment: 100, maxAmountPerDay: 99 }), NOW);
+    expect(!r.ok && r.error.fields).toEqual(['maxAmountPerDay']);
+    expect(validateMandateForm(payForm({ maxAmountPerPayment: 100, maxAmountPerDay: 100 }), NOW).ok).toBe(true);
+  });
+  it('selects the fields by action and asks for no duration on a payment', () => {
+    expect(mandateFieldsFor(PAYMENT_ACTION)).not.toContain('maxDurationMinutes');
+    expect(mandateFieldsFor('book')).toEqual(['action', 'counterparty', 'maxDurationMinutes', 'notBefore', 'notAfter']);
+  });
+  it('approves a challenge with a payment mandate only when all seven fields are confirmed', async () => {
+    const { deps, store, gate, args } = await setup();
+    const spy = vi.spyOn(gate, 'request');
+    for (const f of ['action', 'counterparty', 'maxAmountPerPayment', 'maxAmountPerDay', 'payerAddress', 'notBefore', 'notAfter'] as const) {
+      const r = await approveChallengeWithMandate(args({ limits: payForm(), confirmations: { ...payConfirmed, [f]: false } }), deps);
+      expect(!r.ok && r.error.code, f).toBe('not_confirmed');
+    }
+    // Five action confirmations are not enough for a payment mandate.
+    const old = await approveChallengeWithMandate(args({ limits: payForm(), confirmations: unboundOk }), deps);
+    expect(!old.ok && old.error.code).toBe('not_confirmed');
+    expect(spy).not.toHaveBeenCalled();
+    await expectNothingStored(store);
+    const ok = await approveChallengeWithMandate(args({ limits: payForm(), confirmations: payConfirmed }), deps);
+    expect(ok.ok).toBe(true);
+    expect(ok.ok && ok.value.mandate.limits).toEqual(payForm());
   });
 });

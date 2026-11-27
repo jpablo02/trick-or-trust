@@ -1,4 +1,4 @@
-import { BIND_PAYLOAD_PREFIX, encodeBindPayload } from '@trick-or-trust/guard/wire';
+import { BIND_PAYLOAD_PREFIX, MANDATE_PAYLOAD_PREFIX, decodeBindPayload, encodeBindPayload, encodeMandatePayload } from '@trick-or-trust/guard/wire';
 import { jwkToDid } from '@trick-or-trust/seal';
 import type { PublicJwk } from '@trick-or-trust/seal';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -42,5 +42,29 @@ describe('classifyScanned', () => {
 
   it('does not treat a Bind_Text with leading junk as a bind', () => {
     expect(classifyScanned(`x${goodText}`)).toEqual({ kind: 'offer' });
+  });
+});
+
+describe('classifyScanned, mandate texts', () => {
+  const PAYER = '0x' + 'ab'.repeat(20);
+  const mandateText = (): string => {
+    const did = decodeBindPayload(goodText);
+    if (!did.ok) throw new Error('did');
+    return encodeMandatePayload({ did: did.value.did, relay: RELAY, id: OFFER_ID, payer: PAYER });
+  };
+  it('classifies a valid Mandate_Text as mandate, trimmed', () => {
+    const text = mandateText();
+    expect(classifyScanned(text)).toEqual({ kind: 'mandate', text });
+    expect(classifyScanned(` \n${text}\t `)).toEqual({ kind: 'mandate', text });
+  });
+  it('classifies a prefixed but broken Mandate_Text as mandate_invalid', () => {
+    expect(classifyScanned(MANDATE_PAYLOAD_PREFIX)).toEqual({ kind: 'mandate_invalid' });
+    expect(classifyScanned(mandateText().replace(/&payer=[^&]*/, ''))).toEqual({ kind: 'mandate_invalid' });
+    expect(classifyScanned(mandateText().replace(/payer=0x/, 'payer=0y'))).toEqual({ kind: 'mandate_invalid' });
+  });
+  it('keeps a Bind_Text a bind and does not read a Mandate_Text as a bind', () => {
+    expect(classifyScanned(goodText).kind).toBe('bind');
+    expect(classifyScanned(mandateText()).kind).not.toBe('bind');
+    expect(classifyScanned(`x${mandateText()}`)).toEqual({ kind: 'offer' });
   });
 });

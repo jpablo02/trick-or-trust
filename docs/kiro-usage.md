@@ -173,3 +173,50 @@ Every non-test call to `readAgentIdentity`, `readKeyFile` or `createDpapi` in `p
 | `tools/doctor/src/agent-status.ts` | no direct key read; calls `runStatus` with `createProcessRunner()` | yes | yes, through `runStatus` and `resolveAgentDpapi` | No change; confirmed a runner is passed |
 
 `agent-cli/index.ts` passes the same `deps` (with `runner` and `proc`) to `runBind`, so no change was needed there.
+
+## Agent payments
+
+| Feature | Artifact | Description | Link |
+|---|---|---|---|
+| Spec (feature) | `.kiro/specs/agent-payments` | Requirements, design and tasks for letting the owner's agent pay x402 URLs on Base Sepolia within a mandate the Owner signs in the Wallet. It adds payment limits to the Seal, an MCP server and CLI (`packages/pay`), a payment mandate screen in the Wallet and a Telegram notice. It was written requirements-first, then design, then tasks, and tasks run one at a time, each traced to requirements. | [agent-payments](../.kiro/specs/agent-payments) |
+| Spec pattern: BLOCKED Gate P | `.kiro/specs/agent-payments/tasks.md` | Tasks that depend on facts only a live Crew and IDE can show were marked BLOCKED by "Gate P" and not started until the Owner recorded the probe. The work that does not depend on the probe ran first. After the probe, the dependent text was finalized and the "to confirm" marks were removed. | [tasks.md](../.kiro/specs/agent-payments/tasks.md) |
+| Live probe tool | `tools/mcp-probe` | A private MCP server (not shipped) with probe tools and a template of probe hooks, plus `PROBE.md` with the steps. It was run on 2026-11-26 in Kiro Crew 0.13.1 and Kiro IDE 1.5.11. The results are in the design and in [threat-model.md](threat-model.md). | [mcp-probe](../tools/mcp-probe) |
+| Steering | `.kiro/steering/tech.md`, `product.md` | The testnet rule (only `eip155:84532` and its test USDC, never mainnet, amounts as integers, limits checked before signing, the agent key in the protected store) and the theme rules (friendly lab tone, no occult wording, no Kiro ghost, no monster look) shaped the code, the Wallet copy and the docs. | [steering](../.kiro/steering) |
+| Hooks | six Crew `PreToolUse` hooks: `packages/guard/hooks/crew-hooks.json` | The design was settled by the probe. `ttt-pay` was chosen as the server name because Crew matchers are globs against the tool title `@<server>/<tool>` and have no negation, so no Guard matcher matches `@ttt-pay/pay_x402`. The six Guard hooks are unchanged. The hook checker (`hooks-check/validate.ts`) has a new rule: a server that runs the pay server must have a tool title that none of the six matchers matches, using the glob semantics the probe measured. The probe also showed that hooks fire on Telegram turns for MCP tools and that the Guard denies in every Crew approval mode, including YOLO. | [hooks](../packages/guard/hooks) |
+| MCP | `packages/pay`, server `ttt-pay` | The first MCP server of the project. Its tool pays an x402 URL and enforces the mandate limits in the tool itself, asking the Owner through the Seal for anything outside them. It is registered in the Agent_Spec and in `~/.kiro/settings/mcp.json`, which both Kiro IDE and Crew read. It is built so that it can later be packaged as a Kiro Power. The probe measured a tool timeout of at least 305 s in both, so the tool defaults to 305 s and waits for the Owner up to 290 s, with no `pending` fallback. | [packages/pay](../packages/pay) |
+| Crew | `packages/guard/agents/trick-or-trust.json` and the Crew bot | The Agent_Spec gets the `ttt-pay` server without `autoApprove`, and `allowedTools` stays empty. The bot pays through the tool and the Owner gets a Telegram notice after each payment inside a mandate. | [agents](../packages/guard/agents) |
+| Property-based testing | `packages/seal/src/*.property.test.ts`, `packages/pay/src/**/*.property.test.ts`, `apps/wallet/src/**/*.property.test.ts`, `packages/guard/src/**/*.property.test.ts` | The 28 correctness properties in the design are fast-check tests, at least 100 runs each, tagged `Feature: agent-payments, Property N`. They are listed below. | [packages/pay/src](../packages/pay/src) |
+| Docs tests | `packages/guard/src/docs.test.ts` | Checks that the threat-model section "Agent payments" and this entry exist. | [docs.test.ts](../packages/guard/src/docs.test.ts) |
+
+### Agent payments properties (fast-check)
+
+1. A payment above the per-payment limit is always rejected, and one at or below it is accepted.
+2. The daily limit is exact: spent plus new passes only when it is at most the daily maximum.
+3. Any network other than Base Sepolia and any asset other than its test USDC is always rejected.
+4. Any payer other than the mandate's payer address is always rejected.
+5. A payment outside the mandate's dates is always rejected.
+6. Another counterparty, an expired mandate and a revoked mandate are always rejected.
+7. The decision functions never throw and never accept a malformed request.
+8. Issuing then verifying a payment mandate returns the same limits, and amount formatting round-trips.
+9. A payment mandate never carries a duration, and another mandate never carries a payment field.
+10. Mandates and requests that are not payments behave exactly as before the change.
+11. The canonical origin is stable, and a counterparty is valid only in canonical form.
+12. The rolling 24-hour sum matches a reference, counts future entries and ignores other mandates.
+13. The payment decision allows only with a verified mandate and every check passing, and never allows above a limit.
+14. Mandate selection is deterministic: latest issue time, then smallest id.
+15. Under any interleaving of concurrent payments, the daily total never passes the maximum, and a failed write denies.
+16. A damaged ledger, mandate store or revocation file always denies and is never reset.
+17. One approval authorizes one signing, and limits never change after it.
+18. The approval text comes from the payment facts only, round-trips, and is never cut.
+19. The owner flow gives the same verdict as the Guard for any answer, including the cooldown and pause.
+20. No output contains the Pay_Key in any common encoding.
+21. A seller's body is always bounded, marked as untrusted and free of hidden characters.
+22. URL validation accepts only the allowed forms.
+23. The hook checker rejects any server name that a Guard matcher matches and accepts `ttt-pay`.
+24. The Wallet signs a payment mandate only when every field is confirmed.
+25. A failed mandate delivery leaves no stored mandate.
+26. The Guard log format is unchanged.
+27. The paid notice depends only on the five verified facts and contains no seller or agent text.
+28. A failed notice never changes the payment, the ledger or the result, and exactly one log entry is written.
+
+The threat model entry for agent payments, with the dated live probe record, is in [threat-model.md](threat-model.md).
