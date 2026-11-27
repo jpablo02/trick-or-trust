@@ -1,0 +1,99 @@
+{
+  "pbtResults": {
+    "1.1 Write bug condition exploration test (Guard purpose)": {
+      "status": "passed",
+      "failingExample": "Counterexample: [[],\"10000\",[],\"1\"] -> purpose \"ttt_tool_[redacted]: ttt-pay mandate receive --max-amount [redacted]0000\" (expected \"ttt_tool_1: ttt-pay mandate receive --max-amount 10000\")",
+      "lastRunTimestamp": 1795817773246
+    },
+    "1.2 Write bug condition exploration test (Wallet gate)": {
+      "status": "passed",
+      "failingExample": "flaggedPurpose = \" [redacted] \" (base text \"\"): inspectPurpose reports no flag, needsAcknowledgement is false, so canApprove is true with acknowledged=false. inspectPurpose('ttt-pay --max-amount [redacted]0000') has no redactedFound field.",
+      "lastRunTimestamp": 1795817836727
+    },
+    "1.3 Write preservation property tests (BEFORE implementing the fix)": {
+      "status": "passed",
+      "lastRunTimestamp": 1795817905343
+    }
+  },
+  "executionHistory": {
+    "1.1 Write bug condition exploration test (Guard purpose)": [
+      {
+        "executionId": "cf170ff7-500a-433e-8414-36cc56aadc43",
+        "chatSessionId": "sess_02871c2b-8d0d-415f-9e3e-4b2b8c978b89",
+        "timestamp": 1795817692834
+      },
+      {
+        "executionId": "cf170ff7-500a-433e-8414-36cc56aadc43",
+        "chatSessionId": "sess_02871c2b-8d0d-415f-9e3e-4b2b8c978b89",
+        "timestamp": 1795817783618
+      }
+    ],
+    "1.2 Write bug condition exploration test (Wallet gate)": [
+      {
+        "executionId": "cf170ff7-500a-433e-8414-36cc56aadc43",
+        "chatSessionId": "sess_02871c2b-8d0d-415f-9e3e-4b2b8c978b89",
+        "timestamp": 1795817783938
+      },
+      {
+        "executionId": "cf170ff7-500a-433e-8414-36cc56aadc43",
+        "chatSessionId": "sess_02871c2b-8d0d-415f-9e3e-4b2b8c978b89",
+        "timestamp": 1795817849323
+      }
+    ],
+    "1.3 Write preservation property tests (BEFORE implementing the fix)": [
+      {
+        "executionId": "cf170ff7-500a-433e-8414-36cc56aadc43",
+        "chatSessionId": "sess_02871c2b-8d0d-415f-9e3e-4b2b8c978b89",
+        "timestamp": 1795817849784
+      },
+      {
+        "executionId": "cf170ff7-500a-433e-8414-36cc56aadc43",
+        "chatSessionId": "sess_02871c2b-8d0d-415f-9e3e-4b2b8c978b89",
+        "timestamp": 1795817913771
+      }
+    ],
+    "1.4 Implement the fix for finding 8": [
+      {
+        "executionId": "cf170ff7-500a-433e-8414-36cc56aadc43",
+        "chatSessionId": "sess_02871c2b-8d0d-415f-9e3e-4b2b8c978b89",
+        "timestamp": 1795817914227
+      },
+      {
+        "executionId": "cf170ff7-500a-433e-8414-36cc56aadc43",
+        "chatSessionId": "sess_02871c2b-8d0d-415f-9e3e-4b2b8c978b89",
+        "timestamp": 1795818270346
+      }
+    ],
+    "1.5 Verify exploration tests now pass": [
+      {
+        "executionId": "cf170ff7-500a-433e-8414-36cc56aadc43",
+        "chatSessionId": "sess_02871c2b-8d0d-415f-9e3e-4b2b8c978b89",
+        "timestamp": 1795818270707
+      },
+      {
+        "executionId": "cf170ff7-500a-433e-8414-36cc56aadc43",
+        "chatSessionId": "sess_02871c2b-8d0d-415f-9e3e-4b2b8c978b89",
+        "timestamp": 1795818293486
+      }
+    ],
+    "1.6 Verify preservation tests still pass": [
+      {
+        "executionId": "cf170ff7-500a-433e-8414-36cc56aadc43",
+        "chatSessionId": "sess_02871c2b-8d0d-415f-9e3e-4b2b8c978b89",
+        "timestamp": 1795818293662
+      },
+      {
+        "executionId": "cf170ff7-500a-433e-8414-36cc56aadc43",
+        "chatSessionId": "sess_02871c2b-8d0d-415f-9e3e-4b2b8c978b89",
+        "timestamp": 1795818409496
+      }
+    ],
+    "1. Finding 8 (severe): the Guard redacts every `guard.env` value": [
+      {
+        "executionId": "cf170ff7-500a-433e-8414-36cc56aadc43",
+        "chatSessionId": "sess_02871c2b-8d0d-415f-9e3e-4b2b8c978b89",
+        "timestamp": 1795818409716
+      }
+    ]
+  }
+}
