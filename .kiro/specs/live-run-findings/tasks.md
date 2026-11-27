@@ -63,9 +63,9 @@ Branch: `fix/live-run-findings`. One task group per finding, in this order: 8 (s
     - **IMPORTANT**: Re-run the SAME tests from 1.3. **EXPECTED OUTCOME**: Tests PASS
     - Run both packages' `typecheck`
 
-- [ ] 2. Finding 3: two passkey checks on the first mandate
+- [x] 2. Finding 3: two passkey checks on the first mandate
 
-  - [ ] 2.1 Write bug condition exploration test
+  - [x] 2.1 Write bug condition exploration test
     - **Property 14: Bug Condition** - One passkey check for the first mandate
     - **CRITICAL**: This test MUST FAIL on unfixed code
     - Create `apps/wallet/src/flows/first-mandate.property.test.ts`
@@ -75,7 +75,7 @@ Branch: `fix/live-run-findings`. One task group per finding, in this order: 8 (s
     - _Bug_Condition: isBugCondition_3(X)_
     - _Requirements: 1.3, 2.3_
 
-  - [ ] 2.2 Write preservation property tests (BEFORE implementing the fix)
+  - [x] 2.2 Write preservation property tests (BEFORE implementing the fix)
     - **Property 15: Preservation** - Later mandates and revocation
     - **IMPORTANT**: Follow observation-first methodology
     - Observe on UNFIXED code: list stored or published gives one `['mandate']` request and no list signed; `revokeAndPublish` makes one `['revoke', 'revocation-list']` request; a denied, cancelled or timed-out passkey delivers and publishes nothing
@@ -83,7 +83,7 @@ Branch: `fix/live-run-findings`. One task group per finding, in this order: 8 (s
     - Run on UNFIXED code. **EXPECTED OUTCOME**: tests PASS
     - _Requirements: 3.3_
 
-  - [ ] 2.3 Implement the fix for finding 3
+  - [x] 2.3 Implement the fix for finding 3
     - `apps/wallet/src/unlock/grant-ledger.ts`: add `readonly ['mandate', 'revocation-list']` to `GrantSteps`
     - `apps/wallet/src/unlock/gate.ts`: accept the new pair in `validSteps`
     - `apps/wallet/src/flows/revocation-triggers.ts`: export `firstListDue(store)` (true when published version and signed list are both undefined; false on a read error); make `publishOnFirstMandate(deps, grant?)` re-check it, call `signAndPublish(deps, { grant })` with a grant, release the grant and return `undefined` when no longer due
@@ -96,12 +96,12 @@ Branch: `fix/live-run-findings`. One task group per finding, in this order: 8 (s
     - _Preservation: Property 15_
     - _Requirements: 1.3, 2.3, 3.3_
 
-  - [ ] 2.4 Verify exploration test now passes
+  - [x] 2.4 Verify exploration test now passes
     - **Property 14: Expected Behavior** - One passkey check for the first mandate
     - **IMPORTANT**: Re-run the SAME test from 2.1. **EXPECTED OUTCOME**: Test PASSES
     - _Requirements: 2.3_
 
-  - [ ] 2.5 Verify preservation tests still pass
+  - [x] 2.5 Verify preservation tests still pass
     - **Property 15: Preservation** - Later mandates and revocation
     - **IMPORTANT**: Re-run the SAME tests from 2.2. **EXPECTED OUTCOME**: Tests PASS
     - Run `pnpm --filter` wallet `test` and `typecheck`

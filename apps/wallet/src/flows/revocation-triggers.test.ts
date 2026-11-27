@@ -30,6 +30,15 @@ describe('revocation triggers', () => {
     expect(rig.puts).toHaveLength(1);
   });
 
+  it('first mandate with a grant: releases it and signs nothing when no list is due', async () => {
+    const rig = await makeRig();
+    await publishOnFirstMandate(rig.deps);
+    const grant = rig.deps.ledger.mint(['mandate', 'revocation-list'], rig.deps.clock());
+    expect(await publishOnFirstMandate(rig.deps, grant)).toBeUndefined();
+    expect(rig.deps.ledger.take(grant, 'mandate', rig.deps.clock()).ok).toBe(false);
+    expect(rig.puts).toHaveLength(1);
+  });
+
   it('first mandate: signs and publishes an empty list once, then does nothing', async () => {
     const rig = await makeRig();
     const first = await publishOnFirstMandate(rig.deps);

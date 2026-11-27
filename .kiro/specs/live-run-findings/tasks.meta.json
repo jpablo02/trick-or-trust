@@ -13,6 +13,11 @@
     "1.3 Write preservation property tests (BEFORE implementing the fix)": {
       "status": "passed",
       "lastRunTimestamp": 1795817905343
+    },
+    "2.1 Write bug condition exploration test": {
+      "status": "failed",
+      "failingExample": "Counterexample: [\"ok\"] (seed 1605613621). Gate requests were [['mandate'], ['revoke','revocation-list']] (2 passkey checks) instead of [['mandate','revocation-list']].",
+      "lastRunTimestamp": 1795819175532
     }
   },
   "executionHistory": {
@@ -93,6 +98,73 @@
         "executionId": "cf170ff7-500a-433e-8414-36cc56aadc43",
         "chatSessionId": "sess_02871c2b-8d0d-415f-9e3e-4b2b8c978b89",
         "timestamp": 1795818409716
+      }
+    ],
+    "2.1 Write bug condition exploration test": [
+      {
+        "executionId": "e6322815-ddb6-4ec9-9e42-b0da23479123",
+        "chatSessionId": "sess_02871c2b-8d0d-415f-9e3e-4b2b8c978b89",
+        "timestamp": 1795819122435
+      },
+      {
+        "executionId": "e6322815-ddb6-4ec9-9e42-b0da23479123",
+        "chatSessionId": "sess_02871c2b-8d0d-415f-9e3e-4b2b8c978b89",
+        "timestamp": 1795819184278
+      }
+    ],
+    "2.2 Write preservation property tests (BEFORE implementing the fix)": [
+      {
+        "executionId": "e6322815-ddb6-4ec9-9e42-b0da23479123",
+        "chatSessionId": "sess_02871c2b-8d0d-415f-9e3e-4b2b8c978b89",
+        "timestamp": 1795819184769
+      },
+      {
+        "executionId": "e6322815-ddb6-4ec9-9e42-b0da23479123",
+        "chatSessionId": "sess_02871c2b-8d0d-415f-9e3e-4b2b8c978b89",
+        "timestamp": 1795819271086
+      }
+    ],
+    "2.3 Implement the fix for finding 3": [
+      {
+        "executionId": "e6322815-ddb6-4ec9-9e42-b0da23479123",
+        "chatSessionId": "sess_02871c2b-8d0d-415f-9e3e-4b2b8c978b89",
+        "timestamp": 1795819271311
+      },
+      {
+        "executionId": "e6322815-ddb6-4ec9-9e42-b0da23479123",
+        "chatSessionId": "sess_02871c2b-8d0d-415f-9e3e-4b2b8c978b89",
+        "timestamp": 1795819437735
+      }
+    ],
+    "2.4 Verify exploration test now passes": [
+      {
+        "executionId": "e6322815-ddb6-4ec9-9e42-b0da23479123",
+        "chatSessionId": "sess_02871c2b-8d0d-415f-9e3e-4b2b8c978b89",
+        "timestamp": 1795819437937
+      },
+      {
+        "executionId": "e6322815-ddb6-4ec9-9e42-b0da23479123",
+        "chatSessionId": "sess_02871c2b-8d0d-415f-9e3e-4b2b8c978b89",
+        "timestamp": 1795819450229
+      }
+    ],
+    "2.5 Verify preservation tests still pass": [
+      {
+        "executionId": "e6322815-ddb6-4ec9-9e42-b0da23479123",
+        "chatSessionId": "sess_02871c2b-8d0d-415f-9e3e-4b2b8c978b89",
+        "timestamp": 1795819450765
+      },
+      {
+        "executionId": "e6322815-ddb6-4ec9-9e42-b0da23479123",
+        "chatSessionId": "sess_02871c2b-8d0d-415f-9e3e-4b2b8c978b89",
+        "timestamp": 1795819496474
+      }
+    ],
+    "2. Finding 3: two passkey checks on the first mandate": [
+      {
+        "executionId": "e6322815-ddb6-4ec9-9e42-b0da23479123",
+        "chatSessionId": "sess_02871c2b-8d0d-415f-9e3e-4b2b8c978b89",
+        "timestamp": 1795819496665
       }
     ]
   }

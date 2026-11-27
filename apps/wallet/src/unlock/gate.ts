@@ -46,6 +46,7 @@ function validSteps(steps: unknown): steps is GrantSteps {
   if (steps.length !== 2) return false;
   return (
     (steps[0] === 'challenge' && steps[1] === 'mandate') ||
+    (steps[0] === 'mandate' && steps[1] === 'revocation-list') ||
     (steps[0] === 'revoke' && steps[1] === 'revocation-list')
   );
 }

@@ -6,6 +6,7 @@ export type GrantPurpose = 'proof' | 'binding' | 'challenge' | 'mandate' | 'revo
 export type GrantSteps =
   | readonly [GrantPurpose]
   | readonly ['challenge', 'mandate']
+  | readonly ['mandate', 'revocation-list']
   | readonly ['revoke', 'revocation-list'];
 export interface Grant {
   readonly id: string;

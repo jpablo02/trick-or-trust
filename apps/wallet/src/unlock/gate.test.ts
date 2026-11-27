@@ -109,7 +109,20 @@ describe('UnlockGate grants', () => {
     expect(get).toHaveBeenCalledTimes(1);
   });
 
+  it('accepts the first-mandate pair with one prompt', async () => {
+    const get = vi.fn((o: GetOpts) => goodAssertion(o));
+    const { gate, ledger } = await setup('policy', portWith(get));
+    const r = await gate.request(['mandate', 'revocation-list']);
+    expect(r.ok).toBe(true);
+    expect(get).toHaveBeenCalledTimes(1);
+    if (r.ok) {
+      expect(ledger.take(r.grant, 'mandate', 1000).ok).toBe(true);
+      expect(ledger.take(r.grant, 'revocation-list', 1000).ok).toBe(true);
+    }
+  });
+
   it.each([
+    [['revocation-list', 'mandate']],
     [['mandate', 'challenge']],
     [['proof', 'binding']],
     [['challenge', 'mandate', 'proof']],

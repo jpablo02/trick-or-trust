@@ -11,6 +11,16 @@ describe('GrantLedger', () => {
     expect(l.take(g, 'mandate', 1003)).toEqual({ ok: false, reason: 'consumed' });
   });
 
+  it('spends the mandate then revocation-list pair in order, and rejects the wrong order', () => {
+    const l = new GrantLedger();
+    const g = l.mint(['mandate', 'revocation-list'], 1000);
+    expect(l.take(g, 'mandate', 1001).ok).toBe(true);
+    expect(l.take(g, 'revocation-list', 1002).ok).toBe(true);
+    expect(l.take(g, 'revocation-list', 1003)).toEqual({ ok: false, reason: 'consumed' });
+    const h = l.mint(['mandate', 'revocation-list'], 1000);
+    expect(l.take(h, 'revocation-list', 1001)).toEqual({ ok: false, reason: 'wrong_step' });
+  });
+
   it('rejects a repeat, a skip and another purpose with wrong_step, and drops the key', () => {
     const l = new GrantLedger();
     const g = l.mint(['challenge', 'mandate'], 0);
