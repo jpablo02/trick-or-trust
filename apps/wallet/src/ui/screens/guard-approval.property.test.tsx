@@ -207,7 +207,7 @@ describe('Feature: wallet-approval-flow-ux, Property 12: Approve is gated on the
         fc.boolean(),
         fc.boolean(),
         (shortened, hiddenFound, acknowledged, audienceKnown, expired, decided, busy) => {
-          const g = { inspection: { shortened, hiddenFound }, acknowledged, audienceKnown, expired, decided, busy };
+          const g = { inspection: { shortened, hiddenFound, redactedFound: false }, acknowledged, audienceKnown, expired, decided, busy };
           const flagged = shortened || hiddenFound;
           expect(needsAcknowledgement(g.inspection)).toBe(flagged);
           expect(canApprove(g)).toBe(audienceKnown && !expired && !decided && !busy && (!flagged || acknowledged));

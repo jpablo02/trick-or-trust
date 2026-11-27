@@ -501,6 +501,8 @@ export const guardApproval = {
   denyPasskeyLine: 'Confirm with your passkey so nobody else can say no for you.',
   warnLong: '⚠️ Long command: part of it is hidden. Only approve if you expected this.',
   warnHidden: '⚠️ Hidden characters were made visible in this command. Only approve if you expected this.',
+  warnRedacted:
+    '⚠️ Part of this command was replaced by [redacted] because it matches a secret. Only approve if you expected this.',
   ackLabel: 'I understand part of this command is hidden or changed, and I still want to approve it.',
   ackHint: 'Tick the box above to enable Approve.',
   sending: 'Sending your answer...',

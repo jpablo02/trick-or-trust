@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { canApprove, canDeny, deliveryView, needsAcknowledgement } from './approval-gate.js';
 import type { GateInput } from './approval-gate.js';
 
-const clean = { shortened: false, hiddenFound: false };
+const clean = { shortened: false, hiddenFound: false, redactedFound: false };
 const base: GateInput = {
   inspection: clean,
   acknowledged: false,
@@ -15,8 +15,9 @@ const base: GateInput = {
 describe('approval gate', () => {
   it('needs acknowledgement for shortened or hidden purposes only', () => {
     expect(needsAcknowledgement(clean)).toBe(false);
-    expect(needsAcknowledgement({ shortened: true, hiddenFound: false })).toBe(true);
-    expect(needsAcknowledgement({ shortened: false, hiddenFound: true })).toBe(true);
+    expect(needsAcknowledgement({ ...clean, shortened: true })).toBe(true);
+    expect(needsAcknowledgement({ ...clean, hiddenFound: true })).toBe(true);
+    expect(needsAcknowledgement({ ...clean, redactedFound: true })).toBe(true);
   });
 
   it('approves a clean purpose without acknowledgement', () => {
@@ -24,7 +25,7 @@ describe('approval gate', () => {
   });
 
   it('blocks a flagged purpose until acknowledged', () => {
-    const flagged = { ...base, inspection: { shortened: true, hiddenFound: false } };
+    const flagged = { ...base, inspection: { ...clean, shortened: true } };
     expect(canApprove(flagged)).toBe(false);
     expect(canApprove({ ...flagged, acknowledged: true })).toBe(true);
   });

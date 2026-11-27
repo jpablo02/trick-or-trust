@@ -18,7 +18,7 @@ export interface GateInput {
   readonly paymentAllowed?: boolean;
 }
 
-export const needsAcknowledgement = (i: PurposeInspection): boolean => i.shortened || i.hiddenFound;
+export const needsAcknowledgement = (i: PurposeInspection): boolean => i.shortened || i.hiddenFound || i.redactedFound;
 
 export function canApprove(g: GateInput): boolean {
   return (

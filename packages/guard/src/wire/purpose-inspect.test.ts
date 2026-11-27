@@ -16,6 +16,7 @@ describe('purpose-inspect', () => {
     expect(inspectPurpose(`start${SHORTENED_MARKER}end`)).toEqual({
       shortened: true,
       hiddenFound: false,
+      redactedFound: false,
     });
     expect(inspectPurpose('start … end').shortened).toBe(true);
     expect(inspectPurpose('start…end').shortened).toBe(false);

@@ -61,7 +61,7 @@ describe('Property 51: Env file path and Git work tree guard', () => {
           expect(r).toEqual({ ok: false, error: { code: 'env_file_in_repo' } });
           expect(fs.calls['readFile']).toBeUndefined();
         } else if (s.exists) {
-          expect(r).toEqual({ ok: true, value: { fileValues: { TTT_X: 'secret' }, secrets: ['secret'] } });
+          expect(r).toEqual({ ok: true, value: { fileValues: { TTT_X: 'secret' }, secrets: [] } });
         } else {
           expect(r).toEqual({ ok: true, value: { fileValues: {}, secrets: [] } });
           expect(fs.calls['readFile']).toBeUndefined();

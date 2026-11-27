@@ -90,6 +90,12 @@ describe('loadEnvSources', () => {
     const r = await loadEnvSources({ fs, env: () => undefined });
     expect(r).toEqual({ ok: true, value: { fileValues: { TTT_TELEGRAM_BOT_TOKEN: 'abc', X: '' }, secrets: ['abc'] } });
   });
+  it('collects only the token and chat id as secrets, not other values', async () => {
+    const fs = createMemoryFs();
+    fs.seedFile('/home/tester/.trick-or-trust/guard.env', 'TTT_GUARD_DEV=1\nTTT_TELEGRAM_BOT_TOKEN=123:ABC\nTTT_TELEGRAM_CHAT_ID=424242\nTTT_RELAY_ORIGIN=https://r.example\n');
+    const r = await loadEnvSources({ fs, env: () => undefined });
+    expect(r.ok && r.value.secrets).toEqual(['123:ABC', '424242']);
+  });
   it('reads the default win32 path', async () => {
     const fs = createMemoryFs({ platform: 'win32' });
     fs.seedFile('C:\\Users\\tester\\.trick-or-trust\\guard.env', 'A=b');

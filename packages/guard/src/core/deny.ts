@@ -1,4 +1,5 @@
 import type { FailureReason } from '@trick-or-trust/seal';
+import { REDACTED_MARKER } from '../wire/purpose-inspect.js';
 
 /** Every reason the Guard can deny an action. Closed: adding a code requires a catalog entry. */
 export const DENY_CODES = [
@@ -240,7 +241,7 @@ export function denyCodeForSealFailure(
   return RESPONSE_OVERRIDES[reason] ?? 'response_rejected';
 }
 
-export const REDACTED = '[redacted]';
+export const REDACTED = REDACTED_MARKER;
 
 /** Removes every occurrence of each non-empty secret value from `text`, longest secret first. */
 export function redact(text: string, secrets: readonly string[]): string {

@@ -259,6 +259,11 @@ export function GuardApproval({ challenge, relay }: GuardApprovalProps): JSX.Ele
           {guardApproval.warnHidden}
         </p>
       ) : null}
+      {inspection.redactedFound ? (
+        <p role="alert" data-testid="approve-warn-redacted">
+          {guardApproval.warnRedacted}
+        </p>
+      ) : null}
       {payment === undefined ? (
         <pre data-testid="approve-purpose" style={PURPOSE_STYLE}>
           {displayPurpose(challenge.purpose)}
