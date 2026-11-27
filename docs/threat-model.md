@@ -369,7 +369,7 @@ All checks run before anything is consumed. Then the approval's nonce is consume
 - **A person credential revoked by the Registry.** The Owner's list covers bindings and mandates only. If the Registry withdraws a person credential, the Gatekeeper has no list of that and keeps accepting the chain until the person credential expires. Mitigation: short person credential lifetime.
 - **The Owner device compromised.** An attacker who holds the unlocked Owner key can sign a mandate, an approval or a revocation. Passkey protection (see "Wallet: Owner key protection modes") is the only control. In Policy_Mode a script in the Wallet origin can sign without the gate.
 - **Sellers that have no Gatekeeper.** A seller without a challenge is paid under the agent-payments rules (mandate, limits, Owner asked outside them) and receives no presentation, so it cannot tell a trusted agent from an impostor. The agent never sends a chain to a seller that sent no challenge, or to another origin than the one asked.
-- **Request header size and proxies.** A paid retry carries `PAYMENT-SIGNATURE` (about 1.5 KiB), `TTT-Chain` (up to 6144 bytes), `TTT-Approval` (up to 3072 bytes) and ordinary client headers, about 11 KiB at the limits. Node 22 accepts 16 KiB of request headers by default. Some proxies allow only 8 KiB, and would refuse a paid retry with a 400 or 431 before it reaches the Library. The result is a denial of service for the agent, never an acceptance. Mitigation: raise the proxy's request header limit to at least 16 KiB (README, "Request header sizes"). A request above the Node limit gets a clean 431. To confirm after the live run: that the real proxy of the public deployment passes the largest paid retry.
+- **Request header size and proxies.** A paid retry carries `PAYMENT-SIGNATURE` (about 1.5 KiB), `TTT-Chain` (up to 6144 bytes), `TTT-Approval` (up to 3072 bytes) and ordinary client headers, about 11 KiB at the limits. Node 22 accepts 16 KiB of request headers by default. Some proxies allow only 8 KiB, and would refuse a paid retry with a 400 or 431 before it reaches the Library. The result is a denial of service for the agent, never an acceptance. Mitigation: raise the proxy's request header limit to at least 16 KiB (README, "Request header sizes"). A request above the Node limit gets a clean 431. Not verified live: that the real proxy of the public deployment passes the largest paid retry. The paid retries of T2 and T3 passed, but they were not at the size limits.
 - **A Library message is untrusted text.** The rejection message and any page body go through the pay tool's sanitizer. A hostile shop can still write persuasive text for the model. It gains no payment authority.
 
 ## Revocation list: host trust model
@@ -411,8 +411,31 @@ The Registry keeps each list as `<sha256(did)>.jws` in `REGISTRY_DATA_DIR/revoca
 - A host that is down leaves verifiers on their cached copy, and verifiers that never had one reject.
 - The host learns the DIDs checked and when. It learns no credential content.
 - The list protects binding and mandate ids only (see "Gatekeeper residual risks" for a revoked person credential).
-- To confirm after the live run: that a revocation made in the real Wallet reaches the deployed Library within the refresh interval, and that the deployed Library rejects the revoked mandate with the revocation code.
 
-### Live run
+### Live verification record (2026-11-27)
 
-To confirm after the live run: the results of the Owner's live check with the real Wallet, Crew and the deployed Library (a page inside the demo mandate, a notebook with the Owner's approval, a rejected agent refused before any settlement, a revocation seen by the Library, and the largest paid retry through the real proxy). Results are appended here with their date. Nothing in this section is claimed until then.
+Environment: Kiro IDE 1.5.11, Kiro Crew 0.13.1, Base Sepolia (`eip155:84532`, test USDC only), repository at `main` commit c5928aa. The Owner ran it with the real Wallet, Telegram, Crew and the Library running locally (`http://localhost:8790`). This record settles the live checks of the agent-payments task 9.2 and the gatekeeper task 9.3.
+
+| Test | What was done | Result |
+|---|---|---|
+| T1 fail-closed | The agent bought a page inside the mandate. The pay tool had the right URL, but the Library's `GATEKEEPER_REVOCATIONS_URL` was set without the `/v1/revocations` path (a setup error, finding 4 of the Bugfix spec). | The Library refused with `revocation_unavailable`. Nothing was charged. |
+| T2 page inside the mandate (0.01) | The agent bought a page inside the mandate. | No passkey was asked. The Library accepted and a paid notice was sent. Tx `0xd7d5143bbe164f0aa19b9a10b2805e927d63fa79275e1ca4ce30cf5175bfedf8` (block 64377858). |
+| T3 notebook over the per-payment limit (0.03 > 0.02) | The agent asked for a notebook above the per-payment limit. | The Owner approved with one passkey. The Library logged `approved:true`. Tx `0xfab4a67fdcb3d1cb199b4052848137deae02c7a6d5ef8e8dd93e27dd0efcc174` (block 64379043). |
+| T4 Owner pressed Deny | The same kind of over-limit payment, declined on the phone. | Nothing was paid. The agent did not retry. A cooldown was recorded. |
+| T5 Owner did not answer | An over-limit payment with no answer. | `owner_no_answer` after about 170 s. Nothing was paid. |
+| T6 shell command from Telegram (unplanned) | A shell command sent from Telegram reached the Guard. | The Guard stopped it. After Deny the agent retried 1 s later and the cooldown blocked the retry. |
+| T7 impostor | A funded key with no owner and no mandate paid the Library directly. | The Library answered 402 `no_letter`. No settlement. |
+| T8 revocation | The Owner revoked with one passkey, which published list version 2. | With a stale agent cache, the pay tool signed and the Library refused with `revoked`. With a fresh cache, the pay tool refused before signing (`gatekeeper_requires_mandate`). |
+| T9 real third-party x402 store | A store that offers Base mainnet and Base Sepolia. | The pay tool chose only Base Sepolia, asked the Owner (`no_mandate`) and paid 0.001 test USDC. Tx `0xea381a1835a6221436efc137cc556db27d8ad8abe0c303fc384e41f34f4b1d74` (block 64409392). |
+
+What this settles:
+
+- A revocation made in the real Wallet reached the Library running locally (`http://localhost:8790`), which rejected the revoked mandate with the revocation code (T8). The delay between publishing and the Library's refusal was not timed.
+- The mandate limits, the Owner approval, the decline and the no-answer path behave as designed on a live testnet (T2 to T5).
+- A seller that offers mainnet is never paid on mainnet (T9).
+
+Not covered by this run: the public HTTPS deployment (a revocation reaching it, and the largest paid retry through its proxy; see "Request header size and proxies").
+
+Findings from this run are fixed in the Bugfix spec "live-run-findings".
+
+Scope: one machine, one Owner, one day. Later live results are appended with their date. Entries above are not rewritten.

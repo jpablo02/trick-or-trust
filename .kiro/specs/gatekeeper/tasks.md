@@ -214,7 +214,7 @@ Already done before the tasks (not repeated): `.kiro/steering/product.md` flow 4
   - [x] 9.2 Opt-in live tests (`TTT_LIVE=1`)
     - Code only, skipped by default: the pay tool buys a page of the Library inside the demo mandate and a notebook with the Owner's approval on Base Sepolia, and a rejected agent is refused before any settlement
     - _Requirements: 21.8_
-  - [ ] 9.3 OWNER ACTION: run the live check with the real Wallet and Crew
+  - [x] 9.3 OWNER ACTION: run the live check with the real Wallet and Crew (done 2026-11-27; results in `docs/threat-model.md`, "Live verification record (2026-11-27)")
     - Kiro does not run this task. The Owner deploys or runs the Library, delivers the demo mandate and person presentation from the Wallet, revokes and re-checks, and records the results with the date in the threat model
     - After the live run: remove every "to confirm after the live run" marker that the run settles, then widen the guard docs test (`packages/guard/src/docs.test.ts`, "threat-model.md has the Agent payments section...") back to checking the whole threat model for "to confirm", instead of only the "## Agent payments" section
     - _Requirements: 21.8_
