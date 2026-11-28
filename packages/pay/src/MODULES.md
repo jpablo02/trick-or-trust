@@ -45,6 +45,8 @@ absolute instant: `clock.now() + deadlineSeconds * 1000` taken when the payment 
 ```ts
 type PayErrorCode = PayOwnCode | PayGuardCode;     // see PAY_ERROR_CODES
 function payError(code: PayErrorCode): { ok: false; code; message };   // fixed message, always holds "Do not retry on your own"
+// `retry_cooldown` has a pay-only wording (GUARD_MESSAGE_OVERRIDES): "a payment of this amount to this shop was declined a few minutes ago".
+// The shell-command text in the Guard ("this exact action") is unchanged.
 function payErrorMessage(code), isPayErrorCode(v), payCodeFromDeny(deny: DenyCode): PayErrorCode;
 ```
 
@@ -89,8 +91,8 @@ function decidePayment(input: DecideInput): Decision;
 ## response.ts, fetch.ts
 
 ```ts
-const UNTRUSTED_BANNER; MAX_BODY_CHARS = 2000;
-function sanitizeBody(input: { bytes: Uint8Array; contentType: string | undefined; capped?: boolean }): string;  // value of PayResult.body
+const UNTRUSTED_BANNER; MAX_BODY_CHARS = 2000; MAX_PAID_BODY_CHARS = 16000; PAID_CUT_NOTE;
+function sanitizeBody(input: { bytes: Uint8Array; contentType: string | undefined; capped?: boolean; paid?: true }): string;  // value of PayResult.body
 
 const MAX_RESPONSE_BYTES = 64 * 1024; FETCH_TIMEOUT_MS = 20_000;
 function createGuardedFetch(opts?: { fetchImpl?; timeoutMs?; maxBytes? }): (input, init?) => Promise<Response>;  // give to wrapFetchWithPayment
@@ -101,7 +103,9 @@ class GuardedFetchError extends Error { code: 'url_invalid' | 'fetch_failed' | '
 The guarded fetch returns a rebuilt `Response`: only `content-type`, `payment-required`, `payment-response` and
 `x-payment-response` headers survive (the x402 client needs them). The tool result must still return **no** header but
 the parsed settlement: read `payment-response` from the final response with `decodePaymentResponseHeader`.
-`body` is at most 2000 characters **including** the banner. Read the final body with `arrayBuffer()` (already capped at
+`body` is at most 16000 characters **including** the banner for a settled paid result (`paid: true`), and at most 2000
+characters including the banner for unpaid responses and Gatekeeper rejection text. A cut paid body ends with the marker and
+`PAID_CUT_NOTE` ("the payment is already made"), counted inside the 16000; the note never appears on an unpaid or rejected result. Read the final body with `arrayBuffer()` (already capped at
 64 KiB) and pass `capped: wasCapped(response)`.
 Errors thrown inside `wrapFetchWithPayment` come back wrapped by the library (`Failed to create payment payload: <message>`),
 so map by catching `GuardedFetchError` / `PaySignerError` before the wrapper where possible, or by the fixed `message`

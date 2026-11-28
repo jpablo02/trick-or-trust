@@ -131,7 +131,7 @@ The Owner runs the live probe of Kiro Crew and Kiro IDE (task 1.5) and records t
     - **Property 14: Selection**
     - **Validates: Requirements 8.13, 8.14, 9.3 to 9.9, 9.11**
   - [x] 4.5 Response handling and guarded fetch
-    - `response.ts` (`sanitizeBody`: control characters removed, hidden format characters escaped, 2000-character bound, banner, non-text returns type and size) and `fetch.ts` (GET only, `redirect: 'manual'`, 64 KiB cap also on the 402 body, 20 second timeout, no header returned except the parsed settlement)
+    - `response.ts` (`sanitizeBody`: control characters removed, hidden format characters escaped, bound (16000 characters for a settled paid result, 2000 for unpaid and rejected text, banner counted in both), banner, non-text returns type and size) and `fetch.ts` (GET only, `redirect: 'manual'`, 64 KiB cap also on the 402 body, 20 second timeout, no header returned except the parsed settlement)
     - **Property 21: Untrusted body**
     - **Validates: Requirements 7.4, 7.6, 12.1 to 12.5**
   - [x] 4.6 Spend ledger

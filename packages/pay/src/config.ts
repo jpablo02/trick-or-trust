@@ -29,7 +29,7 @@ export const TOOL_TIMEOUT_MARGIN_SECONDS = 10;
 /** Below this many seconds the Owner cannot realistically answer, so the `ask` path is denied. */
 export const MIN_ASK_SECONDS = 20;
 
-/** Revocation_Host base URL (gatekeeper spec, Requirement 15.1). Read by the pay tool only. */
+/** Revocation_Host base URL or full `.../v1/revocations` URL (gatekeeper spec, Requirement 15.1). Read by the pay tool only. */
 export const VAR_REVOCATIONS_URL = 'TTT_REVOCATIONS_URL';
 /** Registry DID whose key signs person credentials (gatekeeper spec, Requirement 16.6). Read by the pay tool only. */
 export const VAR_REGISTRY_DID = 'TTT_REGISTRY_DID';
@@ -89,7 +89,7 @@ function parseSeconds(raw: string | undefined, max: number, fallback: number | u
   return n >= 1 && n <= max ? n : 'invalid';
 }
 
-/** Base URL without user information, query or fragment; https, or http on localhost for development. */
+/** Base URL (or the full `.../v1/revocations` URL) without user information, query or fragment; https, or http on localhost for development. */
 function parseBaseUrl(raw: string | undefined): string | undefined | 'invalid' {
   if (raw === undefined || raw === '') return undefined;
   if (raw.length > MAX_URL_LENGTH) return 'invalid';

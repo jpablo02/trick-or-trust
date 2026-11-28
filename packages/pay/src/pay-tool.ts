@@ -34,7 +34,7 @@ export const CLIENT_SPEND_CAP = '$1000';
 /** The overall timer runs this long after the approval deadline, so the ask path ends first with its own code. */
 export const DEADLINE_GRACE_MS = 5000;
 
-/** The result of a payment call. `body` starts with the untrusted banner and is at most 2000 characters. */
+/** The result of a payment call. `body` starts with the untrusted banner and is at most 16000 characters for a settled paid result and at most 2000 for unpaid responses and Gatekeeper rejection text. */
 export interface PayResult {
   readonly ok: true;
   readonly status: number;

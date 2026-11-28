@@ -18,7 +18,7 @@ Copy `.env.example` to `.env` and adjust. A bad value makes the Library refuse t
 | `GATEKEEPER_PORT` | no | `8790` | Listening port, 1 to 65535. |
 | `GATEKEEPER_PAY_TO` | yes | none | Public address that receives the test USDC (`0x` plus 40 hex characters). |
 | `GATEKEEPER_REGISTRY_DID` | yes | none | `did:jwk` of the Registry that issues person credentials. |
-| `GATEKEEPER_REVOCATIONS_URL` | yes | none | Where owner-signed revocation lists are fetched from. `https`, unless the host is `localhost` or `127.0.0.1`. No user information in the URL. |
+| `GATEKEEPER_REVOCATIONS_URL` | yes | none | Where owner-signed revocation lists are fetched from. Either the full URL (`https://registry.example/v1/revocations`) or the registry base URL (`https://registry.example`); the Library appends `/v1/revocations` to a base URL, and a trailing slash is fine. Both forms give the same result. The pay tool's `TTT_REVOCATIONS_URL` accepts the same two forms. `https`, unless the host is `localhost` or `127.0.0.1`. No user information in the URL. |
 | `GATEKEEPER_FACILITATOR_URL` | no | `https://x402.org/facilitator` | x402 facilitator. Same URL rules as above. |
 | `GATEKEEPER_DATA_DIR` | no | `./data` | Directory of the daily ledger. Up to 1024 characters. |
 | `GATEKEEPER_NONCE_SECONDS` | no | `180` | Lifetime of a Library nonce, 30 to 300. |

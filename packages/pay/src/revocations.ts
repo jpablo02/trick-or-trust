@@ -40,6 +40,18 @@ function isMissing(error: unknown): boolean {
   return typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 'ENOENT';
 }
 
+const REVOCATIONS_PATH = '/v1/revocations';
+
+/**
+ * The list URL of `TTT_REVOCATIONS_URL`: the base URL or the full `.../v1/revocations` form (trailing slashes tolerated).
+ * Same rule as `resolveRevocationsUrl` in the Library (`apps/gatekeeper`), kept local because the pay tool must not depend on it.
+ * Validation of the value is `config.ts`'s and is unchanged.
+ */
+export function revocationsListUrl(baseUrl: string): string {
+  const trimmed = baseUrl.replace(/\/+$/, '');
+  return trimmed.endsWith(REVOCATIONS_PATH) ? trimmed : `${trimmed}${REVOCATIONS_PATH}`;
+}
+
 function portsOf(edge: RevocationEdge, cachePath: string, online: boolean): RevocationPorts {
   return {
     async fetchList(did, _signal, baseUrl) {
@@ -47,7 +59,7 @@ function portsOf(edge: RevocationEdge, cachePath: string, online: boolean): Revo
       try {
         const res = await edge.net.request({
           method: 'GET',
-          url: `${baseUrl}/v1/revocations?did=${encodeURIComponent(did)}`,
+          url: `${revocationsListUrl(baseUrl)}?did=${encodeURIComponent(did)}`,
           timeoutMs: REFRESH_TIMEOUT_MS,
         });
         return { status: res.status, body: res.body };

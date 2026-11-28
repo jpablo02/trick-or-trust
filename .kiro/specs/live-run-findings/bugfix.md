@@ -13,7 +13,7 @@ Bug conditions, used by the clauses below:
 - C1(X): X is a checkout where `apps/gatekeeper/data` exists, and `.gitignore` has no rule for it.
 - C2(X): X is a Gatekeeper setup that follows `apps/registry/.env.example` and the registry README with `REGISTRY_DATA_DIR` unset, so the revocation routes answer 503.
 - C3(X): X is the delivery of the Owner's first mandate, when no revocation list was ever published.
-- C4(X): X is a Library start where `GATEKEEPER_REVOCATIONS_URL` is the registry base URL (no `/v1/revocations` path), the form `TTT_REVOCATIONS_URL` already accepts.
+- C4(X): X is a Library start where `GATEKEEPER_REVOCATIONS_URL` is the registry base URL (no `/v1/revocations` path), or a pay tool start where `TTT_REVOCATIONS_URL` is the full form (path already ending in `/v1/revocations`). Each variable accepts only one of the two forms today.
 - C5(X): X is a paid response whose decoded body exceeds 2000 characters.
 - C6(X): X is a payment (pay tool, ask path or Gatekeeper path) refused with `retry_cooldown`.
 - C7(X): X is an approval notice for a request whose real remaining window is not about 240 seconds (for Gatekeeper shops, about 170 seconds).
@@ -31,7 +31,7 @@ Bug conditions, used by the clauses below:
 
 1.3 WHEN the Owner delivers the first mandate THEN the system asks for two passkey checks in a row: one to sign the mandate, then one inside `publishOnFirstMandate` (`apps/wallet/src/flows/revocation-triggers.ts`, called from `MandateForm.tsx`) to sign the empty revocation list.
 
-1.4 WHEN `GATEKEEPER_REVOCATIONS_URL` is set to the registry base URL THEN the Library does not append `/v1/revocations`, cannot fetch the list and refuses every request with `revocation_unavailable` (live test T1). `TTT_REVOCATIONS_URL` in the pay tool accepts the base URL, so the two variables behave differently and no document says so.
+1.4 WHEN `GATEKEEPER_REVOCATIONS_URL` is set to the registry base URL THEN the Library does not append `/v1/revocations`, cannot fetch the list and refuses every request with `revocation_unavailable` (live test T1). The pay tool is the mirror case: `TTT_REVOCATIONS_URL` (`packages/pay/src/config.ts`, `packages/pay/src/revocations.ts`) always appends `/v1/revocations`, so a full-form value becomes `.../v1/revocations/v1/revocations`, the list cannot be fetched and the pay tool fails closed. The two variables behave differently and no document says so.
 
 1.5 WHEN a paid page body is longer than 2000 characters THEN the system cuts it at `MAX_BODY_CHARS = 2000` (`packages/pay/src/response.ts`), although notebooks are 4524 to 8283 characters and one page is 2261. The cut result does not say that the payment is already made, so the agent may buy the same page again. `.kiro/specs/agent-payments` (`design.md`, `tasks.md`) and `packages/pay/src/MODULES.md` state 2000. The limit includes the banner today (`budget = MAX_BODY_CHARS - UNTRUSTED_BANNER.length`), and `sanitizeBody` is shared with unpaid responses (`packages/pay/src/pay-tool.ts`, about line 373) and Gatekeeper rejection text (about line 476).
 
@@ -53,7 +53,7 @@ Bug conditions, used by the clauses below:
 
 2.3 WHEN the Owner delivers the first mandate THEN the system SHALL request one passkey gate for both the mandate signature and the signature of the first revocation list, the same way `revokeAndPublish` does. A failure of the list step SHALL still never block delivery of the mandate, and a list already published SHALL not be signed again.
 
-2.4 WHEN `GATEKEEPER_REVOCATIONS_URL` is the registry base URL THEN the Library SHALL append `/v1/revocations` and fetch the list. The full form `.../v1/revocations` SHALL keep working, and a trailing slash SHALL be tolerated. For any base or full form the resulting URL SHALL be the same. The Library README and `.env.example` SHALL document both forms and the difference from `TTT_REVOCATIONS_URL` (now the same behavior). A malformed or non-HTTP(S) value SHALL still fail closed with `revocation_unavailable`.
+2.4 WHEN `GATEKEEPER_REVOCATIONS_URL` is the registry base URL THEN the Library SHALL append `/v1/revocations` and fetch the list. The full form `.../v1/revocations` SHALL keep working, and a trailing slash SHALL be tolerated. For any base or full form the resulting URL SHALL be the same. WHEN `TTT_REVOCATIONS_URL` (pay tool) is the full form THEN the pay tool SHALL also accept it, using the same rule as the Library (Owner decision): strip trailing slashes, and append `/v1/revocations` unless the path already ends with it. For any base or full form the pay tool request URL SHALL be the same, and never `.../v1/revocations/v1/revocations`. Every value the pay tool rejects today (not HTTPS and not loopback HTTP, user information, query, fragment, too long, unparsable) SHALL stay rejected. The Library README and `.env.example` SHALL document both forms for both variables. A malformed or non-HTTP(S) value SHALL still fail closed with `revocation_unavailable`.
 
 2.5 WHEN a settled paid result (`paid: true`) has a body longer than 2000 characters THEN the system SHALL return a result whose total length, including the untrusted banner, the text, the cut marker and any note, stays within `MAX_BODY_CHARS = 16000` (the Owner's decision), below the 64 KiB fetch cap, keeping the existing sanitizing and the invariant that the banner counts inside the limit. WHEN that paid body is still cut THEN the result SHALL state that the payment is already made and that the agent must not buy it again. That note SHALL appear only on a settled paid result that was cut, never on an unpaid or a rejected result. The 16000 limit SHALL apply only to a settled paid result. WHEN a response is unpaid, or the text is a Gatekeeper rejection text, THEN the limit SHALL stay 2000, so a hostile shop cannot make the agent read 8 times more text without being paid. `.kiro/specs/agent-payments/design.md`, `.kiro/specs/agent-payments/tasks.md` and `packages/pay/src/MODULES.md` SHALL state the 16000 limit for the paid result and the 2000 limit for unpaid and rejected text, where they state 2000 today.
 
@@ -77,7 +77,7 @@ Bug conditions, used by the clauses below:
 
 3.3 WHEN a mandate is delivered after the first one, or a list already exists THEN the system SHALL CONTINUE TO sign only the mandate. WHEN the Owner revokes THEN `revokeAndPublish` SHALL CONTINUE TO use one gate request. A failed or cancelled passkey SHALL CONTINUE TO deliver nothing.
 
-3.4 WHEN `GATEKEEPER_REVOCATIONS_URL` is the full `.../v1/revocations` form THEN the Library SHALL CONTINUE TO use it as given, and `TTT_REVOCATIONS_URL` SHALL CONTINUE TO accept the base URL. The Library SHALL CONTINUE TO fail closed when the list cannot be fetched, verified or is rolled back.
+3.4 WHEN `GATEKEEPER_REVOCATIONS_URL` is the full `.../v1/revocations` form THEN the Library SHALL CONTINUE TO use it as given, and `TTT_REVOCATIONS_URL` SHALL CONTINUE TO accept the base URL and send the same request URL as before for it. Every value `TTT_REVOCATIONS_URL` rejects today SHALL CONTINUE TO be rejected. The Library SHALL CONTINUE TO fail closed when the list cannot be fetched, verified or is rolled back.
 
 3.5 WHEN a paid body is 2000 characters or shorter THEN the system SHALL CONTINUE TO return it complete, with the untrusted banner, the sanitizing and the truncation marker rules unchanged. WHEN a response is unpaid, or the text is a Gatekeeper rejection text, THEN the system SHALL CONTINUE TO cut it at 2000 characters including the banner, with no "payment is already made" note. The 64 KiB fetch cap, the testnet allow-list (Base Sepolia `eip155:84532`, test USDC `0x036CbD53842c5426634e7929541eC2318f3dCF7e`) and every money limit SHALL CONTINUE TO apply.
 
@@ -124,6 +124,12 @@ END FOR
 // Property: Fix Checking (finding 4)
 FOR ALL base IN registryBaseUrls DO
   ASSERT resolveRevocationsUrl'(base) = resolveRevocationsUrl'(base + "/v1/revocations")
+  ASSERT payRequestUrl'(base) = payRequestUrl'(base + "/v1/revocations")      // pay tool, same rule
+END FOR
+
+// Property: Preservation Checking (finding 4, pay tool)
+FOR ALL raw WHERE parseBaseUrl(raw) = 'invalid' DO
+  ASSERT parseBaseUrl(raw) = 'invalid'      // parseBaseUrl is unchanged; the fix is revocationsListUrl in revocations.ts
 END FOR
 
 // Property: Fix Checking (finding 5)

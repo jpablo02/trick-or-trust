@@ -13,7 +13,7 @@ The other nine are small and independent:
 | 1 | `apps/gatekeeper/data` shows as untracked | One `.gitignore` rule |
 | 2 | `REGISTRY_DATA_DIR` looks optional | Uncomment it in `.env.example`, document it, test the file |
 | 3 | Two passkey checks on the first mandate | New grant `['mandate', 'revocation-list']`, one check |
-| 4 | `GATEKEEPER_REVOCATIONS_URL` base URL fails | Normalize to `.../v1/revocations` in config |
+| 4 | `GATEKEEPER_REVOCATIONS_URL` base URL fails, and `TTT_REVOCATIONS_URL` full form fails | Both variables accept base and full form. Library: resolved in its config. Pay tool: new pure `revocationsListUrl` in `revocations.ts`, `parseBaseUrl` unchanged |
 | 5 | Paid body cut at 2000 characters | 16000 for a settled paid result, plus an "already paid" note on a cut |
 | 6 | `retry_cooldown` text says "exact action" for payments | Pay-only message override |
 | 7 | Notice always says "about 4 min" | Compute the real remaining window |
@@ -59,9 +59,13 @@ FUNCTION isBugCondition_3(X)          // X: delivery of the Owner's first mandat
          AND passkeyChecks(X) = 2                                // expected: 1
 END FUNCTION
 
-FUNCTION isBugCondition_4(X)          // X: Library start
-  RETURN pathOf(X.GATEKEEPER_REVOCATIONS_URL) NOT ENDING IN "/v1/revocations"
-         AND isSecureUrl(X.GATEKEEPER_REVOCATIONS_URL)
+FUNCTION isBugCondition_4(X)          // X: Library start or pay tool start
+  RETURN (X.tool = LIBRARY
+          AND pathOf(X.GATEKEEPER_REVOCATIONS_URL) NOT ENDING IN "/v1/revocations"
+          AND isSecureUrl(X.GATEKEEPER_REVOCATIONS_URL))
+      OR (X.tool = PAY
+          AND pathOf(X.TTT_REVOCATIONS_URL) ENDING IN "/v1/revocations"
+          AND isAcceptedBaseUrl(X.TTT_REVOCATIONS_URL))       // today the pay tool appends the path again
 END FUNCTION
 
 FUNCTION isBugCondition_5(X)          // X: pay-tool response
@@ -95,6 +99,7 @@ END FUNCTION
 - **8**: `guard.env` has `TTT_GUARD_DEV=1`, token `123456:ABC`, chat id `424242`. Command `ttt-pay mandate receive --max-amount 10000`. Today the Owner reads `--max-amount [redacted]0000`. Expected: `--max-amount 10000`. If the command contains `123456:ABC`, it is shown as `[redacted]`, and the Wallet warns.
 - **3**: A fresh Wallet delivers its first mandate. Today: passkey prompt for `mandate`, then a second prompt inside `publishOnFirstMandate`. Expected: one prompt.
 - **4**: `GATEKEEPER_REVOCATIONS_URL=http://localhost:8787`. Today the adapter requests `http://localhost:8787/?did=...`, gets no list and rejects every request with `revocation_unavailable` (live test T1). Expected: it requests `http://localhost:8787/v1/revocations?did=...`.
+- **4 (pay tool)**: `TTT_REVOCATIONS_URL=http://localhost:8787/v1/revocations`. Today the pay tool requests `http://localhost:8787/v1/revocations/v1/revocations?did=...`, gets no list and fails closed. Expected: it requests `http://localhost:8787/v1/revocations?did=...`, the same URL as for `http://localhost:8787`. `http://example.com` (not HTTPS, not loopback) stays rejected.
 - **5**: A notebook page of 6000 characters is paid. Today the agent gets 1939 characters plus `[truncated]` and nothing says the payment is made. Expected: all 6000 characters. A 20000 character page returns at most 16000 characters including banner, marker and a note "payment is already made, do not buy it again".
 - **6**: A second payment of 0.01 USDC to the same shop (a different page) after a decline. Today the agent reads "did not approve this exact action". Expected: "a payment of this amount to this shop was declined a few minutes ago".
 - **7**: A Gatekeeper-shop approval with 170 s left. Today: "(about 4 min)". Expected: "(about 170 s)".
@@ -111,7 +116,7 @@ END FUNCTION
 - `.kiro/`, `.env.example`, `content/` and every other path keep their ignore status (3.1).
 - Registry routes, other registry variables, and the registry when `REGISTRY_DATA_DIR` is set (3.2).
 - A mandate after the first one, or with a list already published, signs only the mandate with `['mandate']`. `revokeAndPublish` keeps its one `['revoke', 'revocation-list']` request. A failed or cancelled passkey delivers nothing (3.3).
-- The full `.../v1/revocations` URL is used as given. `TTT_REVOCATIONS_URL` keeps accepting the base URL. The Library still fails closed on fetch, verify and rollback failures (3.4).
+- The full `.../v1/revocations` URL is used as given by the Library. `TTT_REVOCATIONS_URL` keeps accepting the base URL and sends the same request URL for it. `parseBaseUrl` is unchanged, so every value it rejects today stays rejected. The Library still fails closed on fetch, verify and rollback failures (3.4).
 - A paid body of 2000 characters or less is returned whole. Unpaid and Gatekeeper-rejection text stay at 2000 including banner, with no "already made" note. The 64 KiB fetch cap, the testnet allow-list and every money limit are untouched (3.5).
 - Shell-command `retry_cooldown` text, the cooldown key, duration, burst pause and `COOLDOWN_CODES` (3.6).
 - The notice still strips controls, escapes hidden characters, never cuts the purpose, and ends with the link. Same deadline as the approval request. The 20 s minimum (3.7).
@@ -127,7 +132,7 @@ All inputs outside the ten Bug_Conditions are unaffected. In particular: command
 1. **Finding 8, over-broad secret set** (confirmed by reading the code). `loadConfig` in `packages/guard/src/guard.ts` runs `flow.state.secrets.push(...sources.value.secrets)`. `loadEnvSources` fills `secrets` with every non-empty file value (`Object.values(parsed.value).filter(...)` in `config/sources.ts`). The file also holds non-secret settings (`TTT_GUARD_DEV=1`, URLs, paths, numbers), so each of those becomes a redaction target for the purpose, the stderr reason and the log. The Wallet cannot see the redaction: `inspectPurpose` looks only at hidden characters and the shortened marker, so there is no warning.
 2. **Finding 1/2, missing rule and wrong example.** `.gitignore` covers `apps/registry/data/` but not `apps/gatekeeper/data/` (default `GATEKEEPER_DATA_DIR=./data`). `apps/registry/.env.example` keeps `# REGISTRY_DATA_DIR=./data` commented, copied from when the revocation store was optional.
 3. **Finding 3, two flows glued together.** `deliverMandate` requests `['mandate']` and releases the grant in `finally`. `MandateForm.tsx` then calls `publishOnFirstMandate`, which calls `signAndPublish` without a grant, so `gate.request(['revoke', 'revocation-list'])` runs again. `validSteps` in `unlock/gate.ts` allows only the pairs `['challenge','mandate']` and `['revoke','revocation-list']`, so no grant can span mandate plus list.
-4. **Finding 4, two URL contracts.** The pay tool treats `TTT_REVOCATIONS_URL` as a base and appends `/v1/revocations`. The Library's `loadConfig` only validates the URL (`secureUrl`), and `revocationPorts.fetchList` uses it as the full URL (`${baseUrl}?did=...`). The `RevocationPorts` doc comment in `packages/revocation` even says `<baseUrl>/v1/revocations`, so the three disagree.
+4. **Finding 4, two URL contracts.** The pay tool treats `TTT_REVOCATIONS_URL` as a base: `parseBaseUrl` in `packages/pay/src/config.ts` validates it and strips trailing slashes (correct, and not the cause), but the request URL in `packages/pay/src/revocations.ts` is built by always appending `/v1/revocations`, so a full-form value is requested as `.../v1/revocations/v1/revocations`. The Library's `loadConfig` only validates the URL (`secureUrl`), and `revocationPorts.fetchList` uses it as the full URL (`${baseUrl}?did=...`). The `RevocationPorts` doc comment in `packages/revocation` even says `<baseUrl>/v1/revocations`, so the three disagree, and each variable accepts only one form.
 5. **Finding 5, one limit for two risks.** `MAX_BODY_CHARS = 2000` protects the agent from hostile unpaid text, and it is also applied to a body the Owner paid for. `sanitizeBody` has no notion of "paid", and a cut result has no note.
 6. **Finding 6, a shared message.** `payErrorMessage` returns `denyReason(code)` for Guard codes, so pay reuses the shell-command text for `retry_cooldown`. The pay cooldown key is `paymentHash` (origin, payTo, amount, asset, network), so "exact action" is wrong for payments.
 7. **Finding 7, a constant.** `APPROVAL_NOTICE_PREFIX` hard-codes "about 4 min". `publish` in `owner-approval.ts` knows `challenge.expiresAt` and the caller's `deadlineAt`, but never passes them to `buildApprovalText`.
@@ -156,13 +161,13 @@ _For any_ command and `guard.env` where `isBugCondition_8` does NOT hold, the fi
 
 Property 4: Bug Condition - One revocations URL for base and full form
 
-_For any_ valid secure base URL `b` (with or without trailing slashes), the fixed Library config SHALL resolve `b` and `b + "/v1/revocations"` (with or without a trailing slash) to the same URL, and that URL SHALL end in `/v1/revocations`. For any malformed or non-HTTP(S) value the config SHALL still fail closed with `GATEKEEPER_REVOCATIONS_URL` named.
+_For any_ valid secure base URL `b` (with or without trailing slashes), the fixed Library config SHALL resolve `b` and `b + "/v1/revocations"` (with or without a trailing slash) to the same URL, and that URL SHALL end in `/v1/revocations`. _For any_ such `b` the fixed pay tool SHALL send the same request URL (`<b>/v1/revocations?did=...`) for `b` and for `b + "/v1/revocations"` (with or without a trailing slash), and that URL SHALL never contain `/v1/revocations/v1/revocations`. For any malformed or non-HTTP(S) value the Library config SHALL still fail closed with `GATEKEEPER_REVOCATIONS_URL` named, and the pay tool config with `TTT_REVOCATIONS_URL` named (`parseBaseUrl` is unchanged).
 
 **Validates: Requirements 2.4**
 
-Property 5: Preservation - Full-form revocations URL
+Property 5: Preservation - Full-form revocations URL and rejected values
 
-_For any_ full-form URL accepted by the original config, the fixed config SHALL resolve it to the same string as before, and SHALL reject every value the original rejected.
+_For any_ full-form URL accepted by the original Library config, the fixed config SHALL resolve it to the same string as before, and SHALL reject every value the original rejected. _For any_ value `parseBaseUrl` rejects, the pay tool config SHALL still reject it, because `parseBaseUrl` is unchanged. _For any_ base-form value it accepts, the request URL SHALL equal the original one. `revocationsListUrl` SHALL be idempotent: applying it to its own result returns the same string.
 
 **Validates: Requirements 3.4**
 
@@ -274,11 +279,12 @@ In the README variable table, change `REGISTRY_DATA_DIR` "Required" from `no` to
 6. **Form.** `MandateForm` computes `due = publishDepsFrom(services) !== undefined && await firstListDue(services.store)` before delivery, passes `withListGrant: due`, and after a successful delivery calls `publishOnFirstMandate(publishDeps, result.value.grant)`. Its failure never changes the `ok: true` result. When the Wallet has no valid config (`publishDepsFrom` is undefined) the form requests `['mandate']` only, as today.
 7. **Timing.** A grant lives 60 s (`GRANT_TTL_MS`). The Relay POST has a 10 s timeout, so the list signing normally falls inside the window. If it does not, the list step fails with `sign_failed`, the mandate stays delivered, and the existing retry paths (`retryPublish`, `syncOnOpen`) apply.
 
-**Finding 4. Files**: `apps/gatekeeper/src/config.ts`, `apps/gatekeeper/README.md`, `apps/gatekeeper/.env.example`, `apps/gatekeeper/src/adapters.ts` (comment only), `packages/revocation/src/verifier.ts` (comment only).
+**Finding 4. Files**: `apps/gatekeeper/src/config.ts`, `apps/gatekeeper/README.md`, `apps/gatekeeper/.env.example`, `apps/gatekeeper/src/adapters.ts` (comment only), `packages/revocation/src/verifier.ts` (comment only), `packages/pay/src/revocations.ts`, `packages/pay/src/MODULES.md`. `packages/pay/src/config.ts` is not changed.
 
 1. **Pure resolver.** Add `resolveRevocationsUrl(raw: string): string | undefined` in `config.ts`. It validates with `secureUrl` (so non-HTTP(S), user information, a fragment and plain `http` on a non-local host still fail), removes trailing slashes from the path, and appends `/v1/revocations` unless the path already ends with it. A base with a path prefix (`https://host/registry`) gets the suffix appended, the same as the pay tool does.
 2. **Use it.** `loadConfig` stores the resolved URL in `Config.revocationsUrl`. Everything downstream (`createRevocationVerifier`, `revocationPorts`) keeps treating it as the full URL, so no adapter logic changes. Fix the adapter and verifier doc comments so they all say "full list URL; config resolves a base URL to it".
-3. **Docs.** The Library README table and `.env.example` document both forms and say that `TTT_REVOCATIONS_URL` (pay tool) takes the same two forms. The example keeps the full form.
+3. **Pay tool, same rule (Owner decision).** `parseBaseUrl` in `packages/pay/src/config.ts` is NOT changed, so every rejection stays exactly as today. In `packages/pay/src/revocations.ts` add the exported pure function `revocationsListUrl(baseUrl: string): string`: it strips trailing slashes, then appends `/v1/revocations` unless the path already ends with that segment. The request URL in `fetchList` is built through it (the query `?did=...` is added after), so the base form and the full form (with or without trailing slash) give the same URL and it is never doubled. The segment match is exact on the path end (`/v1/revocations`, not `/xv1/revocations`). `RevocationSetup.baseUrl` may hold either form, and its comment says so.
+4. **Docs.** The Library README table and `.env.example` document both forms and say that `TTT_REVOCATIONS_URL` (pay tool) takes the same two forms by the same rule. The example keeps the full form. `MODULES.md` states the same for `revocationsUrl`.
 
 **Finding 5. Files**: `packages/pay/src/response.ts`, `packages/pay/src/pay-tool.ts`, `packages/pay/src/MODULES.md`, `.kiro/specs/agent-payments/design.md` (line 238), `.kiro/specs/agent-payments/tasks.md` (line 134).
 
@@ -330,7 +336,7 @@ Two phases. First write tests that fail on the current code and show the counter
 1. **Redaction of a non-secret** (`packages/guard`): fake process with `guard.env` holding `TTT_GUARD_DEV=1`, run the Guard on a shell command with `--max-amount 10000`, read the purpose posted to the fake Relay (will fail: it shows `[redacted]0000`).
 2. **Gate for a changed text** (`apps/wallet`): `canApprove` for a purpose containing `[redacted]` with `acknowledged = false` (will fail: returns true).
 3. **Two passkey checks** (`apps/wallet`): a rig counting `gate.request` calls during first-mandate delivery plus `publishOnFirstMandate` (will fail: 2 calls).
-4. **Base revocations URL** (`apps/gatekeeper`): `loadConfig` with the base URL, then `config.revocationsUrl` (will fail: no `/v1/revocations`). A bootstrap-style test against a fake registry that serves only `/v1/revocations` shows `revocation_unavailable`.
+4. **Base revocations URL** (`apps/gatekeeper`): `loadConfig` with the base URL, then `config.revocationsUrl` (will fail: no `/v1/revocations`). A bootstrap-style test against a fake registry that serves only `/v1/revocations` shows `revocation_unavailable`. Pay tool (`packages/pay`): `TTT_REVOCATIONS_URL` in the full form, then the URL the fake `net.request` receives from `syncRevocations` (will fail: `.../v1/revocations/v1/revocations`).
 5. **Long paid body** (`packages/pay`): a 6000 character paid body (will fail: cut at 2000, no note).
 6. **Cooldown text** (`packages/pay`): pay `retry_cooldown` message (will fail: contains "exact action").
 7. **Notice window** (`packages/guard`): a 170 s window (will fail: "about 4 min").
@@ -341,7 +347,7 @@ Two phases. First write tests that fail on the current code and show the counter
 **Expected Counterexamples**:
 - The shown command differs from the real one whenever a non-secret `guard.env` value occurs in it (confirms root cause 1).
 - The gate call count is 2 for the first mandate (confirms root cause 3).
-- The adapter requests `<base>?did=` with no path (confirms root cause 4).
+- The adapter requests `<base>?did=` with no path, and the pay tool requests `<full>/v1/revocations?did=` (confirms root cause 4).
 - Possible alternative causes if a test does not fail as predicted: a second redaction site in `purpose.ts`, or a gate that mints per step. Re-read the code and re-hypothesize before fixing.
 
 ### Fix Checking
@@ -363,6 +369,7 @@ END FOR
 
 FOR ALL base IN registryBaseUrls DO
   ASSERT resolveRevocationsUrl'(base) = resolveRevocationsUrl'(base + "/v1/revocations")
+  ASSERT payRequestUrl'(base) = payRequestUrl'(base + "/v1/revocations")
 END FOR
 
 FOR ALL body WHERE kind = PAID_SETTLED AND length(banner + sanitize(body)) > 16000 DO
@@ -398,7 +405,7 @@ END FOR
 **Test Cases**:
 1. **Guard text preservation**: commands without non-secret values give the same purpose, stderr and log line.
 2. **Body preservation**: unpaid, rejected and short paid bodies give identical strings.
-3. **URL preservation**: full-form URLs give the same string, and all rejected values stay rejected.
+3. **URL preservation**: Library full-form URLs give the same string, and all rejected values stay rejected, in the Library and in the pay tool (`parseBaseUrl` is unchanged and the test pins its rejections, and base-form values give the same request URL through `revocationsListUrl`).
 4. **Grant preservation**: later mandates request `['mandate']` once; `revokeAndPublish` requests `['revoke','revocation-list']` once.
 5. **Message preservation**: shell `retry_cooldown` text, every other rejection text and the notice body are unchanged.
 
@@ -408,6 +415,7 @@ END FOR
 - `inspectPurpose`: `redactedFound` for `[redacted]`, false otherwise; `needsAcknowledgement` and `canApprove` truth table.
 - `formatApprovalWindow` table: 240, 239, 170, 60, 25, 20, and a non-finite input.
 - `resolveRevocationsUrl`: base, full, trailing slash, path prefix, `http` on a non-local host, user information, garbage.
+- Pay `loadConfig` (`revocationsUrl`): base, full, full with trailing slash, path prefix with and without the suffix, `.../xv1/revocations` (kept as a base), plus rejected values (`http` on a non-local host, user information, query, fragment, over-long, garbage) that stay `invalid`.
 - `sanitizeBody`: unpaid at 2000, paid at 2000, paid at 2001, paid at the 16000 boundary, paid over 16000, non-text, capped body, a seller body containing the note words.
 - `payErrorMessage('retry_cooldown')` and `denyReason('retry_cooldown')` differ; both contain the retry hint.
 - `REJECTION_MESSAGES.revoked`: length, forbidden characters, banned terms.
@@ -420,7 +428,8 @@ All use fast-check and live in `*.property.test.ts` next to the code.
 
 - `packages/guard/src/purpose-redaction.property.test.ts`: generate `guard.env` maps (random non-secret keys and short values such as `1`, `0`, `true`, path fragments), a token and a chat id, and commands that embed them. Assert Properties 1, 2 and 3 on the purpose, stderr, log tool field and the Telegram text. Include values that are substrings of the secret and secrets that are substrings of each other (longest first stays).
 - `apps/wallet/src/ui/approval-gate.property.test.ts`: for any purpose, `canApprove` is false without acknowledgement whenever the text has `[redacted]`, a hidden character or the shortened marker, and true with it (other inputs fixed).
-- `apps/gatekeeper/src/config.property.test.ts`: Properties 4 and 5.
+- `apps/gatekeeper/src/config.property.test.ts`: Properties 4 and 5 for the Library.
+- `packages/pay/src/revocations-url.property.test.ts`: Properties 4 and 5 for the pay tool. Generate secure base URLs (HTTPS hosts, loopback HTTP, optional path prefix, optional trailing slashes) and assert that the base and the full form (with or without trailing slash) give the same request URL through `revocationsListUrl` and through `syncRevocations` with a fake `net.request`, that `revocationsListUrl` is idempotent, that the URL ends in `/v1/revocations?did=...` and never holds `/v1/revocations/v1/revocations`. Generate arbitrary strings and URL-like values and assert that `parseBaseUrl` still rejects the same values (it is unchanged).
 - `packages/pay/src/response.property.test.ts`: Properties 6 and 7, with arbitrary text, controls, hidden characters, multi-byte characters and arbitrary lengths around 2000 and 16000. Assert the total length including banner, marker and note, no cut inside a `<U+XXXX>` escape, and the note only on cut paid results.
 - `packages/guard/src/notifier.property.test.ts`: Properties 10 and 11.
 - `apps/gatekeeper/src/reject.property.test.ts` (extend the existing file): Property 13 over every code, plus Property 12.
@@ -432,7 +441,7 @@ All use fast-check and live in `*.property.test.ts` next to the code.
 - **Guard end to end** (`packages/guard/src/e2e`): the harness already sets `TTT_GUARD_DEV=1`. Run a command with `--max-amount 10000` and assert the Relay challenge and the Telegram text hold it unchanged, and that a command containing the token is redacted in both and in the log.
 - **Wallet**: render `GuardApproval` with a `[redacted]` purpose. The warning shows, Approve is disabled, ticking the box enables it.
 - **Wallet first mandate**: the existing `revocation-triggers.test.ts` rig plus `MandateForm`: one passkey prompt, the list is published, a second mandate asks once and publishes nothing.
-- **Library start-up** (`apps/gatekeeper/src/bootstrap.test.ts` style): config with the base URL against a fake registry serving `/v1/revocations`; a request passes the revocation step.
+- **Library start-up** (`apps/gatekeeper/src/bootstrap.test.ts` style): config with the base URL against a fake registry serving `/v1/revocations`; a request passes the revocation step. Pay tool: `ttt-pay revocations sync` with `TTT_REVOCATIONS_URL` in the full form against a fake host that serves only `/v1/revocations` writes the Guard file.
 - **Pay tool**: a fake x402 seller returns a 6000 character body after payment; the result is whole. A 20000 character body is cut with the note and stays within 16000. An unpaid 402 body and a Gatekeeper rejection stay at 2000.
 - **Repository checks** (`apps/gatekeeper/src/repo-files.test.ts`): run `git check-ignore` through `spawnSync` for `apps/gatekeeper/data/ledger.json` (ignored) and for `apps/gatekeeper/.env.example`, `apps/gatekeeper/content/lab-notes/x.md` and `.kiro/specs/x.md` (not ignored); skip with a clear message when `git` is missing. `apps/registry/src/env-example.test.ts` reads `.env.example`, parses uncommented `KEY=VALUE` lines, fills the secret placeholders, and checks that the registry `loadConfig` yields a data directory.
 - **Root run**: run `pnpm test` at the repository root three times in a row (parallel, as judges do) and expect no timeout. This is a manual acceptance step, recorded in the PR, since load cannot be forced in a unit test.

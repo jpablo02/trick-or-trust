@@ -385,28 +385,28 @@ Branch: `fix/live-run-findings`. One task group per finding, in this order: 8 (s
     - **IMPORTANT**: Re-run the SAME tests from 10.1 and 10.2. Run `pnpm --filter` registry `test`
     - **EXPECTED OUTCOME**: Tests PASS
 
-- [ ] 11. Update documentation
+- [x] 11. Update documentation
 
-  - [ ] 11.1 Update payment limit docs (finding 5)
+  - [x] 11.1 Update payment limit docs (finding 5)
     - `packages/pay/src/MODULES.md` (about lines 92 and 104): 16000 for a settled paid result, 2000 for unpaid and rejected text, banner counted in both
     - `.kiro/specs/agent-payments/design.md` (about line 238) and `.kiro/specs/agent-payments/tasks.md` (about line 134): same statement
     - Also record the pay-only `retry_cooldown` wording in `MODULES.md` if it lists messages (finding 6)
     - _Requirements: 2.5, 2.6_
 
-  - [ ] 11.2 Update README and `.env.example` files
+  - [x] 11.2 Update README and `.env.example` files
     - `apps/gatekeeper/README.md` and `apps/gatekeeper/.env.example`: document both revocations URL forms, keep the full form in the example, and say `TTT_REVOCATIONS_URL` (pay tool) accepts the same two forms (finding 4)
     - `apps/registry/README.md` and `.env.example`: confirm the finding 2 edits from task 10.3 are present
     - Root `README.md`: update only if it mentions the 2000 limit, the passkey count for the first mandate, the revocations URL or `REGISTRY_DATA_DIR`
     - Update Guard docs (`packages/guard` README or docs) to say only the bot token and chat id are redacted, and the Wallet warns on `[redacted]` (finding 8)
     - _Requirements: 2.2, 2.4, 2.8_
 
-  - [ ] 11.3 Update `docs/kiro-usage.md` and `docs/threat-model.md`
+  - [x] 11.3 Update `docs/kiro-usage.md` and `docs/threat-model.md`
     - `docs/kiro-usage.md`: add this bugfix spec (bug condition methodology) and its property tests: `purpose-redaction`, `approval-gate`, `config`, `response`, `notifier`, `reject`, `first-mandate`
     - `docs/threat-model.md`: under "Live verification record (2026-11-27)" append, at the END of that section and AFTER its "Scope" line, a new dated entry with this text: "2026-11-2X: findings 1 to 10 of this run are fixed on branch fix/live-run-findings, Bugfix spec live-run-findings." No existing line of the record is changed
     - Search `docs/` and `content/` for the old `revoked` sentence and the "about 4 min" and "exact action" wording for payments; update any quote
     - _Requirements: 2.1 to 2.11_
 
-- [ ] 12. Checkpoint - Ensure all tests pass
+- [x] 12. Checkpoint - Ensure all tests pass
   - Run `pnpm -r typecheck`, then the root `pnpm test` (all packages, parallel, as judges do)
   - Run the root `pnpm test` three times in a row; expect no timeout. Record the three results in the PR notes, since load cannot be forced in a unit test
   - Confirm `git status` shows no untracked `apps/gatekeeper/data`, no new dependency in any `package.json` and no change to `pnpm-lock.yaml`

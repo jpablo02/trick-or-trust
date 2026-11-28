@@ -439,3 +439,5 @@ Not covered by this run: the public HTTPS deployment (a revocation reaching it, 
 Findings from this run are fixed in the Bugfix spec "live-run-findings".
 
 Scope: one machine, one Owner, one day. Later live results are appended with their date. Entries above are not rewritten.
+
+2026-11-27: findings 1 to 10 of this run are fixed on branch fix/live-run-findings, Bugfix spec live-run-findings.
