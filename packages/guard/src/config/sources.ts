@@ -1,12 +1,12 @@
 import type { Fs } from '../deps.js';
 import { parseEnvFile } from './env-file.js';
 import { hasGitSegment, isAbsolutePath, joinPath, selfAndAncestors } from './paths.js';
-import { ENV_FILE_VAR, MAX_ENV_FILE_BYTES, type ConfigResult } from './types.js';
+import { ENV_FILE_VAR, MAX_ENV_FILE_BYTES, SECRET_KEYS, type ConfigResult } from './types.js';
 
 export interface EnvSources {
   /** Values parsed from the Guard_Env_File (empty when the file is missing). */
   readonly fileValues: Readonly<Record<string, string>>;
-  /** Every non-empty value read from the file. Pass these to `redact`. */
+  /** The non-empty file values of SECRET_KEYS only (token and chat id). Pass these to `redact`. */
   readonly secrets: readonly string[];
 }
 
@@ -54,6 +54,10 @@ export async function loadEnvSources(input: LoadEnvSourcesInput): Promise<Config
   }
   const parsed = parseEnvFile(text);
   if (!parsed.ok) return parsed;
-  const secrets = Object.values(parsed.value).filter((v) => v !== '');
+  const secrets: string[] = [];
+  for (const key of SECRET_KEYS) {
+    const value = parsed.value[key];
+    if (value !== undefined && value !== '') secrets.push(value);
+  }
   return { ok: true, value: { fileValues: parsed.value, secrets } };
 }

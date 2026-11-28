@@ -69,7 +69,7 @@ describe('messages', () => {
   it('keeps guardApproval messages within 120 characters and banned-word free', () => {
     const re = new RegExp(`\\b(${BANNED_WORDS.join('|')})(s|ed|ing)?\\b`, 'i');
     const entries = flatten(guardApproval, 'guardApproval');
-    expect(entries.length).toBe(15);
+    expect(entries.length).toBe(16);
     for (const [path, s] of entries) {
       expect(s.trim().length, path).toBeGreaterThan(0);
       expect(s.length, path).toBeLessThanOrEqual(MAX_CHARS_GUARD);

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import fc from 'fast-check';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { didToJwk, isPublicJwk, jwkToDid } from '../did.js';
@@ -97,5 +98,16 @@ describe('doubles', () => {
     const s = new ThrowingNonceStore();
     await expect(s.consume('n')).rejects.toThrow();
     expect(s.calls).toBe(1);
+  });
+});
+
+describe('run counts', () => {
+  // Finding 10: nobody may lower these to hide slow-test flakes; the fix is a timeout.
+  it('RUNS is 100 and the two approval test files use 25', () => {
+    expect(RUNS).toBe(100);
+    for (const name of ['challenge-decline.property.test.ts', 'challenge-approval.preservation.property.test.ts']) {
+      const source = readFileSync(new URL('../' + name, import.meta.url), 'utf8');
+      expect(source).toMatch(/^const RUNS = 25;$/m);
+    }
   });
 });

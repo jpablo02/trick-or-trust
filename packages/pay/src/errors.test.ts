@@ -1,4 +1,4 @@
-import { DENY_CODES } from '@trick-or-trust/guard';
+import { DENY_CODES, denyReason } from '@trick-or-trust/guard';
 import { describe, expect, it } from 'vitest';
 import {
   isPayErrorCode,
@@ -53,6 +53,13 @@ describe('pay error catalog', () => {
     ]) {
       expect(isPayErrorCode(code), code).toBe(true);
     }
+  });
+
+  it('words retry_cooldown for payments, apart from the shell-command text', () => {
+    const pay = payErrorMessage('retry_cooldown');
+    expect(pay).not.toBe(denyReason('retry_cooldown'));
+    expect(pay).toContain('Do not retry on your own');
+    expect(denyReason('retry_cooldown')).toContain('Do not retry on your own');
   });
 
   it('has no duplicate code and keeps the pay codes apart from the Guard codes', () => {

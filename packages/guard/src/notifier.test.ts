@@ -1,20 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { NetworkError, type Network } from './deps.js';
-import { APPROVAL_NOTICE_PREFIX, buildApprovalText, NOTIFY_TIMEOUT_MS, sendApproval } from './notifier.js';
+import { approvalNoticePrefix, buildApprovalText, NOTIFY_TIMEOUT_MS, sendApproval } from './notifier.js';
 import { createScriptedNetwork } from './testing/network.js';
 import { createVirtualClock } from './testing/clock.js';
 
 const botToken = '123456:SECRET-token_abc';
 const chatId = '987654321';
-const text = buildApprovalText('Bash: ls', 'https://relay.example/a#abc');
+const text = buildApprovalText('Bash: ls', 'https://relay.example/a#abc', 240);
 
 describe('buildApprovalText', () => {
   it('carries prefix, purpose and link on two lines', () => {
-    expect(text).toBe(`${APPROVAL_NOTICE_PREFIX}Bash: ls\nhttps://relay.example/a#abc`);
+    expect(text).toBe(`${approvalNoticePrefix(240)}Bash: ls\nhttps://relay.example/a#abc`);
   });
 
   it('uses the exact fixed prefix', () => {
-    expect(APPROVAL_NOTICE_PREFIX).toBe('🔔 Your agent is waiting for your signature (about 4 min): ');
+    expect(approvalNoticePrefix(240)).toBe('🔔 Your agent is waiting for your signature (about 4 min): ');
     expect(text.startsWith('🔔 Your agent is waiting for your signature (about 4 min): Bash: ls')).toBe(true);
   });
 
@@ -25,8 +25,8 @@ describe('buildApprovalText', () => {
   });
 
   it('removes controls, escapes hidden characters and applies no length cut', () => {
-    const out = buildApprovalText(`a\u0007b\u202Ec${'x'.repeat(400)}`, 'L');
-    expect(out).toBe(`${APPROVAL_NOTICE_PREFIX}ab<U+202E>c${'x'.repeat(400)}\nL`);
+    const out = buildApprovalText(`a\u0007b\u202Ec${'x'.repeat(400)}`, 'L', 240);
+    expect(out).toBe(`${approvalNoticePrefix(240)}ab<U+202E>c${'x'.repeat(400)}\nL`);
   });
 });
 describe('sendApproval', () => {

@@ -252,6 +252,15 @@ describe('Purpose, warnings and text safety', () => {
     expect(shown).not.toContain('\u202E');
   });
 
+  it('warns when part of the command was redacted, keeps Approve disabled until the box is ticked', async () => {
+    const rig = await makeRig({ purpose: 'ttt-pay --max-amount [redacted]0000' });
+    await ready(rig);
+    expect(screen.getByTestId('approve-warn-redacted').textContent).toBe(guardApproval.warnRedacted);
+    expect(approveBtn().disabled).toBe(true);
+    fireEvent.click(checkbox());
+    expect(approveBtn().disabled).toBe(false);
+  });
+
   it('shows both warnings when both apply', async () => {
     const rig = await makeRig({ purpose: `${SHORT}\u200B` });
     await ready(rig);

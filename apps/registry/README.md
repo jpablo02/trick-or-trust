@@ -16,7 +16,7 @@ The service reads `process.env` only at startup. If a variable is missing or inv
 | `PUBLIC_BASE_URL` | yes | none | Public address of this service, for example `http://localhost:8787`. Trailing slashes are removed. It becomes the `credential_issuer` and the base of the OAuth callback. With `https://` the session cookie is marked `Secure`; with `http://` it is not. |
 | `PORT` | no | `3000` | Positive integer. The local kit uses `8787`. |
 | `REGISTRY_ALLOWED_ORIGINS` | no | empty | Comma-separated exact origins (scheme, host, port; no path, no trailing slash, no `*`), for example `http://localhost:5173`. A request whose `Origin` matches an entry exactly gets `Access-Control-Allow-Origin` with that origin, and `OPTIONS` preflight is answered with `204` for `/.well-known/*`, `/registry-key`, `/nonce`, `/token` and `/credential` (methods `GET, POST, OPTIONS`; headers `Content-Type, Authorization`). No credentials are allowed. Empty means no CORS headers at all. The sign-in pages never get CORS headers. An invalid entry stops the start naming this variable. |
-| `REGISTRY_DATA_DIR` | no | unset | Directory for the owner-signed revocation lists (see Persistence). Unset or blank: `PUT` and `GET /v1/revocations` answer 503 and nothing falls back to memory. |
+| `REGISTRY_DATA_DIR` | yes, for the Gatekeeper | `./data` in `.env.example` | Directory for the owner-signed revocation lists (see Persistence). Unset or blank: `PUT` and `GET /v1/revocations` answer 503, no Gatekeeper shop works, and nothing falls back to memory. |
 | `NONCE_RATE_LIMIT` | no | `30` | Positive integer. Nonce requests per client address per 60 s. |
 | `NONCE_MAX_ENTRIES` | no | `1000` | Positive integer. Maximum live nonces. |
 | `STORE_MAX_ENTRIES` | no | `10000` | Positive integer. Maximum live sessions, offers and tokens. |
@@ -53,7 +53,7 @@ GitHub accepts `http://localhost` callbacks for OAuth apps, so no tunnel is need
 
 ## Persistence
 
-Sessions, offers and nonces stay in memory. The one thing the Registry stores on disk is the latest owner-signed revocation list per owner, under `REGISTRY_DATA_DIR/revocations/` (one `<sha256(did)>.jws` file per owner, written through a temporary file and a rename, mode 0600). On start it verifies every file and serves only those that verify. It never deletes or rewrites a failing file, so you can inspect it.
+Sessions, offers and nonces stay in memory. The one thing the Registry stores on disk is the latest owner-signed revocation list per owner, under `REGISTRY_DATA_DIR/revocations/` (one `<sha256(did)>.jws` file per owner, written through a temporary file and a rename, mode 0600). On start it verifies every file and serves only those that verify. It never deletes or rewrites a failing file, so you can inspect it. Without `REGISTRY_DATA_DIR` the revocation routes answer 503 and no Gatekeeper shop works.
 
 - **Until 2027-01-29.** Point `REGISTRY_DATA_DIR` at persistent storage of the host (a mounted disk or volume, not a container layer or a temporary directory) and keep it there at least until the end of judging on 2027-01-29. If the directory is lost, revoked agents are no longer refused by verifiers that have no cached list.
 - **Snapshot before judging.** Before judging starts, copy the whole data directory to a safe place (for example a provider disk snapshot, or `tar czf registry-data.tgz <dir>`). Copy it again after any change you care about. The files are signed lists, so a copy can be restored as is.

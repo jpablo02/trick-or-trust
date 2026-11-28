@@ -5,6 +5,7 @@ import { HostNotAllowedError } from '../hosts.js';
 import { createOwnerSigner } from '../signer.js';
 import type { KeyStore, StoredBinding, StoredMandate, StoredPerson } from '../store/types.js';
 import type { UnlockDenial } from '../unlock/gate.js';
+import type { Grant } from '../unlock/grant-ledger.js';
 import { RELAY_TIMEOUT_MS } from './bind-agent.js';
 import type { SigningDeps } from './deps.js';
 import { allConfirmed, isPaymentAction, validateMandateForm } from './mandate.js';
@@ -102,7 +103,16 @@ export interface DeliverMandateDeps extends SigningDeps {
   sharePerson?: boolean;
   /** Called once with what was sent, after the Relay accepted the delivery. */
   onDelivery?: (report: DeliveryReport) => void;
+  /**
+   * Ask for one passkey check that also covers the first revocation list: the gate request is
+   * ['mandate', 'revocation-list']. On success the unspent grant is returned in `grant` and the caller
+   * owns it (it must spend or release it). On every failure the grant is released here.
+   */
+  withListGrant?: true;
 }
+
+/** The delivered mandate, with the unspent list grant when `withListGrant` was asked. */
+export type DeliveredMandate = StoredMandate & { grant?: Grant };
 /**
  * Signs a mandate and posts it to the Relay. No Challenge is involved: one grant with the single step
  * `mandate`. The mandate is stored before the POST and deleted again on any status other than 202 and on
@@ -113,8 +123,10 @@ export async function deliverMandate(
   form: MandateForm,
   confirmations: Confirmations,
   deps: DeliverMandateDeps,
-): Promise<Result<StoredMandate, DeliverMandateError>> {
+): Promise<Result<DeliveredMandate, DeliverMandateError>> {
   const { gate, ledger, store, clock } = deps;
+  const withList = deps.withListGrant === true;
+  let keepGrant = false;
   const fail = (error: DeliverMandateError): { ok: false; error: DeliverMandateError } => ({ ok: false, error });
   const limits = validateMandateForm(form, clock());
   if (!limits.ok) return fail({ code: 'invalid_form', fields: limits.error.fields });
@@ -122,7 +134,7 @@ export async function deliverMandate(
   if (!isPaymentAction(limits.value.action)) return fail({ code: 'invalid_form', fields: ['action'] });
   // The agent is bound by this Wallet (checked in `prepareMandateOffer`), so no unbound-agent box is needed.
   if (!allConfirmed(limits.value, confirmations, false)) return fail({ code: 'not_confirmed' });
-  const unlocked = await gate.request(['mandate']);
+  const unlocked = await gate.request(withList ? ['mandate', 'revocation-list'] : ['mandate']);
   if (!unlocked.ok) return fail({ code: 'unlock_denied', reason: unlocked.reason });
   const grant = unlocked.grant;
   try {
@@ -201,8 +213,12 @@ export async function deliverMandate(
     } catch {
       /* a UI callback never changes the outcome */
     }
+    if (withList) {
+      keepGrant = true;
+      return { ok: true, value: { ...mandate, grant } };
+    }
     return { ok: true, value: mandate };
   } finally {
-    ledger.release(grant);
+    if (!keepGrant) ledger.release(grant);
   }
 }

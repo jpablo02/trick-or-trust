@@ -503,12 +503,8 @@ describe('docs of agent-payments (task 8.2 and 8.3)', () => {
     ]) {
       expect(md, s).toContain(s);
     }
-    // Later specs (gatekeeper) add their own "to confirm after the live run" markers in their own sections.
-    const start = raw.search(/^## Agent payments$/m);
-    const rest = raw.slice(start + 1);
-    const next = rest.search(/^## /m);
-    const section = next === -1 ? rest : rest.slice(0, next);
-    expect(section).not.toMatch(/to confirm/i);
+    // Every live-run marker is settled (gatekeeper 9.3), so no section may keep one.
+    expect(raw).not.toMatch(/to confirm/i);
   });
   it('kiro-usage.md has the Agent payments section', () => {
     const md = flat('docs/kiro-usage.md');

@@ -12,6 +12,8 @@
  * so signing it at the next signature loses no id.
  */
 import { jwkToDid, verifyRevocationList } from '@trick-or-trust/seal';
+import type { KeyStore } from '../store/types.js';
+import type { Grant } from '../unlock/grant-ledger.js';
 import type { PublishDeps, PublishOutcome } from './publish-revocations.js';
 import { registryUrl, republishStored, signAndPublish } from './publish-revocations.js';
 import type { RevocationFlowResult } from './revocation.js';
@@ -106,14 +108,26 @@ export async function syncOnOpen(deps: PublishDeps): Promise<SyncOutcome> {
  * Requirement 13.5. Signs and publishes only when no list was ever signed or published.
  * Returns `undefined` when nothing was due.
  */
-export async function publishOnFirstMandate(deps: PublishDeps): Promise<PublishOutcome | undefined> {
-  try {
-    const [version, signed] = await Promise.all([deps.store.getPublishedVersion(), deps.store.getSignedList()]);
-    if (version !== undefined || signed !== undefined) return undefined;
-  } catch {
+export async function publishOnFirstMandate(
+  deps: PublishDeps,
+  grant?: Grant,
+): Promise<PublishOutcome | undefined> {
+  if (!(await firstListDue(deps.store))) {
+    // A grant handed in is never left behind.
+    if (grant !== undefined) deps.ledger.release(grant);
     return undefined;
   }
-  return signAndPublish(deps);
+  return grant === undefined ? signAndPublish(deps) : signAndPublish(deps, { grant });
+}
+
+/** True when no list was ever signed or published. False on a read error (fail closed: sign nothing). */
+export async function firstListDue(store: Pick<KeyStore, 'getPublishedVersion' | 'getSignedList'>): Promise<boolean> {
+  try {
+    const [version, signed] = await Promise.all([store.getPublishedVersion(), store.getSignedList()]);
+    return version === undefined && signed === undefined;
+  } catch {
+    return false;
+  }
 }
 
 /**

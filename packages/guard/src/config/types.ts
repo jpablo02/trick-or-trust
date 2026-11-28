@@ -17,6 +17,8 @@ export const VAR_WALLET_URL = 'TTT_WALLET_URL';
 export const VAR_BOT_TOKEN = 'TTT_TELEGRAM_BOT_TOKEN';
 export const VAR_CHAT_ID = 'TTT_TELEGRAM_CHAT_ID';
 export const VAR_AGENT_STORE = 'TTT_AGENT_STORE';
+/** The only variables whose values are secret. Only these are redacted. Add a new secret key here and nowhere else. */
+export const SECRET_KEYS = [VAR_BOT_TOKEN, VAR_CHAT_ID] as const;
 export const VAR_POLICY = 'TTT_GUARD_POLICY';
 export const VAR_REVOCATIONS = 'TTT_GUARD_REVOCATIONS';
 export const VAR_LOG = 'TTT_GUARD_LOG';

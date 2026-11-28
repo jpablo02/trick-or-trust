@@ -88,7 +88,9 @@ Set `TTT_GUARD_ENV_FILE` in the process environment to use another path. The fil
 
 ## What the Owner sees
 
-The Telegram message is plain text: "🔔 Your agent is waiting for your signature (about 4 min): " followed by the command and the approval link. The link opens the Wallet's approval screen with Approve and Deny.
+The Telegram message is plain text: "🔔 Your agent is waiting for your signature (...): " followed by the command and the approval link. The notice shows the real remaining time, rounded down to 10 s. The link opens the Wallet's approval screen with Approve and Deny.
+
+Only the Telegram bot token (`TTT_TELEGRAM_BOT_TOKEN`) and the chat id (`TTT_TELEGRAM_CHAT_ID`) are redacted. Wherever one of them appears in a command, in Telegram, on stderr or in the `guard.log` tool field, it is replaced by `[redacted]`. Every other `guard.env` value (for example `TTT_GUARD_DEV=1`) is shown as typed, so `--max-amount 10000` reads `--max-amount 10000`. When a command was changed by a redaction, the Wallet shows a warning and keeps Approve disabled until the Owner ticks the acknowledgement box, the same as for hidden characters.
 
 The Guard never hides the end of a command. A Purpose over 256 UTF-16 code units keeps its start and its end, joined by ` … `. The text shown in Telegram contains no control characters. Invisible and direction-changing characters (Trojan Source) are replaced by a visible `<U+XXXX>` escape. When the tool name and the target are the same text, it appears once. The Challenge shape and the Relay protocol do not change: the shortening and the escapes are part of the signed `purpose` text. The Wallet warns about both cases and requires a tick on an acknowledgement checkbox before Approve. The Relay's 404 stays identical for every unknown, expired or answered id.
 

@@ -117,6 +117,26 @@ describe('Feature: gatekeeper, Property 15: Rejections', () => {
     );
   });
 
+  /**
+   * Finding 9 exploration (live-run-findings, Property 12).
+   * **Validates: Requirements 2.9**
+   */
+  it('Property 12: the revoked text is neutral (true for a person credential, a binding or a mandate)', () => {
+    fc.assert(
+      fc.property(fc.constantFrom('revoked' as const), (reason) => {
+        const r = rejectionFor(reason);
+        expect(r.code).toBe('revoked');
+        expect(r.message.length).toBeLessThanOrEqual(MAX_MESSAGE_LENGTH);
+        expect(FORBIDDEN_MESSAGE_CHARS.test(r.message)).toBe(false);
+        expect(bannedTermsIn(r.message)).toEqual([]);
+        // It must not say that only the agent was crossed off or revoked.
+        expect(r.message).not.toMatch(/\b(?:crossed|took|struck)\b[^.]*\bthis agent\b[^.]*\b(?:off|out)\b/i);
+        expect(r.message).not.toMatch(/\bthis agent\b[^.]*\boff the list\b/i);
+      }),
+      { numRuns: 1 },
+    );
+  });
+
   /** **Validates: Requirements 9.8** */
   it('detects every banned term and passes clean text', () => {
     const samples = [

@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { isAllowedPaymentOption, loadConfig } from './config.js';
+import { isAllowedPaymentOption, loadConfig, resolveRevocationsUrl } from './config.js';
 import { ALLOWED_ASSET, ALLOWED_NETWORK, ALLOWED_SCHEME } from './constants.js';
 
 const GOOD = {
@@ -104,5 +104,29 @@ describe('payment allow-list (Requirement 1.5)', () => {
     );
     expect(isAllowedPaymentOption({ network: ALLOWED_NETWORK, asset: ALLOWED_ASSET.toLowerCase(), scheme: ALLOWED_SCHEME })).toBe(false);
     expect(isAllowedPaymentOption({ network: 'eip155:8453', asset: ALLOWED_ASSET, scheme: ALLOWED_SCHEME })).toBe(false);
+  });
+});
+
+describe('resolveRevocationsUrl (finding 4)', () => {
+  it.each([
+    ['https://registry.example', 'https://registry.example/v1/revocations'],
+    ['https://registry.example/', 'https://registry.example/v1/revocations'],
+    ['https://registry.example/v1/revocations', 'https://registry.example/v1/revocations'],
+    ['https://registry.example/v1/revocations/', 'https://registry.example/v1/revocations'],
+    ['https://registry.example/registry', 'https://registry.example/registry/v1/revocations'],
+    ['http://localhost:8787', 'http://localhost:8787/v1/revocations'],
+  ])('resolves %s', (raw, expected) => {
+    expect(resolveRevocationsUrl(raw)).toBe(expected);
+  });
+
+  it.each([
+    'http://registry.example',
+    'https://user:pw@registry.example',
+    'https://registry.example/#x',
+    'ftp://registry.example',
+    'not a url',
+    '',
+  ])('rejects %s', (raw) => {
+    expect(resolveRevocationsUrl(raw)).toBeUndefined();
   });
 });

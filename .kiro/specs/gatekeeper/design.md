@@ -293,7 +293,7 @@ Any thrown error in the pipeline is caught at the hook boundary and becomes a re
 | `bad_signature` | signature fault | A stitch in this letter does not hold. |
 | `wrong_key` | key-binding fault | Nice mask! The signature on this letter is not the agent's own. |
 | `expired` | expired credential | This letter has gone stale. Ask the owner for a fresh one. |
-| `revoked` | revoked binding or mandate | The owner crossed this agent off the list. |
+| `revoked` | revoked person credential, binding or mandate | The owner took back one of this agent's papers, so the door stays shut. Ask the owner for a fresh one. |
 | `revocation_unavailable` | no verified list | The ghost librarian cannot check the owner's list right now, so the door stays shut. |
 | `chain_broken` | links do not match | These letters do not belong together. |
 | `wrong_audience` | audience mismatch | This letter was written for another library. |

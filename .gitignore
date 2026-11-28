@@ -7,5 +7,7 @@ dist/
 
 # Registry data directory (revocation lists); keep it out of Git
 apps/registry/data/
+# Gatekeeper (Lab Library) data directory: daily ledger and revocation cache
+apps/gatekeeper/data/
 # Guard settings with a bot token (the example file stays)
 guard.env

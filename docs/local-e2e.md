@@ -274,7 +274,7 @@ This runs the Guard exactly as a hook would. `--assume-sensitive` treats every c
 $LASTEXITCODE
 ```
 
-1. Telegram shows one plain-text message: `🔔 Your agent is waiting for your signature (about 4 min): echo hello`, then the approval link `http://localhost:5173/#/approve?...` on the next line. The full command is shown, with no length cut.
+1. Telegram shows one plain-text message: `🔔 Your agent is waiting for your signature (about 240 s): echo hello`. The time is the real time left, rounded down to 10 s (a whole number of minutes reads "about 4 min", so the number can differ from this example). Then the approval link `http://localhost:5173/#/approve?...` on the next line. The full command is shown, with no length cut.
 2. Click the link on this PC (Telegram Desktop or Telegram Web opens the browser). A link opened on a phone cannot reach `localhost`.
 3. The Wallet opens the approval screen directly, with the request, a countdown, and **Approve** and **Deny** buttons. There is no extra Approvals list step.
 4. Press **Approve** and confirm with Windows Hello. Expected: "✅ Approved. Your agent can go on." The only button left is **Close**.

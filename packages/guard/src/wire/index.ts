@@ -16,6 +16,7 @@ export {
   collapseRepeatedPurpose,
   displayPurpose,
   inspectPurpose,
+  REDACTED_MARKER,
 } from './purpose-inspect.js';
 export type { PurposeInspection } from './purpose-inspect.js';
 export type { BindPayload, BindPayloadError, BindPayloadResult } from './bind-payload.js';

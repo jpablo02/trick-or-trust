@@ -200,7 +200,8 @@ async function signAndPublishNow(deps: PublishDeps, given: Grant | undefined): P
   let jws: string;
   try {
     // The `revoke` step is spent here; the `revocation-list` step is spent by the Signer.
-    if (!ledger.take(grant, 'revoke', clock()).ok) return fail('sign', 'sign_failed');
+    // A ['mandate', 'revocation-list'] grant has its first step spent already by the mandate signer.
+    if (grant.steps[0] === 'revoke' && !ledger.take(grant, 'revoke', clock()).ok) return fail('sign', 'sign_failed');
     const signer = await createOwnerSigner({ grant, step: 'revocation-list', ledger, store, clock });
     const signed = await signRevocationList({ ownerKey: signer, ownerDid, ids, version }, { clock });
     if (!signed.ok) return fail('sign', 'sign_failed');

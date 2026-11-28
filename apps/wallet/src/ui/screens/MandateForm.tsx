@@ -3,7 +3,7 @@ import { PAYMENT_ACTION, PAYMENT_ASSET, PAYMENT_NETWORK, canonicalOrigin, format
 import { useApp } from '../../app-context.js';
 import { deliverMandate, findSharablePerson, prepareMandateOffer } from '../../flows/mandate-offer.js';
 import type { DeliveryNotice } from '../../flows/mandate-offer.js';
-import { publishDepsFrom, publishOnFirstMandate } from '../../flows/revocation-triggers.js';
+import { firstListDue, publishDepsFrom, publishOnFirstMandate } from '../../flows/revocation-triggers.js';
 import type { DeliverMandateError, MandateOffer as MandateOfferData, MandateOfferError } from '../../flows/mandate-offer.js';
 import { isPaymentAction, mandateFieldsFor } from '../../flows/mandate.js';
 import type { MandateField, MandateForm as MandateFormInput } from '../../flows/mandate.js';
@@ -341,7 +341,11 @@ export function MandateOffer({ onDelivered }: { onDelivered?: () => void }): JSX
   const flow = useFlow(async (): Promise<FlowOutcome> => {
     if (offer === undefined) return { ok: false, reason: guardUi.qrNotValid };
     setInvalid([]);
+    // Requirement 13.5: when the first list is due, one passkey check covers the mandate and that list.
+    const publishDeps = publishDepsFrom(services);
+    const due = publishDeps !== undefined && (await firstListDue(services.store));
     const result = await deliverMandate(offer, toMandateInput(values), confirmations, {
+      ...(due ? { withListGrant: true as const } : {}),
       gate: services.gate,
       ledger: services.ledger,
       store: services.store,
@@ -356,9 +360,8 @@ export function MandateOffer({ onDelivered }: { onDelivered?: () => void }): JSX
     }
     setDelivered(true);
     setOffer(undefined);
-    // Requirement 13.5: a list exists before the first mandate is used. Failure never blocks the delivery.
-    const publishDeps = publishDepsFrom(services);
-    if (publishDeps !== undefined) await publishOnFirstMandate(publishDeps);
+    // A list exists before the first mandate is used. Failure never blocks the delivery.
+    if (publishDeps !== undefined) await publishOnFirstMandate(publishDeps, result.value.grant);
     onDelivered?.();
     return { ok: true };
   });

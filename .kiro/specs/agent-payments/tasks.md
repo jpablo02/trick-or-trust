@@ -131,7 +131,7 @@ The Owner runs the live probe of Kiro Crew and Kiro IDE (task 1.5) and records t
     - **Property 14: Selection**
     - **Validates: Requirements 8.13, 8.14, 9.3 to 9.9, 9.11**
   - [x] 4.5 Response handling and guarded fetch
-    - `response.ts` (`sanitizeBody`: control characters removed, hidden format characters escaped, 2000-character bound, banner, non-text returns type and size) and `fetch.ts` (GET only, `redirect: 'manual'`, 64 KiB cap also on the 402 body, 20 second timeout, no header returned except the parsed settlement)
+    - `response.ts` (`sanitizeBody`: control characters removed, hidden format characters escaped, bound (16000 characters for a settled paid result, 2000 for unpaid and rejected text, banner counted in both), banner, non-text returns type and size) and `fetch.ts` (GET only, `redirect: 'manual'`, 64 KiB cap also on the 402 body, 20 second timeout, no header returned except the parsed settlement)
     - **Property 21: Untrusted body**
     - **Validates: Requirements 7.4, 7.6, 12.1 to 12.5**
   - [x] 4.6 Spend ledger
@@ -239,11 +239,11 @@ The Owner runs the live probe of Kiro Crew and Kiro IDE (task 1.5) and records t
     - Record the dated probe result in the threat model, fix the registration steps in the README for Crew and the IDE, and remove the "to confirm" marks
     - _Requirements: 13.3, 17.1_
 
-- [ ] 9. Live run on Base Sepolia (Gate P is open since 2026-11-26; 9.1 done 2026-11-26; 9.2 waits for the Owner's devices)
+- [x] 9. Live run on Base Sepolia (Gate P is open since 2026-11-26; 9.1 done 2026-11-26; 9.2 done 2026-11-27)
   - [x] 9.1 Opt-in live tests (`TTT_LIVE=1`): code in `packages/pay/src/live.test.ts`, skipped by default. Run live on 2026-11-26 against Base Sepolia: 8/8 passed, with two real 0.01 USDC settlements (0x57b2eba792bb... and 0x82a0d1eb08ef...)
     - Pay the `tools/x402-spike` server inside a mandate; over the per-payment limit with an approval; with a decline; with no mandate; a seller asking for another network or asset (refused, nothing signed)
     - _Requirements: 9.1 to 9.9, 11.1 to 11.9, 18.8_
-  - [ ] 9.2 OWNER ACTION: run with the real Wallet, Telegram, Crew and the IDE
+  - [x] 9.2 OWNER ACTION: run with the real Wallet, Telegram, Crew and the IDE (done 2026-11-27; results in `docs/threat-model.md`, "Live verification record (2026-11-27)")
     - `ttt-pay keygen`, fund, `ttt-pay mandate receive` with the Wallet, a payment inside the mandate (Telegram notice arrives), an over-limit payment (approval screen), a decline, no answer; record results with the date in the threat model
     - _Requirements: 8.1 to 8.5, 11.1 to 11.9, 15.1 to 15.7, 19.1_
 

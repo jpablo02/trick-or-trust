@@ -7,6 +7,7 @@ import {
   mergeConfigSources,
   parseGuardArgs,
   resolveWorkspaceRoot,
+  SECRET_KEYS,
   VAR_AGENT_STORE,
   VAR_LOG,
   VAR_WORKSPACE_ROOT,
@@ -98,7 +99,7 @@ function createFlow(deps: GuardDeps, startedAt: number): Flow {
   };
   // Seed from the process environment first, so an early failure still redacts the token and chat id.
   const secrets: string[] = [];
-  for (const name of ['TTT_TELEGRAM_BOT_TOKEN', 'TTT_TELEGRAM_CHAT_ID']) {
+  for (const name of SECRET_KEYS) {
     const value = deps.proc.env(name);
     if (value !== undefined && value !== '') secrets.push(value);
   }

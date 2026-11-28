@@ -267,3 +267,14 @@ The threat model entry for agent payments, with the dated live probe record, is 
 The end-to-end test found a real bug that the unit and property tests had missed. The revocation verifier read the Registry's answer as a bare compact JWS, but `GET /v1/revocations` answers `{"jws": "<compact JWS>"}`. Every unit test fed the verifier the shape the verifier expected, so they all passed, and only the real Registry app in `tools/gatekeeper-e2e` exposed the mismatch. The list never verified, so the Gatekeeper failed closed with `revocation_unavailable` for every agent. It was the safe failure, but it made every purchase fail. The fix is in `packages/revocation/src/verifier.ts`: the verifier reads the `{jws}` body and still accepts a bare JWS, and `verifier.test.ts` now covers the Registry shape and refuses other JSON bodies.
 
 The threat model entries for the Gatekeeper and for the revocation list host trust model are in [threat-model.md](threat-model.md).
+
+## Live run findings (bugfix spec)
+
+Spec: [live-run-findings](../.kiro/specs/live-run-findings). This bugfix spec fixes findings 1 to 10 of the live verification run of 2026-11-27, on branch `fix/live-run-findings`. It follows the bug condition methodology: `bugfix.md` (current, expected and unchanged behavior), `design.md` (root cause, formal bug condition, correctness properties, fix plan) and `tasks.md` (exploration tests first, preservation tests second, then the fixes).
+
+| Feature | Artifact | Description | Link |
+|---|---|---|---|
+| Bugfix spec | `.kiro/specs/live-run-findings` | Bug condition methodology with three documents (`bugfix.md`, `design.md`, `tasks.md`). | [live-run-findings](../.kiro/specs/live-run-findings) |
+| Property-based testing (fast-check) | `purpose-redaction`, `approval-gate`, `config`, `response`, `notifier`, `reject`, `first-mandate` property tests | One property test group per area: purpose redaction, the approval gate, configuration, the pay response, the notifier, the Gatekeeper reject path and the first mandate. Exploration tests were written first and failed on the old code. Preservation tests pass before and after the fix. | [specs](../.kiro/specs/live-run-findings) |
+
+The threat model record for this run is in [threat-model.md](threat-model.md), section "Live verification record (2026-11-27)".

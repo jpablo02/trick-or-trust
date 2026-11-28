@@ -34,7 +34,7 @@ export const CLIENT_SPEND_CAP = '$1000';
 /** The overall timer runs this long after the approval deadline, so the ask path ends first with its own code. */
 export const DEADLINE_GRACE_MS = 5000;
 
-/** The result of a payment call. `body` starts with the untrusted banner and is at most 2000 characters. */
+/** The result of a payment call. `body` starts with the untrusted banner and is at most 16000 characters for a settled paid result and at most 2000 for unpaid responses and Gatekeeper rejection text. */
 export interface PayResult {
   readonly ok: true;
   readonly status: number;
@@ -369,11 +369,12 @@ export function createPayTool(tool: PayToolDeps): PayTool {
       return failure(state, 'fetch_failed');
     }
     const status = response.status;
-    const body = sanitizeBody({ bytes, contentType: response.headers.get('content-type') ?? undefined, capped: wasCapped(response) });
-    if (!state.signed || state.chosen === undefined) return { ok: true, status, paid: false, untrusted: true, body };
+    const bodyInput = { bytes, contentType: response.headers.get('content-type') ?? undefined, capped: wasCapped(response) };
+    if (!state.signed || state.chosen === undefined) return { ok: true, status, paid: false, untrusted: true, body: sanitizeBody(bodyInput) };
     const settlement = settlementOf(response);
     const settled = status >= 200 && status < 300 && settlement?.success === true;
     if (!settled) return payError('payment_failed');
+    const body = sanitizeBody({ ...bodyInput, paid: true });
     const requirement = state.chosen.requirement;
     startNotice(state, origin);
     return {

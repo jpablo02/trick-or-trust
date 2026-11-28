@@ -52,7 +52,7 @@ describe('parseDotenv', () => {
 
 describe('parseDotenv on the example files', () => {
   const cases: Array<[string, string[]]> = [
-    ['apps/registry/.env.example', ['REGISTRY_KEY', 'GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET', 'PUBLIC_BASE_URL', 'PORT', 'REGISTRY_ALLOWED_ORIGINS']],
+    ['apps/registry/.env.example', ['REGISTRY_KEY', 'GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET', 'PUBLIC_BASE_URL', 'PORT', 'REGISTRY_ALLOWED_ORIGINS', 'REGISTRY_DATA_DIR']],
     ['apps/wallet/.env.example', ['VITE_REGISTRY_ORIGIN', 'VITE_REGISTRY_DID', 'VITE_DEMO_HOSTS']],
     ['apps/relay/.env.example', ['PORT', 'RELAY_ALLOWED_ORIGINS']],
     ['packages/guard/guard.env.example', ['TTT_RELAY_ORIGIN', 'TTT_WALLET_URL', 'TTT_GUARD_DEV', 'TTT_TELEGRAM_BOT_TOKEN', 'TTT_TELEGRAM_CHAT_ID', 'TTT_WORKSPACE_ROOT']],

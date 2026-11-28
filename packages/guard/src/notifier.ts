@@ -18,12 +18,23 @@ export interface NotifyError {
   readonly detail: string;
 }
 
-/** Fixed notice that starts every Telegram approval message. */
-export const APPROVAL_NOTICE_PREFIX = '🔔 Your agent is waiting for your signature (about 4 min): ';
+/**
+ * Shows the time left, rounded down to a multiple of 10 s so it never claims more than remains.
+ * A multiple of 60 s reads "about N min", anything else "about N s". Non-finite or negative gives "about 0 s".
+ */
+export function formatApprovalWindow(seconds: number): string {
+  const floored = Number.isFinite(seconds) && seconds > 0 ? Math.floor(seconds / 10) * 10 : 0;
+  return floored > 0 && floored % 60 === 0 ? `about ${floored / 60} min` : `about ${floored} s`;
+}
+
+/** Notice that starts every Telegram approval message, with the real remaining window. */
+export function approvalNoticePrefix(seconds: number): string {
+  return `🔔 Your agent is waiting for your signature (${formatApprovalWindow(seconds)}): `;
+}
 
 /** Plain-text message (no markup): notice, purpose without control characters and with hidden characters escaped (no length cut), a newline, the link. */
-export function buildApprovalText(purpose: string, link: string): string {
-  return `${APPROVAL_NOTICE_PREFIX}${escapeHidden(stripControls(purpose))}\n${link}`;
+export function buildApprovalText(purpose: string, link: string, windowSeconds: number): string {
+  return `${approvalNoticePrefix(windowSeconds)}${escapeHidden(stripControls(purpose))}\n${link}`;
 }
 function fail(detail: string, secrets: readonly string[]): NotifyError {
   return { code: 'notify_failed', detail: redact(detail, secrets) };

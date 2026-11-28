@@ -3,7 +3,12 @@
 /** Separator the Purpose_Builder puts between the start and the end of a shortened Purpose. */
 export const SHORTENED_MARKER = ' … ';
 
+/** What the Guard writes in place of a secret. Browser-safe copy of the text `redact` uses. */
+export const REDACTED_MARKER = '[redacted]';
+
 export interface PurposeInspection {
+  /** True when the Purpose holds the literal REDACTED_MARKER (a secret was replaced, or someone typed it). */
+  readonly redactedFound: boolean;
   /** True when the Purpose contains SHORTENED_MARKER. */
   readonly shortened: boolean;
   /** True when the Purpose has a Hidden_Character or a Hidden_Character_Escape. */
@@ -63,5 +68,6 @@ export function inspectPurpose(purpose: string): PurposeInspection {
   return {
     shortened: purpose.includes(SHORTENED_MARKER),
     hiddenFound: HIDDEN_OR_ESCAPE_RE.test(purpose),
+    redactedFound: purpose.includes(REDACTED_MARKER),
   };
 }
