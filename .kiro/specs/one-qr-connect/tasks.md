@@ -150,20 +150,20 @@ Hard constraint: `packages/guard/src/agent-cli/bind.ts`, `packages/pay/src/cli/m
 - [x] 7. Checkpoint - Wallet Connect complete
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 8. Pay: `TTT_SHOP_ORIGIN` setting
-  - [ ] 8.1 Add `shopOrigin` to the Pay configuration in `packages/pay/src/config.ts`
+- [x] 8. Pay: `TTT_SHOP_ORIGIN` setting
+  - [x] 8.1 Add `shopOrigin` to the Pay configuration in `packages/pay/src/config.ts`
     - Export `VAR_SHOP_ORIGIN = 'TTT_SHOP_ORIGIN'`; add `shopOrigin: string | undefined` to `PayConfig`
-    - Read from the environment or the Guard_Env_File (environment wins, empty means unset); normalize with the Seal `canonicalOrigin`; report an invalid value naming `TTT_SHOP_ORIGIN`
+    - Read from the environment or the Guard_Env_File (environment wins, empty means unset); normalize with the Seal `canonicalOrigin`; an invalid value never fails the config load and is carried as an invalid marker that only `ttt-pay connect` turns into exit 1 naming `TTT_SHOP_ORIGIN` (the pay tool and `ttt-pay mandate receive` ignore the setting)
     - Add the optional variable to the Pay `.env` example or docs where the other variables are listed
-    - _Requirements: 2.11, 2.13_
+    - _Requirements: 2.11, 2.13, 2.14_
 
-  - [ ] 8.2 Write property test for `TTT_SHOP_ORIGIN`
+  - [x] 8.2 Write property test for `TTT_SHOP_ORIGIN`
     - Extend `packages/pay/src/config.property.test.ts`
     - **Property 4: TTT_SHOP_ORIGIN normalizes like a mandate counterparty**
-    - **Validates: Requirements 2.11, 2.13**
+    - **Validates: Requirements 2.11, 2.13, 2.14**
 
-- [ ] 9. Pay: `ttt-pay connect` command
-  - [ ] 9.1 Create `packages/pay/src/cli/connect.ts` with `runConnect` and `connectCommand`
+- [x] 9. Pay: `ttt-pay connect` command
+  - [x] 9.1 Create `packages/pay/src/cli/connect.ts` with `runConnect` and `connectCommand`
     - Check agent key, relay origin, payer address and limits before any network call; exit 1 for missing key, relay, counterparty or invalid limits, exit 2 for malformed flags
     - Defaults: counterparty from `TTT_SHOP_ORIGIN`, 20000 and 100000 base units, 90 days; `--days` accepts only 7, 30 or 90 (anything else exits 2); flags `--counterparty`, `--max-per-payment`, `--max-per-day`, `--days`, `--relay`, `--owner`; integer base-unit conversion without floats; no interactive limit questions
     - Post the Binding_Offer then the Mandate_Offer, each with its own 32-byte Pairing_Code kept in memory only
@@ -174,46 +174,46 @@ Hard constraint: `packages/guard/src/agent-cli/bind.ts`, `packages/pay/src/cli/m
     - Do not edit or import private helpers from `bind.ts` or `mandate-receive.ts`
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 2.10, 2.12, 2.13, 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8, 4.9, 4.10, 4.11, 5.1, 5.2, 5.3, 5.4, 12.2, 12.3, 12.4_
 
-  - [ ] 9.2 Register the command in `packages/pay/src/cli/dispatch.ts`
+  - [x] 9.2 Register the command in `packages/pay/src/cli/dispatch.ts`
     - Add `connect: connectCommand` to `COMMANDS` and one line to `USAGE`
     - _Requirements: 1.1, 11.2_
 
-  - [ ] 9.3 Write property tests for input handling
+  - [x] 9.3 Write property tests for input handling
     - Create `packages/pay/src/cli/connect.input.property.test.ts` with fake Fs, Clock and Network seams
     - **Property 1: Connect_Command fails closed before any network call**
     - **Property 2: Limits flags override defaults exactly**
     - **Property 3: USDC amount conversion is exact and round-trips**
     - **Validates: Requirements 1.1, 1.2, 1.3, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 2.12, 2.13**
 
-  - [ ] 9.4 Write property tests for the pairing run
+  - [x] 9.4 Write property tests for the pairing run
     - Create `packages/pay/src/cli/connect.run.property.test.ts`
     - **Property 9: Only a verified, matching binding is ever stored**
     - **Property 10: Connect exits 0 iff both credentials are stored, otherwise leaves exactly the documented artifacts**
     - **Property 23: No secret ever appears in Connect's output** (Pay half, using the real random pairing-code generator)
     - **Validates: Requirements 1.8, 4.2, 4.3, 4.4, 4.10, 4.11, 5.1, 5.2, 5.3, 5.4, 12.3, 12.4, 12.5, 13.5, 13.6**
 
-  - [ ] 9.5 Write unit tests for the command
+  - [x] 9.5 Write unit tests for the command
     - Create `packages/pay/src/cli/connect.test.ts` for defaults, QR-render fallback, confirmation prompt (`y`, other answer, timeout, no TTY), `--owner` mismatch, dispatch and exact retry and usage wording
     - _Requirements: 1.6, 1.7, 2.1, 2.10, 4.4, 4.5, 4.6, 5.1_
 
-- [ ] 10. Cross-package 90-day binding check
-  - [ ] 10.1 Write the binding lifetime integration test
+- [x] 10. Cross-package 90-day binding check
+  - [x] 10.1 Write the binding lifetime integration test
     - Create `packages/pay/src/binding-lifetime.integration.test.ts` (Pay already depends on the Seal and reuses Guard exports) with fixed cases: one 90-day Binding_Credential is accepted by `verifyBinding`, the Guard `loadBinding`, the Pay intake context and the Gatekeeper binding check
     - If the Gatekeeper check cannot be imported from Pay without breaking the dependency rules, place the Gatekeeper case in `apps/gatekeeper/src` as its own small test
     - **Property 20 (integration half)**
     - **Validates: Requirements 10.6, 10.8**
 
-- [ ] 11. Verify the untouched files
+- [x] 11. Verify the untouched files
   - Run `git diff --stat` and confirm no change to `packages/guard/src/agent-cli/bind.ts`, `packages/pay/src/cli/mandate-receive.ts`, `apps/wallet/src/flows/mandate-offer.ts`, `apps/wallet/src/flows/bind-agent.ts`, `packages/guard/src/wire/bind-payload.ts`, `packages/guard/src/wire/mandate-payload.ts` and anything under `apps/relay`
   - Run the full suites with `pnpm --filter @trick-or-trust/seal test -- --run` and the same for guard, pay, wallet, relay and gatekeeper, plus `pnpm -r typecheck`
   - Fix any regression in the new code only; never edit the protected files to make a test pass
   - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.5_
 
-- [ ] 12. Document Kiro usage
+- [x] 12. Document Kiro usage
   - Add a `one-qr-connect` section to `docs/kiro-usage.md`: the spec (requirements, design, tasks), the property-based tests and their property numbers, the byte-for-byte preservation rule and the Seal, Guard, Wallet and Pay packages it touched
   - _Requirements: 11.5_
 
-- [ ] 13. Final checkpoint - Ensure all tests pass
+- [x] 13. Final checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
 ## Notes

@@ -122,6 +122,29 @@ describe('deliverConnect', () => {
     expect(posted).toEqual([]);
   });
 
+  it('takes the dates from the clock reading after the passkey check', async () => {
+    const { rig, offer } = await setup();
+    let t = PAY_NOW;
+    // The prompt takes 20 seconds: the grant is minted at the end of it.
+    const gate = {
+      mode: rig.gate.mode,
+      request: async (steps: Parameters<typeof rig.gate.request>[0]) => {
+        t += 20_000;
+        const grant = rig.ledger.mint(steps, t);
+        return { ok: true, grant } as const;
+      },
+    };
+    const { fetchFn } = relay(() => 202);
+    const r = await deliverConnect(offer, validPaymentForm(), { ...depsOf(rig, fetchFn), gate, clock: () => t });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const postPrompt = PAY_NOW + 20_000;
+    expect(r.binding.expiresAt).toBe(postPrompt + 30 * DAY_MS);
+    expect(r.mandate.limits.notBefore).toBe(postPrompt);
+    expect(r.mandate.limits.notAfter).toBe(postPrompt + 30 * DAY_MS);
+    expect(r.mandate.expiresAt).toBe(r.binding.expiresAt);
+  });
+
   it('ignores typed dates: binding and mandate both end at now + days', async () => {
     const { rig, offer } = await setup();
     const { fetchFn } = relay(() => 202);

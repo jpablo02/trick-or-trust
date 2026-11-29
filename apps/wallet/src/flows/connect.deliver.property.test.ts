@@ -259,7 +259,7 @@ describe('Feature: one-qr-connect, Property 18: Binding delivery failure is clea
 
 describe('Feature: one-qr-connect, Property 22: A Connect-created mandate never outlives its Connect-created binding', () => {
   // **Validates: Requirements 10.7, 10.9, 10.10, 10.11, 13.11**
-  it('mandate notAfter equals binding expiry = now + days, both from the first clock reading', async () => {
+  it('mandate notAfter equals binding expiry = now + days, both from the one reading taken after the passkey check', async () => {
     await fc.assert(
       fc.asyncProperty(
         fc.constantFrom(7, 30, 90),
@@ -270,7 +270,8 @@ describe('Feature: one-qr-connect, Property 22: A Connect-created mandate never 
           const offer = await personAndOffer(base.store);
           // Each reading moves the clock on, so only one reading may feed the binding expiry.
           let t = PAY_NOW + offset;
-          const start = t;
+          // Reading 1 is the early check; reading 2, taken after the gate, feeds every date.
+          const start = t + tick;
           const clock = () => {
             const v = t;
             t += tick;

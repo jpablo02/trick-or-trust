@@ -13,8 +13,8 @@ const collect = () => {
 };
 
 describe('runCli', () => {
-  it('has one table with serve, keygen, mandate and revocations wired', () => {
-    expect(Object.keys(COMMANDS).sort()).toEqual(['keygen', 'mandate', 'revocations', 'serve']);
+  it('has one table with serve, keygen, mandate, revocations and connect wired', () => {
+    expect(Object.keys(COMMANDS).sort()).toEqual(['connect', 'keygen', 'mandate', 'revocations', 'serve']);
   });
 
   it('keygen and mandate refuse unknown arguments with a fixed usage line and exit code 2', async () => {
@@ -86,6 +86,16 @@ describe('ttt-pay serve (startServer)', () => {
     expect((await client.listTools()).tools.map((t) => t.name)).toEqual(['pay_x402']);
     const refused = await call(client, 'http://shop.example/paid');
     expect(refused).toMatchObject({ isError: true, json: { ok: false, code: 'url_invalid' } });
+    expect(lines).toEqual([]);
+  });
+
+  it('ignores an invalid TTT_SHOP_ORIGIN: the pay tool loads its settings and answers as usual (Requirement 2.14)', async () => {
+    const key = generatePrivateKey();
+    const world = await createWorld({ mandates: [{ payerAddress: addressOf(key) }], signerAddress: addressOf(key) });
+    world.fs.seed(`${STORE}/${PAY_KEY_FILE}`, printPayKeyFile(payKeyV1(key)));
+    const deps = { ...world.deps, proc: { ...world.deps.proc, env: (n: string) => (n === 'TTT_SHOP_ORIGIN' ? 'not a url' : world.deps.proc.env(n)) } };
+    const { client, lines } = await connectServer(world, deps);
+    expect(await call(client, 'http://shop.example/paid')).toMatchObject({ isError: true, json: { ok: false, code: 'url_invalid' } });
     expect(lines).toEqual([]);
   });
 

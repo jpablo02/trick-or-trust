@@ -281,11 +281,13 @@ export const VAR_SHOP_ORIGIN = 'TTT_SHOP_ORIGIN'; // optional
 
 export interface PayConfig {
   // ...existing fields...
-  readonly shopOrigin: string | undefined; // new: canonical origin, or undefined when unset
+  readonly shopOrigin: string | undefined | typeof SHOP_ORIGIN_INVALID; // new: canonical origin, undefined when unset or empty, or the invalid marker
 }
+
+export const SHOP_ORIGIN_INVALID: unique symbol; // marks a set value that `canonicalOrigin` rejects
 ```
 
-Parsed the same way `VAR_REVOCATIONS_URL`/`VAR_REGISTRY_DID` already are in `loadPayConfigFromSources` (env wins over the Guard_Env_File, empty counts as unset), but validated with the Seal's own `canonicalOrigin` (imported from `@trick-or-trust/seal`, already a `pay` dependency) instead of a bespoke regex, so `TTT_SHOP_ORIGIN` gets exactly the same normalization rules a mandate counterparty already gets (Requirement 2.11). An invalid value is reported through the same `invalid` accumulation `loadPayConfig` already uses for `VAR_REVOCATIONS_URL`/`VAR_REGISTRY_DID`, naming `VAR_SHOP_ORIGIN` (Requirement 2.13).
+Parsed the same way `VAR_REVOCATIONS_URL`/`VAR_REGISTRY_DID` already are in `loadPayConfigFromSources` (env wins over the Guard_Env_File, empty counts as unset), but validated with the Seal's own `canonicalOrigin` (imported from `@trick-or-trust/seal`, already a `pay` dependency) instead of a bespoke regex, so `TTT_SHOP_ORIGIN` gets exactly the same normalization rules a mandate counterparty already gets (Requirement 2.11). An invalid value is **not** added to the `invalid` accumulation that `loadPayConfig` uses for `VAR_REVOCATIONS_URL`/`VAR_REGISTRY_DID`, so the general config load never fails because of `TTT_SHOP_ORIGIN`. Instead `shopOrigin` carries one of three values: a canonical origin, `undefined` (unset or empty), or the `SHOP_ORIGIN_INVALID` marker. Only `runConnect` reads `shopOrigin`: on the marker it writes a message naming `VAR_SHOP_ORIGIN` that says to use an origin like `https://shop.example`, and returns exit code 1 before any network call (Requirement 2.13). The pay tool and `ttt-pay mandate receive` never read `shopOrigin`, so an unset, empty or invalid value changes nothing for them (Requirement 2.14).
 
 ### 8. Pay CLI: `packages/pay/src/cli/connect.ts` (new) and `dispatch.ts` (changed)
 
@@ -314,7 +316,7 @@ export const connectCommand: CommandHandler;
 
 The following are private today in `packages/guard/src/agent-cli/bind.ts` and `packages/pay/src/cli/mandate-receive.ts` and are **not** extracted or exported. `connect.ts` carries its own small copies: `postOffer`, `pollCredential`, the owner-confirmation prompt (`confirm`), the `0o600` binding file mode, the post/poll request timeouts and the 32-byte Pairing_Code draw. `bind.ts`, `mandate-receive.ts` and the Guard's `bind-messages.ts` are byte-for-byte unchanged (Requirements 11.1, 11.2); the Connect wording lives in the new `CONNECT_MESSAGES`. Sequencing:
 
-1. Validate everything local (key, relay origin, limits flags/env) — no network call on any failure (Requirement 1.1–1.3, 2.7, 2.8, 2.12, 2.13). Flag parsing accepts `--days` only as 7, 30 or 90 (default 90); any other value (`0`, `1`, `45`, `91`, `abc`, `7.5`, empty) is a malformed flag: usage message and exit code 2 (Requirement 2.6, 2.7). Exit code 1 stays for the amount rules (zero amount, max per payment above max per day) and the missing or invalid counterparty (Requirement 2.8, 2.12, 2.13).
+1. Validate everything local (key, relay origin, limits flags/env) — no network call on any failure (Requirement 1.1–1.3, 2.7, 2.8, 2.12, 2.13). Flag parsing accepts `--days` only as 7, 30 or 90 (default 90); any other value (`0`, `1`, `45`, `91`, `abc`, `7.5`, empty) is a malformed flag: usage message and exit code 2 (Requirement 2.6, 2.7). Exit code 1 stays for the amount rules (zero amount, max per payment above max per day) and the missing counterparty or an invalid `TTT_SHOP_ORIGIN` (the `SHOP_ORIGIN_INVALID` marker, only when `--counterparty` is not given; Requirement 2.8, 2.12, 2.13). A malformed `--counterparty` or `--owner` value stays exit code 2.
 2. Post the Binding_Offer, then the Mandate_Offer, each with its own 32-random-byte pairing code (Requirement 1.4).
 3. Encode and show the Connect_Payload as a QR (via the same `guardQrRenderer`-style lazy `qrcode` resolution `mandate-receive.ts` uses) and as one text line, plus the Agent_Fingerprint (Requirement 1.6, 1.7).
 4. Poll the Binding_Offer (`CONNECT_POLL_INTERVAL_MS`/`CONNECT_TIMEOUT_MS`, deadline counted from the first offer's post time — Requirement 4.1, 4.10); on arrival, verify with the Seal's `verifyBinding` with the same checks as `bind.ts`'s private `verify`, check subject/cnf, confirm via `--owner` or interactively (local prompt and fingerprint-mismatch text in `CONNECT_MESSAGES`, worded like the Bind_Command's), then write `binding.json` with the same `BindingFile`/`STORE_FORMAT_VERSION` and a local `0o600` mode, in the same file format as `bind.ts` (Requirement 4.2–4.7).
@@ -342,7 +344,7 @@ New messages live in a `connectUi` block in `messages.ts` (English, same ≤120-
 - **Connect_Payload** (wire, `connect-payload.ts`): `{ v: '1', did, relay, bid, mid, payer, cp, maxpp, maxpd, days }` — every value a percent-encoded string; `maxpp`/`maxpd`/`days` are decimal-digit strings, never JSON numbers or floats.
 - **ConnectOffer** (Wallet flow, decoded + validated): `{ agentDid: Did, relayOrigin: string, bindingOfferId: string, mandateOfferId: string, payerAddress: string, proposedLimits: PaymentMandateForm }`.
 - **GrantSteps** (extended): adds `['binding','mandate']` and `['binding','mandate','revocation-list']` to the existing union in `grant-ledger.ts`.
-- **PayConfig** (extended): adds `shopOrigin: string | undefined`.
+- **PayConfig** (extended): adds `shopOrigin: string | undefined | typeof SHOP_ORIGIN_INVALID`.
 - No new persisted store shape: Connect writes the same `StoredBinding`/`StoredMandate`/`binding.json` shapes the old flows already write (Requirement 9.9).
 
 ## Correctness Properties
@@ -371,9 +373,9 @@ For any valid USDC decimal text accepted by the amount flags, the integer Base_U
 
 ### Property 4: TTT_SHOP_ORIGIN normalizes like a mandate counterparty
 
-For any raw origin string (arbitrary scheme/host/port/path/case combinations), the Pay configuration accepts it as `shopOrigin` iff `canonicalOrigin` accepts it, and the accepted value equals `canonicalOrigin`'s own result — fed through either the environment or the Guard_Env_File, with the environment winning when both set it.
+For any raw origin string (arbitrary scheme/host/port/path/case combinations), the Pay configuration normalizes it into `shopOrigin` iff `canonicalOrigin` accepts it, and the normalized value equals `canonicalOrigin`'s own result — fed through either the environment or the Guard_Env_File, with the environment winning when both set it. When `canonicalOrigin` rejects the string, `shopOrigin` is the invalid marker and the general config load still succeeds with every other field unchanged. For any such invalid value without `--counterparty`, `runConnect` exits 1 with a message naming `TTT_SHOP_ORIGIN` before any network call, while the pay tool and `ttt-pay mandate receive` behave identically to the unset case.
 
-**Validates: Requirements 2.11**
+**Validates: Requirements 2.11, 2.13, 2.14**
 
 ### Property 5: Connect payload round-trips and ignores unknown fields
 
@@ -492,6 +494,7 @@ For any run of `runConnect` (success, every failure branch of Property 10, and a
 ## Error Handling
 
 - **Fail closed everywhere.** Every Connect_Command check in Property 1 and every Wallet gating check in Properties 11, 12 and 13 runs *before* any state-changing action (network post, grant request, signature); a failure never partially posts an offer, partially signs, or leaves an ambiguous store state (Property 10, Property 18).
+- **An invalid `TTT_SHOP_ORIGIN` fails only `ttt-pay connect`.** The general Pay config load accepts it and carries the `SHOP_ORIGIN_INVALID` marker; `runConnect` turns the marker into exit code 1 with a message naming `TTT_SHOP_ORIGIN` and saying to use an origin like `https://shop.example`. The pay tool and `ttt-pay mandate receive` ignore the setting (Requirement 2.13, 2.14). Malformed `--counterparty` and `--owner` flags keep exit code 2.
 - **Pairing codes and credentials never logged.** `runConnect` and the Connect flow write only the fixed `CONNECT_MESSAGES`/`connectUi` strings, the public Connect_Payload text, DIDs, and fingerprints — the same discipline `bind.ts` and `mandate-receive.ts` already follow (Property 23).
 - **Relay failures map to the existing vocabulary.** A non-201 offer post, a non-200 poll response, and a non-202 credential post are reported with the same style of fixed message the existing `bind.ts`/`mandate-receive.ts`/`deliverBinding`/`deliverMandate` use (`offerFailed`, `rejected`, `relay_unreachable`, `relay_rejected`), so Connect introduces no new error vocabulary where an existing one already fits.
 - **Retry never asks for more than it needs.** `retryConnectMandate` requests `['mandate','revocation-list']` only while the first list is still due and `['mandate']` otherwise; a publish failure on that path is reported like the Mandate screen reports it and does not undo the delivered mandate.

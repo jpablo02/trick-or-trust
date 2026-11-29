@@ -93,9 +93,10 @@ Out of scope: push notifications, the installer, renaming words across the app, 
 8. IF the maximum per payment is greater than the maximum per day, or any amount is zero, THEN THE Connect_Command SHALL write a message that names the offending value and exit with code 1 before any network call.
 9. THE Connect_Command SHALL convert every USDC amount to integer Base_Units without floating-point arithmetic.
 10. THE Connect_Command SHALL ask no interactive question about limits.
-11. THE Pay configuration SHALL accept the optional setting `TTT_SHOP_ORIGIN` from the environment or the Guard_Env_File and SHALL normalize it to Canonical_Origin form.
+11. THE Pay configuration SHALL accept the optional setting `TTT_SHOP_ORIGIN` from the environment or the Guard_Env_File and SHALL normalize it to Canonical_Origin form. A value that is not a valid Canonical_Origin SHALL NOT make the Pay configuration load fail.
 12. IF neither the flag `--counterparty` nor `TTT_SHOP_ORIGIN` is set, THEN THE Connect_Command SHALL write a message that names the missing setting to the error output and exit with code 1 before any network call.
-13. IF `TTT_SHOP_ORIGIN` is set but is not a valid Canonical_Origin, THEN THE Connect_Command SHALL write a message that names `TTT_SHOP_ORIGIN` to the error output and exit with code 1 before any network call.
+13. IF `TTT_SHOP_ORIGIN` is set but is not a valid Canonical_Origin, THEN THE Connect_Command SHALL write a message that names `TTT_SHOP_ORIGIN` and says to use an origin like `https://shop.example` to the error output and exit with code 1 before any network call. Only the Connect_Command fails for this reason.
+14. THE pay tool and THE Receive_Command SHALL ignore `TTT_SHOP_ORIGIN` entirely, whether it is unset, empty or invalid.
 
 ### Requirement 3: The Connect payload
 

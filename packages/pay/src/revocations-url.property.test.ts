@@ -106,6 +106,11 @@ describe('Feature: live-run-findings, Preservation: what the pay tool refused st
     );
   });
 
+  it('a host named `v1` with path `/revocations` is a base URL, not the full form (flaky counterexample)', async () => {
+    // `https:///v1/revocations` parses to host `v1`, path `/revocations`.
+    expect(await requestUrlOf('https:///v1/revocations')).toBe(`https://v1/revocations${SUFFIX}?did=${encodeURIComponent(owner.did)}`);
+  });
+
   it('a full-form value is accepted and a refused one stays refused', () => {
     expect(loadPayConfig({ TTT_REVOCATIONS_URL: 'https://registry.example/v1/revocations/' }).ok).toBe(true);
     for (const bad of ['http://registry.example/v1/revocations', 'https://u:p@registry.example/v1/revocations', 'https://registry.example/v1/revocations?x=1', 'https://registry.example/v1/revocations#f']) {

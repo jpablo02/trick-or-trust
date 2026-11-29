@@ -312,10 +312,11 @@ export async function retryConnectMandate(
   if (ownerDid === undefined) return fail({ code: 'no_owner' });
   if (offer.agentDid === ownerDid) return fail({ code: 'own_key' });
 
-  const now = clock();
-  const validated = validateConnectForm(form, now, deps.validityDays);
-  if (!validated.ok) return fail({ code: 'invalid_form', fields: validated.error.fields });
-  if ((await findSharablePerson(store, now)) === undefined) return fail({ code: 'no_person' });
+  // Early checks only, with a reading from before the passkey prompt. It is not used for any date.
+  const earlyNow = clock();
+  const early = validateConnectForm(form, earlyNow, deps.validityDays);
+  if (!early.ok) return fail({ code: 'invalid_form', fields: early.error.fields });
+  if ((await findSharablePerson(store, earlyNow)) === undefined) return fail({ code: 'no_person' });
 
   const publishDeps = deps.publish;
   const due = publishDeps !== undefined && (await firstListDue(store));
@@ -325,10 +326,14 @@ export async function retryConnectMandate(
   const grant = unlocked.grant;
 
   try {
+    // The one reading for the mandate dates, taken after the passkey check.
+    const validated = validateConnectForm(form, clock(), deps.validityDays);
+    if (!validated.ok) return fail({ code: 'invalid_form', fields: validated.error.fields });
     const delivered = await signAndStoreMandate(offer, validated.value, grant, deps);
     if (!delivered.ok) {
       const e = delivered.error;
-      if (e.code === 'mandate_rejected') {
+      // Only 404 (expired or unknown) and 409 (already used) mean the offer is gone.
+      if (e.code === 'mandate_rejected' && (e.status === 404 || e.status === 409)) {
         return fail({ code: 'mandate_offer_gone', instruction: RECEIVE_INSTRUCTION, status: e.status });
       }
       return fail(e);
@@ -372,13 +377,13 @@ export async function deliverConnect(
     bindingDelivered,
   });
 
-  const now = clock();
-  const validated = validateConnectForm(form, now, deps.validityDays);
-  if (!validated.ok) return fail({ code: 'invalid_form', fields: validated.error.fields });
-  const limits = validated.value;
+  // Early checks only, with a reading from before the passkey prompt. It is not used for any date.
+  const earlyNow = clock();
+  const early = validateConnectForm(form, earlyNow, deps.validityDays);
+  if (!early.ok) return fail({ code: 'invalid_form', fields: early.error.fields });
   // `validateConnectForm` accepted only 7, 30 or 90, which `issueOwnerBinding` accepts too.
   const validityDays = deps.validityDays as ConnectDays;
-  if ((await findSharablePerson(store, now)) === undefined) return fail({ code: 'no_person' });
+  if ((await findSharablePerson(store, earlyNow)) === undefined) return fail({ code: 'no_person' });
 
   const publishDeps = deps.publish;
   const due = publishDeps !== undefined && (await firstListDue(store));
@@ -388,7 +393,12 @@ export async function deliverConnect(
   const grant = unlocked.grant;
 
   try {
-    // One clock reading drives both: binding expiry and `limits.notAfter` are both `now + days`.
+    // One clock reading, taken after the passkey check, drives both: binding expiry and
+    // `limits.notAfter` are both `now + days`, and the grant (minted at the prompt) is valid at `now`.
+    const now = clock();
+    const validated = validateConnectForm(form, now, deps.validityDays);
+    if (!validated.ok) return fail({ code: 'invalid_form', fields: validated.error.fields });
+    const limits = validated.value;
     const issued = await issueOwnerBinding(
       { agentDid: offer.agentDid, validityDays },
       { gate, ledger, store, clock: () => now },

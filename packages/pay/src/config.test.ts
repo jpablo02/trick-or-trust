@@ -185,6 +185,17 @@ describe('loadPayConfigFromSources', () => {
     }
   });
 
+  it('reads TTT_SHOP_ORIGIN from the file, and the environment wins', async () => {
+    const fs = createMemoryPayFs();
+    fs.seed('/home/bob/.trick-or-trust/guard.env', 'TTT_SHOP_ORIGIN=https://File.Example/\n');
+    const fromFile = await loadPayConfigFromSources({ fs, proc: proc({}) });
+    expect(fromFile.ok && fromFile.value.shopOrigin).toBe('https://file.example');
+    const fromEnv = await loadPayConfigFromSources({ fs, proc: proc({ TTT_SHOP_ORIGIN: 'https://env.example:8443' }) });
+    expect(fromEnv.ok && fromEnv.value.shopOrigin).toBe('https://env.example:8443');
+    const emptyEnv = await loadPayConfigFromSources({ fs, proc: proc({ TTT_SHOP_ORIGIN: '' }) });
+    expect(emptyEnv.ok && emptyEnv.value.shopOrigin).toBe('https://file.example');
+  });
+
   it('works with no settings file at all (base defaults, no owner tier)', async () => {
     const result = await loadPayConfigFromSources({ fs: createMemoryPayFs(), proc: proc({}) });
     expect(result.ok).toBe(true);

@@ -148,6 +148,14 @@ describe('ttt-pay mandate receive', () => {
     expect(s.out.stdout.join('')).toContain('trickortrust://mandate?v=1&');
   });
 
+  it('ignores an invalid TTT_SHOP_ORIGIN (Requirement 2.14)', async () => {
+    const s = await setup({ env: { TTT_SHOP_ORIGIN: 'not a url' } });
+    s.relay.deliver(await s.issue());
+    expect(await runMandateReceive({ ...s.deps, renderQr: async () => '[QR]' })).toBe(0);
+    expect(s.out.stderr.join('')).toBe('');
+    expect(s.stored()).toHaveLength(1);
+  });
+
   it('gives up after 300 seconds, stores nothing and exits 1', async () => {
     const s = await setup();
     expect(await runMandateReceive(s.deps)).toBe(1);

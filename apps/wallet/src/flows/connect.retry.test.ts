@@ -110,15 +110,42 @@ describe('retryConnectMandate', () => {
     expect(posted).toEqual([]);
   });
 
-  it('tells the Owner to run `ttt-pay mandate receive` when the offer expired or was used', async () => {
+  it.each([404, 409])('tells the Owner to run `ttt-pay mandate receive` on %i (expired or used)', async (status) => {
     const { rig, offer } = await setup();
-    const { fetchFn } = relay(404);
+    const { fetchFn } = relay(status);
     const r = await retryConnectMandate(offer, validPaymentForm(), depsOf(rig, fetchFn));
     expect(r).toEqual({
       ok: false,
-      error: { code: 'mandate_offer_gone', instruction: 'ttt-pay mandate receive', status: 404 },
+      error: { code: 'mandate_offer_gone', instruction: 'ttt-pay mandate receive', status },
     });
     expect(await rig.store.listMandates()).toEqual([]);
     expect(rig.ledger.take(rig.grants[0] as never, 'mandate', PAY_NOW)).toMatchObject({ ok: false });
+  });
+
+  it.each([400, 403, 500])('keeps a %i answer as mandate_rejected, not the receive instruction', async (status) => {
+    const { rig, offer } = await setup();
+    const { fetchFn } = relay(status);
+    const r = await retryConnectMandate(offer, validPaymentForm(), depsOf(rig, fetchFn));
+    expect(r).toEqual({ ok: false, error: { code: 'mandate_rejected', status } });
+    expect(await rig.store.listMandates()).toEqual([]);
+    expect(rig.ledger.take(rig.grants[0] as never, 'mandate', PAY_NOW)).toMatchObject({ ok: false });
+  });
+
+  it('takes the mandate dates from the clock reading after the passkey check', async () => {
+    const { rig, offer } = await setup();
+    let t = PAY_NOW;
+    const gate = {
+      mode: rig.gate.mode,
+      request: async (steps: Parameters<typeof rig.gate.request>[0]) => {
+        t += 20_000;
+        return { ok: true, grant: rig.ledger.mint(steps, t) } as const;
+      },
+    };
+    const { fetchFn } = relay(202);
+    const r = await retryConnectMandate(offer, validPaymentForm(), { ...depsOf(rig, fetchFn), gate, clock: () => t });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.value.limits.notBefore).toBe(PAY_NOW + 20_000);
+    expect(r.value.limits.notAfter).toBe(PAY_NOW + 20_000 + 30 * DAY_MS);
   });
 });

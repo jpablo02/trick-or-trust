@@ -129,15 +129,19 @@ describe('Feature: one-qr-connect, Property 19: "Try Again" only ever re-signs t
     );
   });
 
-  it('an expired or used Mandate_Offer (any non-202) yields the `ttt-pay mandate receive` instruction', async () => {
+  it('only 404 and 409 yield the `ttt-pay mandate receive` instruction; any other non-202 is mandate_rejected', async () => {
     await fc.assert(
       fc.asyncProperty(fc.boolean(), badStatusArb, async (due, status) => {
         const rig = await retryRig({ due, mandateStatus: status });
         const r = await retryConnectMandate(rig.offer, validPaymentForm(), rig.deps);
-        expect(r).toEqual({
-          ok: false,
-          error: { code: 'mandate_offer_gone', instruction: 'ttt-pay mandate receive', status },
-        });
+        if (status === 404 || status === 409) {
+          expect(r).toEqual({
+            ok: false,
+            error: { code: 'mandate_offer_gone', instruction: 'ttt-pay mandate receive', status },
+          });
+        } else {
+          expect(r).toEqual({ ok: false, error: { code: 'mandate_rejected', status } });
+        }
         expect(RECEIVE_INSTRUCTION).toBe('ttt-pay mandate receive');
         expect(rig.posted).toEqual([MANDATE_ID]);
         expect(rig.ledger.signed.binding ?? 0).toBe(0);

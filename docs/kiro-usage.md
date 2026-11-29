@@ -278,3 +278,60 @@ Spec: [live-run-findings](../.kiro/specs/live-run-findings). This bugfix spec fi
 | Property-based testing (fast-check) | `purpose-redaction`, `approval-gate`, `config`, `response`, `notifier`, `reject`, `first-mandate` property tests | One property test group per area: purpose redaction, the approval gate, configuration, the pay response, the notifier, the Gatekeeper reject path and the first mandate. Exploration tests were written first and failed on the old code. Preservation tests pass before and after the fix. | [specs](../.kiro/specs/live-run-findings) |
 
 The threat model record for this run is in [threat-model.md](threat-model.md), section "Live verification record (2026-11-27)".
+
+## One QR connect
+
+Spec: [one-qr-connect](../.kiro/specs/one-qr-connect). Today the Owner connects an agent in two rounds: `ttt-agent bind` (one QR, one passkey check) and `ttt-pay mandate receive` (a second QR, typed limits, a second passkey check). This feature connects the agent and sets its spending limits with one QR code and one passkey check, through the new command `ttt-pay connect` and a Wallet Connect screen.
+
+| Feature | Artifact | Description | Link |
+|---|---|---|---|
+| Spec (feature) | `.kiro/specs/one-qr-connect` | Requirements, design (23 correctness properties) and tasks, written in that order. The user reviewed and approved each phase before the next one started. The requirements were checked against the code first, which showed that the Relay delivers each offer once (so Connect posts two offers), that the Unlock_Gate accepts only known step sequences, and that only `issueBinding` enforced the 30-day binding cap. | [one-qr-connect](../.kiro/specs/one-qr-connect) |
+| Corrections made during review | `requirements.md`, `design.md`, `tasks.md` | `bind.ts`, `mandate-receive.ts` and `mandate-offer.ts` are not refactored. Connect carries its own small copies of their private helpers on purpose, and does not extract or export the originals. Property 20 has a lower bound of 1 second (a binding from 1 second to 90 days is accepted, one above 90 days is rejected). On the Connect path the validity is a choice of 7, 30 or 90 days (default 90) with no free input, and the mandate end date is derived from the same clock reading as the binding, so a mandate never outlives its binding. The existing Bind screen keeps 1, 7 and 30 days. | [tasks.md](../.kiro/specs/one-qr-connect/tasks.md) |
+| Preservation rule | `packages/guard/src/agent-cli/bind.ts`, `packages/pay/src/cli/mandate-receive.ts`, `apps/wallet/src/flows/mandate-offer.ts` | A hard constraint in `tasks.md`: these files stay byte-for-byte unchanged, as do `bind-agent.ts`, `bind-payload.ts`, `mandate-payload.ts` and everything under `apps/relay`. Task 11 checks it with `git diff --stat`. The few edits to existing code are additive, except three called out in the design: the Seal cap constant, the optional grant parameter of `issueOwnerBinding` and the Unlock_Gate step sequences. | [tasks.md](../.kiro/specs/one-qr-connect/tasks.md) |
+| Property-based testing | `*.property.test.ts` in `packages/seal`, `packages/guard`, `packages/pay` and `apps/wallet` | The 23 properties in the design are fast-check tests, at least 100 runs each, tagged `Feature: one-qr-connect, Property N`. They are listed below. | [packages](../packages), [apps/wallet/src](../apps/wallet/src) |
+| Preservation tests | `packages/guard/src/wire/connect-payload.preservation.property.test.ts`, `apps/wallet/src/ui/scan-input.property.test.ts` | Property 7 in two halves. The wire half compares the Bind and Mandate payload encode and decode with a test-local copy of the original behavior as oracle. The routing half is the scan routing oracle: bind and mandate texts route exactly as before. | [wire](../packages/guard/src/wire), [ui](../apps/wallet/src/ui) |
+| Integration tests | `packages/pay/src/binding-lifetime.integration.test.ts`, `apps/gatekeeper/src/binding-lifetime.test.ts` | One 90-day binding is accepted by `verifyBinding`, the Guard `loadBinding`, the Pay intake context and the Gatekeeper binding check (Property 20, integration half). The Gatekeeper case lives in `apps/gatekeeper` so Pay keeps its dependency rules. This is the only change under `apps/gatekeeper`, and it adds a test only. | [pay](../packages/pay/src), [gatekeeper](../apps/gatekeeper/src) |
+| Task orchestration | `.kiro/specs/one-qr-connect/tasks.md` | Tasks ran one at a time through `spec-task-execution` sub-agents, in the dependency waves at the end of `tasks.md`. Checkpoints (tasks 4, 7 and 13) stop the run to check that the tests pass and to ask the user. | [tasks.md](../.kiro/specs/one-qr-connect/tasks.md) |
+| Steering | `.kiro/steering/product.md`, `tech.md`, `structure.md` | Fail closed, deterministic identity decisions, no custom crypto, integer base units, testnet only, tests next to code, only pnpm package scripts, nothing fetched and run from the registry. | [steering](../.kiro/steering) |
+| Hooks and MCP | none | No new hooks or MCP servers. The six Crew Guard hooks and the `ttt-pay` MCP server are unchanged. `ttt-pay connect` is a CLI command, not an MCP tool. | |
+
+Packages touched:
+
+- **Seal** (`packages/seal`): `MAX_BINDING_MS` raised from 30 to 90 days in `binding.ts`. `verifyBinding` is unchanged.
+- **Guard** (`packages/guard`): new `wire/connect-payload.ts` (`trickortrust://connect?v=1&...`), exported from `wire/index.ts`. `bind-payload.ts` and `mandate-payload.ts` are not modified.
+- **Wallet** (`apps/wallet`): two new Unlock_Gate step sequences (`['binding','mandate']`, `['binding','mandate','revocation-list']`), an optional `grant` parameter and the 90-day value in `issueOwnerBinding`, scan routing for the `connect` prefix, `flows/connect.ts` (`prepareConnectOffer`, `validateConnectForm`, `deliverConnect`, `retryConnectMandate`) and the `Connect.tsx` screen.
+- **Pay** (`packages/pay`): new `cli/connect.ts` (`ttt-pay connect`), registered in `dispatch.ts`, and the optional setting `TTT_SHOP_ORIGIN` in `config.ts`.
+- **Gatekeeper** (`apps/gatekeeper`): one test file only. No runtime change.
+
+### One QR connect properties (fast-check)
+
+1. `ttt-pay connect` fails closed before any network call.
+2. Limits flags override the defaults exactly.
+3. USDC amount conversion is exact and round-trips.
+4. `TTT_SHOP_ORIGIN` normalizes like a mandate counterparty.
+5. The Connect payload round-trips and ignores unknown fields.
+6. Connect payload decoding is total and fails closed.
+7. Bind and Mandate payload behavior is preserved (wire half and routing half).
+8. Scan routing classifies by prefix and validity, exhaustively.
+9. Only a verified, matching binding is ever stored.
+10. Connect exits 0 only when both credentials are stored, and otherwise leaves exactly the documented artifacts.
+11. Proposed limits are validated exactly as if typed.
+12. An unreadable payload or an untrusted field never reaches a signature (preparation and retry halves).
+13. Validity is 7, 30 or 90 days and the end date is derived.
+14. "Share my name" reflects exactly the Wallet's unexpired person credentials.
+15. The Unlock_Gate accepts exactly the known step sequences.
+16. `issueOwnerBinding` keeps grant ownership and branches correctly.
+17. The Connect grant is released exactly once, whatever fails.
+18. A binding delivery failure is cleaned up only on the Connect path.
+19. "Try again" only re-signs the mandate.
+20. A binding lifetime from 1 second to 90 days is accepted and one beyond 90 days is rejected (Seal half and integration half).
+21. `issueOwnerBinding` accepts exactly 1, 7, 30 and 90 days.
+22. A Connect-created mandate never outlives its Connect-created binding.
+23. No secret appears in Connect's output (Wallet half and Pay half).
+
+Property test files, by package:
+
+- Seal: `packages/seal/src/binding.property.test.ts` (20).
+- Guard: `packages/guard/src/wire/connect-payload.property.test.ts` (5, 6) and `connect-payload.preservation.property.test.ts` (7).
+- Wallet: `apps/wallet/src/unlock/gate.steps.property.test.ts` (15), `flows/binding.property.test.ts` (16, 21), `ui/scan-input.property.test.ts` (7, 8), `flows/connect.prepare.property.test.ts` (11, 12, 13), `flows/connect.deliver.property.test.ts` (17, 18, 22, 23), `flows/connect.retry.property.test.ts` (12, 19) and `ui/screens/Connect.property.test.tsx` (11, 14).
+- Pay: `packages/pay/src/config.property.test.ts` (4), `cli/connect.input.property.test.ts` (1, 2, 3) and `cli/connect.run.property.test.ts` (9, 10, 23).
