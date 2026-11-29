@@ -49,7 +49,14 @@ const REVOCATIONS_PATH = '/v1/revocations';
  */
 export function revocationsListUrl(baseUrl: string): string {
   const trimmed = baseUrl.replace(/\/+$/, '');
-  return trimmed.endsWith(REVOCATIONS_PATH) ? trimmed : `${trimmed}${REVOCATIONS_PATH}`;
+  // Test the path, not the whole string: `https:///v1/revocations` has host `v1`, and its string still ends with the suffix.
+  let path: string;
+  try {
+    path = new URL(trimmed).pathname.replace(/\/+$/, '');
+  } catch {
+    path = trimmed;
+  }
+  return path.endsWith(REVOCATIONS_PATH) ? trimmed : `${trimmed}${REVOCATIONS_PATH}`;
 }
 
 function portsOf(edge: RevocationEdge, cachePath: string, online: boolean): RevocationPorts {

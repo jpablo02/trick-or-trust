@@ -10,6 +10,7 @@ export const ROUTES = [
   'challenges',
   'approve',
   'mandate',
+  'connect',
   'agents',
   'settings',
 ] as const;

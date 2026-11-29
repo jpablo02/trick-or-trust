@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadPayConfig } from './config.js';
+import { loadPayConfig, SHOP_ORIGIN_INVALID } from './config.js';
 import { isPayErrorCode, payErrorMessage } from './errors.js';
 
 const DID = 'did:jwk:eyJrdHkiOiJFQyJ9';
@@ -27,6 +27,36 @@ describe('gatekeeper settings', () => {
       if (!result.ok) expect(result.error.names).toEqual([name]);
     }
     expect(loadPayConfig({ TTT_REVOCATIONS_URL: 'http://localhost:8788' }).ok).toBe(true);
+  });
+
+  it('reads TTT_SHOP_ORIGIN as an optional canonical origin', () => {
+    const none = loadPayConfig({});
+    expect(none.ok && none.value.shopOrigin).toBeUndefined();
+    const empty = loadPayConfig({ TTT_SHOP_ORIGIN: '' });
+    expect(empty.ok && empty.value.shopOrigin).toBeUndefined();
+    const set = loadPayConfig({ TTT_SHOP_ORIGIN: 'HTTPS://Shop.Example:443/library?x=1' });
+    expect(set.ok && set.value.shopOrigin).toBe('https://shop.example');
+  });
+
+  it('does not fail the config load on an invalid TTT_SHOP_ORIGIN; shopOrigin is the marker and other fields are unchanged', () => {
+    const baseline = loadPayConfig({ TTT_REGISTRY_DID: DID });
+    expect(baseline.ok).toBe(true);
+    if (!baseline.ok) return;
+    const { shopOrigin: _u, ...baselineRest } = baseline.value;
+    for (const value of ['not a url', 'ftp://shop.example', 'https://u:p@shop.example', 'https://@shop.example']) {
+      const result = loadPayConfig({ TTT_REGISTRY_DID: DID, TTT_SHOP_ORIGIN: value });
+      expect(result.ok).toBe(true);
+      if (!result.ok) continue;
+      expect(result.value.shopOrigin).toBe(SHOP_ORIGIN_INVALID);
+      const { shopOrigin: _s, ...rest } = result.value;
+      expect(rest).toEqual(baselineRest);
+    }
+  });
+
+  it('still reports other invalid settings by name when TTT_SHOP_ORIGIN is also invalid', () => {
+    const result = loadPayConfig({ TTT_SHOP_ORIGIN: 'not a url', TTT_REGISTRY_DID: 'did:web:example.com' });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.names).toEqual(['TTT_REGISTRY_DID']);
   });
 
   it('has the new error codes with a no-retry message', () => {

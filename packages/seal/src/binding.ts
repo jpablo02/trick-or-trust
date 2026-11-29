@@ -20,8 +20,8 @@ import { isInstant } from './validate.js';
 
 export const BINDING_VCT = 'urn:trickortrust:binding:1';
 
-/** Maximum binding lifetime: 30 days. */
-export const MAX_BINDING_MS = 2_592_000_000;
+/** Maximum binding lifetime: 90 days. */
+export const MAX_BINDING_MS = 7_776_000_000;
 
 type ClockCtx = { clock: Clock };
 

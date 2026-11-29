@@ -43,8 +43,12 @@ const PURPOSES: readonly GrantPurpose[] = ['proof', 'binding', 'challenge', 'man
 function validSteps(steps: unknown): steps is GrantSteps {
   if (!Array.isArray(steps)) return false;
   if (steps.length === 1) return PURPOSES.includes(steps[0] as GrantPurpose);
+  if (steps.length === 3) {
+    return steps[0] === 'binding' && steps[1] === 'mandate' && steps[2] === 'revocation-list';
+  }
   if (steps.length !== 2) return false;
   return (
+    (steps[0] === 'binding' && steps[1] === 'mandate') ||
     (steps[0] === 'challenge' && steps[1] === 'mandate') ||
     (steps[0] === 'mandate' && steps[1] === 'revocation-list') ||
     (steps[0] === 'revoke' && steps[1] === 'revocation-list')

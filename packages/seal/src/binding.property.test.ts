@@ -58,7 +58,7 @@ describe('binding credential properties', () => {
 
   // Feature: seal, Property 6: Binding issuance records the right fields and enforces the 30-day cap
   // **Validates: Requirements 4.2, 4.3**
-  it('Property 6: expiry at or before now, or beyond 30 days, is invalid_expiry', async () => {
+  it('Property 6: expiry at or before now, or beyond 90 days, is invalid_expiry', async () => {
     await fc.assert(
       fc.asyncProperty(
         arbKeyPair,
@@ -150,6 +150,50 @@ describe('binding credential properties', () => {
                     : undefined;
           if (expected === undefined) expect(out.ok).toBe(true);
           else expect(out).toEqual({ ok: false, reason: expected });
+        },
+      ),
+      { numRuns: RUNS },
+    );
+  });
+
+  // Feature: one-qr-connect, Property 20: Binding lifetime is accepted up to and rejected beyond 90 days
+  // **Validates: Requirements 10.2, 10.8**
+  it('Property 20: lifetime from 1 second to 90 days is issued and verified; beyond 90 days is invalid_expiry', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        arbKeyPair,
+        arbKeyPair,
+        arbNowSeconds,
+        fc.oneof(
+          fc.constantFrom(1000, 1001, MAX_BINDING_MS - 1, MAX_BINDING_MS),
+          fc.integer({ min: 1000, max: MAX_BINDING_MS }),
+        ),
+        fc.oneof(
+          fc.constantFrom(1, 1000, 86_400_000),
+          fc.integer({ min: 1, max: 400 * 86_400_000 }),
+        ),
+        async (owner, agent, nowSeconds, lifetimeMs, extraMs) => {
+          const now = nowSeconds * 1000;
+          const ctx = { clock: () => now };
+          const agentDid = didOf(agent.publicJwk);
+
+          const within = await issueBinding(
+            { ownerKey: owner.privateJwk, agentDid, expiresAt: now + lifetimeMs },
+            ctx,
+          );
+          expect(within.ok).toBe(true);
+          if (!within.ok) return;
+          const verified = await verifyBinding(
+            { credential: within.value.credential, revocations: emptyRevocationList() },
+            ctx,
+          );
+          expect(verified.ok).toBe(true);
+
+          const beyond = await issueBinding(
+            { ownerKey: owner.privateJwk, agentDid, expiresAt: now + MAX_BINDING_MS + extraMs },
+            ctx,
+          );
+          expect(beyond).toEqual({ ok: false, reason: 'invalid_expiry' });
         },
       ),
       { numRuns: RUNS },

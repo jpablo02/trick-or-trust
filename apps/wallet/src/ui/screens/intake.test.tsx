@@ -7,7 +7,8 @@ import { printOffer, PRE_AUTHORIZED_GRANT, type CredentialOffer } from '../../fl
 import { MemoryKeyStore } from '../../store/memory-store.js';
 import type { StoredPerson } from '../../store/types.js';
 import { generateTestKey } from '../../testing/keys.js';
-import { encodeBindPayload } from '@trick-or-trust/guard/wire';
+import { CONNECT_PAYLOAD_PREFIX, encodeBindPayload, encodeConnectPayload } from '@trick-or-trust/guard/wire';
+import { clearPendingConnect, peekPendingConnect } from '../pending-connect.js';
 import { decodeFrame } from '../../qr/scan.js';
 import { errors, guardUi, labels, text } from '../messages.js';
 import { clearPendingBind, peekPendingBind } from '../pending-bind.js';
@@ -258,6 +259,36 @@ describe('Scan screen: Bind_Text', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(guardUi.qrNotValid);
     expect(window.location.hash).toBe('');
     expect(peekPendingBind()).toBeUndefined();
+  });
+
+  it('routes a Connect_Payload to the connect route and keeps its text pending', async () => {
+    const connectText = encodeConnectPayload({
+      did: (await generateTestKey()).did,
+      relay: 'https://relay.example',
+      bindingId: 'A'.repeat(43),
+      mandateId: 'B'.repeat(43),
+      payer: '0x' + 'ab'.repeat(20),
+      counterparty: 'https://shop.example',
+      maxPerPayment: '20000',
+      maxPerDay: '100000',
+      days: '30',
+    });
+    renderScreen(<Scan />, await makeServices());
+    fireEvent.change(screen.getByLabelText(labels.linkField), { target: { value: connectText } });
+    fireEvent.click(screen.getByRole('button', { name: labels.openOffer }));
+    expect(window.location.hash).toBe('#/connect');
+    expect(peekPendingConnect()).toBe(connectText);
+    expect(screen.queryByRole('alert')).toBeNull();
+    clearPendingConnect();
+  });
+
+  it('shows the unreadable message for a broken Connect_Payload and signs nothing', async () => {
+    renderScreen(<Scan />, await makeServices());
+    fireEvent.change(screen.getByLabelText(labels.linkField), { target: { value: `${CONNECT_PAYLOAD_PREFIX}v=1` } });
+    fireEvent.click(screen.getByRole('button', { name: labels.openOffer }));
+    expect((await screen.findByRole('alert')).textContent).toBe(guardUi.qrNotValid);
+    expect(window.location.hash).toBe('');
+    expect(peekPendingConnect()).toBeUndefined();
   });
 
   it('keeps the offer path for a camera-scanned offer link', async () => {

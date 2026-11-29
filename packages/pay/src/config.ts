@@ -2,7 +2,8 @@
 // environment and the Guard_Env_File), two tiers:
 //   base  = store, revocation file, log and cooldown settings. Required for every payment.
 //   owner = Relay origin, Wallet URL, Telegram token and chat id. Required only for the `ask` path.
-// The pay variables are `TTT_PAY_TOOL_TIMEOUT_SECONDS` (default 305) and `TTT_PAY_APPROVAL_SECONDS` (optional).
+// The pay variables are `TTT_PAY_TOOL_TIMEOUT_SECONDS` (default 305), `TTT_PAY_APPROVAL_SECONDS` (optional)
+// and `TTT_SHOP_ORIGIN` (optional, used by `ttt-pay connect`).
 import {
   loadEnvSources,
   loadGuardConfig,
@@ -19,6 +20,7 @@ import {
   type GuardConfig,
   type Process,
 } from '@trick-or-trust/guard';
+import { canonicalOrigin } from '@trick-or-trust/seal';
 
 /** Default MCP tool timeout: the lower bound measured by the live probe of 2026-11-26 (Crew and IDE). */
 export const DEFAULT_TOOL_TIMEOUT_SECONDS = 305;
@@ -33,6 +35,10 @@ export const MIN_ASK_SECONDS = 20;
 export const VAR_REVOCATIONS_URL = 'TTT_REVOCATIONS_URL';
 /** Registry DID whose key signs person credentials (gatekeeper spec, Requirement 16.6). Read by the pay tool only. */
 export const VAR_REGISTRY_DID = 'TTT_REGISTRY_DID';
+/** Origin of the demo shop (one-qr-connect, Requirement 2.11). Optional; only `ttt-pay connect` reads it. */
+export const VAR_SHOP_ORIGIN = 'TTT_SHOP_ORIGIN';
+/** Marks a set TTT_SHOP_ORIGIN that canonicalOrigin rejects. Only `ttt-pay connect` turns it into an error. */
+export const SHOP_ORIGIN_INVALID: unique symbol = Symbol('TTT_SHOP_ORIGIN_INVALID');
 
 const MAX_TOOL_TIMEOUT_SECONDS = 86_400;
 const MAX_URL_LENGTH = 2048;
@@ -70,6 +76,8 @@ export interface PayConfig {
   readonly revocationsUrl: string | undefined;
   /** Registry DID (`TTT_REGISTRY_DID`), when set. A `did:jwk:` identifier. */
   readonly registryDid: string | undefined;
+  /** Shop origin (`TTT_SHOP_ORIGIN`) in canonical form; undefined when unset or empty; `SHOP_ORIGIN_INVALID` when set but rejected. */
+  readonly shopOrigin: string | undefined | typeof SHOP_ORIGIN_INVALID;
   /** Values that must never reach a log or a message. */
   readonly secrets: readonly string[];
 }
@@ -110,6 +118,13 @@ function parseDid(raw: string | undefined): string | undefined | 'invalid' {
   return raw.length <= MAX_DID_LENGTH && /^did:jwk:[A-Za-z0-9_-]+$/.test(raw) ? raw : 'invalid';
 }
 
+/** Same normalization a mandate counterparty gets (the Seal's `canonicalOrigin`). */
+function parseShopOrigin(raw: string | undefined): string | undefined | typeof SHOP_ORIGIN_INVALID {
+  if (raw === undefined || raw === '') return undefined;
+  const origin = canonicalOrigin(raw);
+  return origin.ok ? origin.value : SHOP_ORIGIN_INVALID;
+}
+
 function ownerErrorOf(error: ConfigError): ConfigError {
   return error.code === 'config_missing' || error.code === 'relay_origin_insecure'
     ? error
@@ -127,6 +142,8 @@ export function loadPayConfig(merged: Readonly<Record<string, string>>): ConfigR
   const registryDid = parseDid(merged[VAR_REGISTRY_DID]);
   if (revocationsUrl === 'invalid') invalid.push(VAR_REVOCATIONS_URL);
   if (registryDid === 'invalid') invalid.push(VAR_REGISTRY_DID);
+  const shopOrigin = parseShopOrigin(merged[VAR_SHOP_ORIGIN]);
+
 
   const base = loadGuardConfig({ ...merged, ...OWNER_PLACEHOLDERS });
   if (!base.ok) {
@@ -165,6 +182,7 @@ export function loadPayConfig(merged: Readonly<Record<string, string>>): ConfigR
       deadlineSeconds: approvalDeadlineSeconds(tool, approval),
       revocationsUrl,
       registryDid,
+      shopOrigin,
       secrets: owner.ok ? [owner.value.telegramBotToken, owner.value.telegramChatId] : [],
     },
   };
@@ -198,7 +216,7 @@ export async function loadPayConfigFromSources(deps: LoadPayConfigDeps): Promise
   const merged: Record<string, string> = mergeConfigSources(sources.value.fileValues, (name) => deps.proc.env(name));
   // The Guard's variable list is pinned and the Guard never reads these two, so the pay tool merges them itself
   // with the same rules: the environment wins, an empty value counts as unset.
-  for (const name of [VAR_REVOCATIONS_URL, VAR_REGISTRY_DID]) {
+  for (const name of [VAR_REVOCATIONS_URL, VAR_REGISTRY_DID, VAR_SHOP_ORIGIN]) {
     const fromEnv = deps.proc.env(name);
     const fromFile = Object.prototype.hasOwnProperty.call(sources.value.fileValues, name) ? sources.value.fileValues[name] : undefined;
     const value = fromEnv !== undefined && fromEnv !== '' ? fromEnv : fromFile;

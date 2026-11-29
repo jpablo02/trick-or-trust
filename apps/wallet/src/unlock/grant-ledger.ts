@@ -7,7 +7,9 @@ export type GrantSteps =
   | readonly [GrantPurpose]
   | readonly ['challenge', 'mandate']
   | readonly ['mandate', 'revocation-list']
-  | readonly ['revoke', 'revocation-list'];
+  | readonly ['revoke', 'revocation-list']
+  | readonly ['binding', 'mandate']
+  | readonly ['binding', 'mandate', 'revocation-list'];
 export interface Grant {
   readonly id: string;
   readonly steps: GrantSteps;

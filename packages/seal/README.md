@@ -80,7 +80,7 @@ Pure helpers (no clock, no I/O, browser-safe): `isPaymentLimits`, `validateManda
 
 | Function | Input | Returns | Failures |
 |---|---|---|---|
-| `issueBinding(args, { clock })` | `IssueBindingArgs { ownerKey: PrivateJwk; agentDid; expiresAt }` (max 30 days) | `Promise<Result<{ credential; id }>>` | `invalid_input`, `invalid_did` (also for an unusable owner key), `invalid_expiry` |
+| `issueBinding(args, { clock })` | `IssueBindingArgs { ownerKey: PrivateJwk; agentDid; expiresAt }` (max 90 days) | `Promise<Result<{ credential; id }>>` | `invalid_input`, `invalid_did` (also for an unusable owner key), `invalid_expiry` |
 | `verifyBinding(args, { clock })` | `VerifyBindingArgs { credential; revocations }` | `Promise<Result<BindingClaims>>` | `invalid_input`, `invalid_signature`, `expired`, `revocation_unavailable`, `revoked` |
 
 ## Mandate credentials

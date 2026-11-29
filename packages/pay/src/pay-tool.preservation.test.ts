@@ -191,7 +191,7 @@ describe('pay tool preservation: a 402 without a Gatekeeper challenge', () => {
           ],
           "signed": 1,
           "telegram": [
-            "🔔 Your agent is waiting for your signature (about 4 min): ttt-pay/1 s=https://shop.example p=0x2222222222222222222222222222222222222222 a=10000 t=0x036CbD53842c5426634e7929541eC2318f3dCF7e n=eip155:84532 r=no_mandate
+            "🔔 Your agent is waiting for your signature (about 280 s): ttt-pay/1 s=https://shop.example p=0x2222222222222222222222222222222222222222 a=10000 t=0x036CbD53842c5426634e7929541eC2318f3dCF7e n=eip155:84532 r=no_mandate
       https://wallet.example/#/approve?relay=https%3A%2F%2Frelay.example&id=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA0",
           ],
         },
@@ -229,7 +229,7 @@ describe('pay tool preservation: a 402 without a Gatekeeper challenge', () => {
           ],
           "signed": 0,
           "telegram": [
-            "🔔 Your agent is waiting for your signature (about 4 min): ttt-pay/1 s=https://shop.example p=0x2222222222222222222222222222222222222222 a=10000 t=0x036CbD53842c5426634e7929541eC2318f3dCF7e n=eip155:84532 r=no_mandate
+            "🔔 Your agent is waiting for your signature (about 280 s): ttt-pay/1 s=https://shop.example p=0x2222222222222222222222222222222222222222 a=10000 t=0x036CbD53842c5426634e7929541eC2318f3dCF7e n=eip155:84532 r=no_mandate
       https://wallet.example/#/approve?relay=https%3A%2F%2Frelay.example&id=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA0",
           ],
         },
@@ -283,7 +283,7 @@ describe('pay tool preservation: a 402 without a Gatekeeper challenge', () => {
           ],
           "signed": 1,
           "telegram": [
-            "🔔 Your agent is waiting for your signature (about 4 min): ttt-pay/1 s=https://shop.example p=0x2222222222222222222222222222222222222222 a=60000 t=0x036CbD53842c5426634e7929541eC2318f3dCF7e n=eip155:84532 r=over_payment_limit
+            "🔔 Your agent is waiting for your signature (about 280 s): ttt-pay/1 s=https://shop.example p=0x2222222222222222222222222222222222222222 a=60000 t=0x036CbD53842c5426634e7929541eC2318f3dCF7e n=eip155:84532 r=over_payment_limit
       https://wallet.example/#/approve?relay=https%3A%2F%2Frelay.example&id=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA0",
           ],
         },
@@ -321,7 +321,7 @@ describe('pay tool preservation: a 402 without a Gatekeeper challenge', () => {
           ],
           "signed": 0,
           "telegram": [
-            "🔔 Your agent is waiting for your signature (about 4 min): ttt-pay/1 s=https://shop.example p=0x2222222222222222222222222222222222222222 a=60000 t=0x036CbD53842c5426634e7929541eC2318f3dCF7e n=eip155:84532 r=over_payment_limit
+            "🔔 Your agent is waiting for your signature (about 280 s): ttt-pay/1 s=https://shop.example p=0x2222222222222222222222222222222222222222 a=60000 t=0x036CbD53842c5426634e7929541eC2318f3dCF7e n=eip155:84532 r=over_payment_limit
       https://wallet.example/#/approve?relay=https%3A%2F%2Frelay.example&id=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA0",
           ],
         },
@@ -359,7 +359,7 @@ describe('pay tool preservation: a 402 without a Gatekeeper challenge', () => {
           ],
           "signed": 0,
           "telegram": [
-            "🔔 Your agent is waiting for your signature (about 4 min): ttt-pay/1 s=https://shop.example p=0x2222222222222222222222222222222222222222 a=60000 t=0x036CbD53842c5426634e7929541eC2318f3dCF7e n=eip155:84532 r=over_payment_limit
+            "🔔 Your agent is waiting for your signature (about 280 s): ttt-pay/1 s=https://shop.example p=0x2222222222222222222222222222222222222222 a=60000 t=0x036CbD53842c5426634e7929541eC2318f3dCF7e n=eip155:84532 r=over_payment_limit
       https://wallet.example/#/approve?relay=https%3A%2F%2Frelay.example&id=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA0",
           ],
         },
@@ -397,7 +397,7 @@ describe('pay tool preservation: a 402 without a Gatekeeper challenge', () => {
           ],
           "signed": 0,
           "telegram": [
-            "🔔 Your agent is waiting for your signature (about 4 min): ttt-pay/1 s=https://shop.example p=0x2222222222222222222222222222222222222222 a=60000 t=0x036CbD53842c5426634e7929541eC2318f3dCF7e n=eip155:84532 r=over_payment_limit
+            "🔔 Your agent is waiting for your signature (about 280 s): ttt-pay/1 s=https://shop.example p=0x2222222222222222222222222222222222222222 a=60000 t=0x036CbD53842c5426634e7929541eC2318f3dCF7e n=eip155:84532 r=over_payment_limit
       https://wallet.example/#/approve?relay=https%3A%2F%2Frelay.example&id=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA0",
           ],
         },
@@ -435,7 +435,7 @@ describe('pay tool preservation: a 402 without a Gatekeeper challenge', () => {
           ],
           "signed": 0,
           "telegram": [
-            "🔔 Your agent is waiting for your signature (about 4 min): ttt-pay/1 s=https://shop.example p=0x2222222222222222222222222222222222222222 a=60000 t=0x036CbD53842c5426634e7929541eC2318f3dCF7e n=eip155:84532 r=over_payment_limit
+            "🔔 Your agent is waiting for your signature (about 280 s): ttt-pay/1 s=https://shop.example p=0x2222222222222222222222222222222222222222 a=60000 t=0x036CbD53842c5426634e7929541eC2318f3dCF7e n=eip155:84532 r=over_payment_limit
       https://wallet.example/#/approve?relay=https%3A%2F%2Frelay.example&id=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA0",
           ],
         },
@@ -507,7 +507,7 @@ describe('pay tool preservation: a 402 without a Gatekeeper challenge', () => {
           ],
           "signed": 0,
           "telegram": [
-            "🔔 Your agent is waiting for your signature (about 4 min): ttt-pay/1 s=https://shop.example p=0x2222222222222222222222222222222222222222 a=60000 t=0x036CbD53842c5426634e7929541eC2318f3dCF7e n=eip155:84532 r=over_payment_limit
+            "🔔 Your agent is waiting for your signature (about 280 s): ttt-pay/1 s=https://shop.example p=0x2222222222222222222222222222222222222222 a=60000 t=0x036CbD53842c5426634e7929541eC2318f3dCF7e n=eip155:84532 r=over_payment_limit
       https://wallet.example/#/approve?relay=https%3A%2F%2Frelay.example&id=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA0",
           ],
         },

@@ -82,6 +82,35 @@ describe('binding flow', () => {
     });
   });
 
+  it('accepts 90 days and rejects other values before any grant request', async () => {
+    const { deps } = await setup(true);
+    const ok = await issueOwnerBinding({ agentDid: await agentDid(), validityDays: 90 }, deps);
+    expect(ok.ok && ok.value.expiresAt).toBe(NOW + 90 * 86_400_000);
+    let requests = 0;
+    const gate: UnlockGate = {
+      mode: async () => 'policy',
+      request: async (steps) => {
+        requests += 1;
+        return { ok: true, grant: deps.ledger.mint(steps, NOW) };
+      },
+    };
+    const bad = await issueOwnerBinding(
+      { agentDid: await agentDid(), validityDays: 91 as unknown as 90 },
+      { ...deps, gate },
+    );
+    expect(bad).toEqual({ ok: false, error: { code: 'invalid_validity' } });
+    expect(requests).toBe(0);
+  });
+
+  it('uses a supplied grant without requesting or releasing it', async () => {
+    const { deps } = await setup(false);
+    const grant = deps.ledger.mint(['binding', 'mandate'], NOW);
+    const r = await issueOwnerBinding({ agentDid: await agentDid(), validityDays: 90 }, deps, grant);
+    expect(r.ok).toBe(true);
+    // The binding step was taken; the mandate step is still available, so the grant was not released.
+    expect(deps.ledger.take(grant, 'mandate', NOW)).toMatchObject({ ok: true });
+  });
+
   it('rejects the owner own key when issuing and stores nothing', async () => {
     const { deps, did, store } = await setup(true);
     expect(await issueOwnerBinding({ agentDid: did, validityDays: 7 }, deps)).toEqual({

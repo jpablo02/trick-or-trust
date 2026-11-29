@@ -285,8 +285,8 @@ describe('credential verification examples', () => {
       expect(await verifyM(token, {}, at(notAfter))).toEqual({ ok: false, reason: 'expired' });
     });
 
-    it('binding issued with the 30-day cap verifies one second before and fails at expiry', async () => {
-      const cap = NOW + 2_592_000_000;
+    it('binding issued with the 90-day cap verifies one second before and fails at expiry', async () => {
+      const cap = NOW + 7_776_000_000;
       const issued = await issueBinding({ ownerKey: owner.priv, agentDid: agent.did, expiresAt: cap }, issueCtx);
       if (!issued.ok) throw new Error('issue');
       expect(await verifyB(issued.value.credential, {}, at(cap - 1000))).toMatchObject({ ok: true });

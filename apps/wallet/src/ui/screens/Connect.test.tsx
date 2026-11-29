@@ -1,0 +1,275 @@
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { formatUsdc, ownerFingerprint } from '@trick-or-trust/seal';
+import { decodeConnectPayload } from '@trick-or-trust/guard/wire';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { BINDING_ID, MANDATE_ID, connectRig, connectText, renderConnect } from '../../testing/connect-screen.js';
+import { DAY_MS, PAY_NOW, PAY_RELAY } from '../../testing/payment-mandate.js';
+import { bindScreen, connectUi, guardUi, paymentUi } from '../messages.js';
+import { clearPendingConnect } from '../pending-connect.js';
+
+const deliverSpy = vi.fn();
+vi.mock('../../flows/connect.js', async (importActual) => {
+  const actual = await importActual<typeof import('../../flows/connect.js')>();
+  return {
+    ...actual,
+    deliverConnect: (...args: Parameters<typeof actual.deliverConnect>) => {
+      deliverSpy(...args);
+      return actual.deliverConnect(...args);
+    },
+  };
+});
+
+beforeEach(() => {
+  deliverSpy.mockClear();
+  clearPendingConnect();
+});
+afterEach(cleanup);
+
+const PER_DAY = `${formatUsdc(200_000)} USDC`;
+const connectButton = (maxPerDay = PER_DAY): HTMLButtonElement =>
+  screen.getByRole('button', { name: connectUi.connectButton(maxPerDay) }) as HTMLButtonElement;
+
+async function ready(over: Parameters<typeof connectText>[0] = {}) {
+  const rig = await connectRig();
+  const text = await connectText(over);
+  renderConnect(rig, text);
+  await screen.findByTestId('connect-limits');
+  return { rig, text };
+}
+
+describe('Connect screen layout', () => {
+  it('shows title, large fingerprint, limits card with Edit, share switch and the button, top to bottom', async () => {
+    const { text } = await ready();
+    const decoded = decodeConnectPayload(text);
+    if (!decoded.ok) throw new Error('payload');
+    const fp = await ownerFingerprint(decoded.value.did);
+    if (!fp.ok) throw new Error('fingerprint');
+
+    const title = screen.getByRole('heading', { name: connectUi.whosKnocking });
+    const fingerprint = screen.getByTestId('connect-fingerprint');
+    const card = screen.getByTestId('connect-limits');
+    const share = screen.getByRole('switch', { name: connectUi.shareName });
+    const button = connectButton();
+    expect(fingerprint.textContent).toBe(fp.value);
+    expect(within(card).getByRole('button', { name: connectUi.edit })).toBeTruthy();
+    expect(screen.getByTestId('connect-counterparty').textContent).toBe(decoded.value.counterparty);
+    expect(screen.getByTestId('connect-max-payment').textContent).toBe(`${formatUsdc(50_000)} USDC`);
+    expect(screen.getByTestId('connect-max-day').textContent).toBe(PER_DAY);
+    expect(screen.getByTestId('connect-days').textContent).toBe(connectUi.days('30'));
+
+    const follows = (a: Node, b: Node): boolean => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(follows(title, fingerprint)).toBe(true);
+    expect(follows(fingerprint, card)).toBe(true);
+    expect(follows(card, share)).toBe(true);
+    expect(follows(share, button)).toBe(true);
+    expect(button.disabled).toBe(false);
+    expect((share as HTMLInputElement).checked).toBe(true);
+  });
+
+  it('shows no "I checked" box', async () => {
+    await ready();
+    expect(screen.queryAllByRole('checkbox')).toEqual([]);
+    expect(document.body.textContent ?? '').not.toMatch(/I checked/i);
+  });
+});
+
+describe('Edit flow', () => {
+  it('opens the fields with the proposed values and saving updates the card and the button', async () => {
+    await ready();
+    fireEvent.click(screen.getByRole('button', { name: connectUi.edit }));
+    const form = await screen.findByTestId('connect-form');
+    const field = (name: string): HTMLInputElement => form.querySelector(`input[name="${name}"]`) as HTMLInputElement;
+    expect(field('counterparty').value).toBe('https://shop.example');
+    expect(field('maxAmountPerPayment').value).toBe(formatUsdc(50_000));
+    expect(field('maxAmountPerDay').value).toBe(formatUsdc(200_000));
+    const pressed = (n: number): string | null => screen.getByTestId(`connect-validity-${n}`).getAttribute('aria-pressed');
+    expect([pressed(7), pressed(30), pressed(90)]).toEqual(['false', 'true', 'false']);
+    expect(form.querySelector('input[name="notAfter"], input[name="notBefore"], input[name="validityDays"]')).toBeNull();
+
+    fireEvent.change(field('maxAmountPerDay'), { target: { value: '0.5' } });
+    fireEvent.click(screen.getByRole('button', { name: connectUi.saveLimits }));
+    await waitFor(() => expect(screen.queryByTestId('connect-form')).toBeNull());
+    expect(screen.getByTestId('connect-max-day').textContent).toBe('0.5 USDC');
+    expect(connectButton('0.5 USDC').disabled).toBe(false);
+  });
+
+  it('keeps the form open and names the field when the Owner saves an invalid value', async () => {
+    await ready();
+    fireEvent.click(screen.getByRole('button', { name: connectUi.edit }));
+    const form = await screen.findByTestId('connect-form');
+    fireEvent.change(form.querySelector('input[name="maxAmountPerDay"]') as HTMLInputElement, { target: { value: '0' } });
+    fireEvent.click(screen.getByRole('button', { name: connectUi.saveLimits }));
+    expect((await screen.findByTestId('connect-form-invalid')).textContent).toContain(paymentUi.maxPerDay);
+    expect(screen.getByTestId('connect-form')).toBeTruthy();
+  });
+});
+
+describe('Validity choice', () => {
+  it('a QR with days=45 disables Connect and names validity; picking 30 enables it and both credentials last 30 days', async () => {
+    const { rig } = await ready({ days: '45' });
+    expect(connectButton().disabled).toBe(true);
+    expect(screen.getByTestId('connect-invalid').textContent).toContain(connectUi.validity);
+    fireEvent.click(screen.getByRole('button', { name: connectUi.edit }));
+    await screen.findByTestId('connect-form');
+    for (const n of [7, 30, 90]) {
+      expect(screen.getByTestId(`connect-validity-${n}`).getAttribute('aria-pressed')).toBe('false');
+    }
+    fireEvent.click(screen.getByTestId('connect-validity-30'));
+    expect(screen.getByTestId('connect-validity-30').getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: connectUi.saveLimits }));
+    await waitFor(() => expect(screen.queryByTestId('connect-form')).toBeNull());
+    expect(screen.getByTestId('connect-days').textContent).toBe(connectUi.days('30'));
+    expect(connectButton().disabled).toBe(false);
+    fireEvent.click(connectButton());
+    await screen.findByTestId('connect-done');
+    const [binding] = await rig.store.listBindings();
+    const [mandate] = await rig.store.listMandates();
+    expect(binding?.expiresAt).toBe(PAY_NOW + 30 * DAY_MS);
+    expect(mandate?.expiresAt).toBe(PAY_NOW + 30 * DAY_MS);
+    expect(mandate?.limits.notBefore).toBe(PAY_NOW);
+  });
+
+  it('saving without a validity choice keeps the form open and names validity', async () => {
+    await ready({ days: '45' });
+    fireEvent.click(screen.getByRole('button', { name: connectUi.edit }));
+    await screen.findByTestId('connect-form');
+    fireEvent.click(screen.getByRole('button', { name: connectUi.saveLimits }));
+    expect((await screen.findByTestId('connect-form-invalid')).textContent).toContain(connectUi.validity);
+  });
+});
+
+describe('Connect screen blocked states', () => {
+  const expectBlocked = (message: string, rig: Awaited<ReturnType<typeof connectRig>>): void => {
+    expect(screen.getByTestId('connect-blocked').textContent).toBe(message);
+    expect((screen.getByRole('button', { name: connectUi.connectButton('–') }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole('switch')).toBeNull();
+    expect(rig.request).not.toHaveBeenCalled();
+    expect(rig.fetchFn).not.toHaveBeenCalled();
+    expect(deliverSpy).not.toHaveBeenCalled();
+  };
+
+  it('host not allowed', async () => {
+    const rig = await connectRig({ hosts: ['https://other.example'] });
+    renderConnect(rig, await connectText());
+    await screen.findByTestId('connect-blocked');
+    expectBlocked(paymentUi.hostNotAllowed, rig);
+  });
+
+  it('the agent key is the Owner key', async () => {
+    const rig = await connectRig();
+    const owner = await rig.store.getOwner();
+    expect(owner).toBeDefined();
+    renderConnect(rig, await connectText({ did: rig.did }));
+    await screen.findByTestId('connect-blocked');
+    expectBlocked(bindScreen.ownKey, rig);
+  });
+
+  it('no Owner key', async () => {
+    const rig = await connectRig({ owner: false });
+    renderConnect(rig, await connectText());
+    await screen.findByTestId('connect-blocked');
+    expectBlocked(guardUi.noOwnerKey, rig);
+  });
+
+  it('no person credential', async () => {
+    const rig = await connectRig({ person: false });
+    renderConnect(rig, await connectText());
+    await screen.findByTestId('connect-blocked');
+    expectBlocked(connectUi.needPerson, rig);
+  });
+
+  it('unreadable payload', async () => {
+    const rig = await connectRig();
+    renderConnect(rig, 'trickortrust://connect?v=1');
+    await screen.findByTestId('connect-blocked');
+    expectBlocked(guardUi.qrNotValid, rig);
+  });
+});
+
+describe('Connect, partial failure and success', () => {
+  it('shows what arrived and "Try again" posts only the Mandate_Offer again', async () => {
+    const { rig } = await ready();
+    rig.relayStatus[MANDATE_ID] = 500;
+    fireEvent.click(connectButton());
+    expect((await screen.findByText(connectUi.connectedLimitsMissing)).getAttribute('role')).toBe('alert');
+    expect(rig.posted).toEqual([BINDING_ID, MANDATE_ID]);
+    expect(await rig.store.listBindings()).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: connectUi.edit })).toBeNull();
+    expect(screen.queryByRole('switch')).toBeNull();
+
+    rig.relayStatus[MANDATE_ID] = 202;
+    fireEvent.click(screen.getByRole('button', { name: connectUi.tryAgain }));
+    await screen.findByTestId('connect-done');
+    expect(rig.posted).toEqual([BINDING_ID, MANDATE_ID, MANDATE_ID]);
+    expect(rig.request).toHaveBeenLastCalledWith(['mandate']);
+    expect(await rig.store.listBindings()).toHaveLength(1);
+    expect(await rig.store.listMandates()).toHaveLength(1);
+  });
+
+  it.each([404, 409])('binding post %i says the QR expired and signs nothing for the mandate', async (status) => {
+    const { rig } = await ready();
+    rig.relayStatus[BINDING_ID] = status;
+    fireEvent.click(connectButton());
+    expect((await screen.findByText(connectUi.qrExpired)).textContent).toBe(connectUi.qrExpired);
+    expect(screen.queryByText(guardUi.bindingRejected)).toBeNull();
+    expect(screen.queryByTestId('connect-done')).toBeNull();
+    expect(rig.posted).toEqual([BINDING_ID]);
+    expect(await rig.store.listBindings()).toEqual([]);
+    expect(await rig.store.listMandates()).toEqual([]);
+  });
+
+  it('binding post 500 keeps the old rejected text', async () => {
+    const { rig } = await ready();
+    rig.relayStatus[BINDING_ID] = 500;
+    fireEvent.click(connectButton());
+    await screen.findByText(guardUi.bindingRejected);
+    expect(screen.queryByText(connectUi.qrExpired)).toBeNull();
+    expect(rig.posted).toEqual([BINDING_ID]);
+    expect(await rig.store.listMandates()).toEqual([]);
+  });
+
+  it('tells the Owner what to run when the Mandate_Offer is gone', async () => {
+    const { rig } = await ready();
+    rig.relayStatus[MANDATE_ID] = 500;
+    fireEvent.click(connectButton());
+    await screen.findByText(connectUi.connectedLimitsMissing);
+    rig.relayStatus[MANDATE_ID] = 404;
+    fireEvent.click(screen.getByRole('button', { name: connectUi.tryAgain }));
+    expect((await screen.findByText(connectUi.offerGone)).textContent).toContain('ttt-pay mandate receive');
+    expect(screen.queryByTestId('connect-done')).toBeNull();
+  });
+
+  it('names the agent and the maximum per day on success, and stores both credentials', async () => {
+    const { rig, text } = await ready();
+    const decoded = decodeConnectPayload(text);
+    if (!decoded.ok) throw new Error('payload');
+    const fp = await ownerFingerprint(decoded.value.did);
+    if (!fp.ok) throw new Error('fingerprint');
+    fireEvent.click(connectButton());
+    const done = await screen.findByTestId('connect-done');
+    expect(done.textContent).toBe(connectUi.connectedSuccess(fp.value, PER_DAY));
+    expect(done.textContent).toBe(`Sent! Now type y on your PC to finish connecting ${fp.value}. It can pay up to ${PER_DAY} a day.`);
+    expect(rig.posted).toEqual([BINDING_ID, MANDATE_ID]);
+    expect(rig.request).toHaveBeenCalledTimes(1);
+    expect(rig.request).toHaveBeenCalledWith(['binding', 'mandate']);
+    expect(await rig.store.listBindings()).toHaveLength(1);
+    expect(await rig.store.listMandates()).toHaveLength(1);
+    expect(PAY_RELAY).toBe(decoded.value.relay);
+  });
+});
+
+describe('Share my name', () => {
+  it.each([
+    ['left ON', false, true],
+    ['turned OFF', true, false],
+  ])('reaches the mandate delivery as sharePerson when %s', async (_n, toggle, expected) => {
+    const { rig } = await ready();
+    if (toggle) fireEvent.click(screen.getByRole('switch', { name: connectUi.shareName }));
+    expect((screen.getByRole('switch', { name: connectUi.shareName }) as HTMLInputElement).checked).toBe(expected);
+    fireEvent.click(connectButton());
+    await screen.findByTestId('connect-done');
+    expect(deliverSpy).toHaveBeenCalledTimes(1);
+    expect(deliverSpy.mock.calls[0]?.[2]).toMatchObject({ sharePerson: expected });
+    expect(rig.posted).toEqual([BINDING_ID, MANDATE_ID]);
+  });
+});

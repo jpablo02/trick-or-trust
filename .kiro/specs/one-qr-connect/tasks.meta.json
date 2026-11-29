@@ -1,0 +1,740 @@
+{
+  "pbtResults": {
+    "1.2 Write property test for the 90-day binding boundary": {
+      "status": "failed",
+      "failingExample": "seed 2107220694: [owner, agent, nowSeconds=1700000000, lifetimeMs=1, extraMs=1]: issueBinding ok, but verifyBinding returns ok=false (sub-second lifetime)",
+      "lastRunTimestamp": 1795915101271
+    },
+    "3.3 Write property test for the gate step sequences": {
+      "status": "passed",
+      "lastRunTimestamp": 1795916108793
+    },
+    "3.4 Write property tests for `issueOwnerBinding`": {
+      "status": "passed",
+      "lastRunTimestamp": 1795916123508
+    },
+    "5.5 Write property test for scan routing": {
+      "status": "passed",
+      "lastRunTimestamp": 1795917279385
+    },
+    "5.6 Write property tests for offer preparation and limits": {
+      "status": "passed",
+      "lastRunTimestamp": 1795917342019
+    },
+    "5.8 Write property test for \"Try Again\"": {
+      "status": "passed",
+      "lastRunTimestamp": 1795917624742
+    },
+    "6.3 Write screen tests": {
+      "status": "passed",
+      "lastRunTimestamp": 1795918208700
+    },
+    "8.2 Write property test for `TTT_SHOP_ORIGIN`": {
+      "status": "passed",
+      "lastRunTimestamp": 1795921292946
+    },
+    "9.4 Write property tests for the pairing run": {
+      "status": "passed",
+      "lastRunTimestamp": 1795921971910
+    }
+  },
+  "executionHistory": {
+    "1.1 Change `MAX_BINDING_MS` in `packages/seal/src/binding.ts` to `7_776_000_000`": [
+      {
+        "executionId": "5110e1b4-6607-4d0f-ab58-8825c62ec64a",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795914952541
+      },
+      {
+        "executionId": "5110e1b4-6607-4d0f-ab58-8825c62ec64a",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795914962126
+      },
+      {
+        "executionId": "5110e1b4-6607-4d0f-ab58-8825c62ec64a",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795915049361
+      }
+    ],
+    "1.2 Write property test for the 90-day binding boundary": [
+      {
+        "executionId": "5110e1b4-6607-4d0f-ab58-8825c62ec64a",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795914952802
+      },
+      {
+        "executionId": "5110e1b4-6607-4d0f-ab58-8825c62ec64a",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795915057514
+      },
+      {
+        "executionId": "87bbf4cb-a71b-4f4c-941a-e4000240f95f",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795915825873
+      }
+    ],
+    "2.1 Create `packages/guard/src/wire/connect-payload.ts` and export it from `packages/guard/src/wire/index.ts`": [
+      {
+        "executionId": "5110e1b4-6607-4d0f-ab58-8825c62ec64a",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795914953612
+      },
+      {
+        "executionId": "5110e1b4-6607-4d0f-ab58-8825c62ec64a",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795915057695
+      },
+      {
+        "executionId": "5110e1b4-6607-4d0f-ab58-8825c62ec64a",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795915159905
+      }
+    ],
+    "2.2 Write property tests for the Connect payload": [
+      {
+        "executionId": "5110e1b4-6607-4d0f-ab58-8825c62ec64a",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795914954390
+      },
+      {
+        "executionId": "87bbf4cb-a71b-4f4c-941a-e4000240f95f",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795915832059
+      },
+      {
+        "executionId": "87bbf4cb-a71b-4f4c-941a-e4000240f95f",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916036064
+      }
+    ],
+    "2.3 Write preservation property test for the Bind and Mandate payloads": [
+      {
+        "executionId": "5110e1b4-6607-4d0f-ab58-8825c62ec64a",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795914954890
+      },
+      {
+        "executionId": "87bbf4cb-a71b-4f4c-941a-e4000240f95f",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795915832549
+      },
+      {
+        "executionId": "87bbf4cb-a71b-4f4c-941a-e4000240f95f",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916036257
+      }
+    ],
+    "3.1 Add the two Connect step sequences": [
+      {
+        "executionId": "5110e1b4-6607-4d0f-ab58-8825c62ec64a",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795914955992
+      },
+      {
+        "executionId": "5110e1b4-6607-4d0f-ab58-8825c62ec64a",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795915057844
+      },
+      {
+        "executionId": "5110e1b4-6607-4d0f-ab58-8825c62ec64a",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795915160089
+      }
+    ],
+    "3.2 Extend `issueOwnerBinding` in `apps/wallet/src/flows/binding.ts`": [
+      {
+        "executionId": "5110e1b4-6607-4d0f-ab58-8825c62ec64a",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795914956522
+      },
+      {
+        "executionId": "87bbf4cb-a71b-4f4c-941a-e4000240f95f",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795915833060
+      },
+      {
+        "executionId": "87bbf4cb-a71b-4f4c-941a-e4000240f95f",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916036586
+      }
+    ],
+    "3.3 Write property test for the gate step sequences": [
+      {
+        "executionId": "5110e1b4-6607-4d0f-ab58-8825c62ec64a",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795914957264
+      },
+      {
+        "executionId": "87bbf4cb-a71b-4f4c-941a-e4000240f95f",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916040875
+      },
+      {
+        "executionId": "87bbf4cb-a71b-4f4c-941a-e4000240f95f",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916133195
+      }
+    ],
+    "3.4 Write property tests for `issueOwnerBinding`": [
+      {
+        "executionId": "5110e1b4-6607-4d0f-ab58-8825c62ec64a",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795914957839
+      },
+      {
+        "executionId": "87bbf4cb-a71b-4f4c-941a-e4000240f95f",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916041064
+      },
+      {
+        "executionId": "87bbf4cb-a71b-4f4c-941a-e4000240f95f",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916133353
+      },
+      {
+        "executionId": "87bbf4cb-a71b-4f4c-941a-e4000240f95f",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916351279
+      },
+      {
+        "executionId": "87bbf4cb-a71b-4f4c-941a-e4000240f95f",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916449148
+      }
+    ],
+    "4. Checkpoint - Seal, Guard wire and Wallet gate": [
+      {
+        "executionId": "5110e1b4-6607-4d0f-ab58-8825c62ec64a",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795914958324
+      },
+      {
+        "executionId": "87bbf4cb-a71b-4f4c-941a-e4000240f95f",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916135659
+      },
+      {
+        "executionId": "87bbf4cb-a71b-4f4c-941a-e4000240f95f",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916628218
+      }
+    ],
+    "1. Seal: raise the binding lifetime cap to 90 days": [
+      {
+        "executionId": "87bbf4cb-a71b-4f4c-941a-e4000240f95f",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795915826263
+      }
+    ],
+    "2. Guard: add the Connect wire payload": [
+      {
+        "executionId": "87bbf4cb-a71b-4f4c-941a-e4000240f95f",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916036375
+      }
+    ],
+    "3. Wallet: Unlock_Gate sequences and `issueOwnerBinding` grant parameter": [
+      {
+        "executionId": "87bbf4cb-a71b-4f4c-941a-e4000240f95f",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916133477
+      }
+    ],
+    "5.1 Add scan routing, route and messages": [
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916743606
+      },
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916768061
+      },
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916853186
+      }
+    ],
+    "5.2 Create `apps/wallet/src/flows/connect.ts` with `prepareConnectOffer` and `validateConnectForm`": [
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916743824
+      },
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916853636
+      },
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916950993
+      }
+    ],
+    "5.3 Implement `deliverConnect` in `apps/wallet/src/flows/connect.ts`": [
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916744003
+      },
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916951630
+      },
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795917102909
+      },
+      {
+        "executionId": "946760f6-b166-46ca-a3b9-80b27b6d8c16",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795921019775
+      },
+      {
+        "executionId": "946760f6-b166-46ca-a3b9-80b27b6d8c16",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795921137440
+      }
+    ],
+    "5.4 Implement `retryConnectMandate` in `apps/wallet/src/flows/connect.ts`": [
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916744167
+      },
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795917103119
+      },
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795917196730
+      }
+    ],
+    "5.5 Write property test for scan routing": [
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916744917
+      },
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795917196968
+      },
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795917288529
+      }
+    ],
+    "5.6 Write property tests for offer preparation and limits": [
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916745702
+      },
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795917288859
+      },
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795917380536
+      }
+    ],
+    "5.7 Write property tests for `deliverConnect`": [
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916746501
+      },
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795917381067
+      },
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795917528866
+      }
+    ],
+    "5.8 Write property test for \"Try Again\"": [
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916747015
+      },
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795917529433
+      },
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795917634718
+      }
+    ],
+    "6.1 Create `apps/wallet/src/ui/screens/Connect.tsx`": [
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916747813
+      },
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795917635076
+      },
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795917824540
+      },
+      {
+        "executionId": "8c21ab1e-7587-41d3-9399-71f8bb4d9678",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795925506908
+      },
+      {
+        "executionId": "8c21ab1e-7587-41d3-9399-71f8bb4d9678",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795925649451
+      },
+      {
+        "executionId": "35c3fff4-d251-4d7a-8ac1-6c2c30eed7a4",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795925862803
+      },
+      {
+        "executionId": "35c3fff4-d251-4d7a-8ac1-6c2c30eed7a4",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795925913884
+      }
+    ],
+    "6.2 Wire the screen into the app": [
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916748623
+      },
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795917824710
+      },
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795918007970
+      }
+    ],
+    "6.3 Write screen tests": [
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916749398
+      },
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795918008161
+      },
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795918221364
+      }
+    ],
+    "7. Checkpoint - Wallet Connect complete": [
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916749908
+      },
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795918221844
+      },
+      {
+        "executionId": "d2565149-7646-4a9f-a4f8-134508b645b9",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795920841596
+      }
+    ],
+    "5. Wallet: Connect flow": [
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795917634844
+      }
+    ],
+    "6. Wallet: Connect screen": [
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795918221492
+      }
+    ],
+    "8.1 Add `shopOrigin` to the Pay configuration in `packages/pay/src/config.ts`": [
+      {
+        "executionId": "946760f6-b166-46ca-a3b9-80b27b6d8c16",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795921141260
+      },
+      {
+        "executionId": "946760f6-b166-46ca-a3b9-80b27b6d8c16",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795921145827
+      },
+      {
+        "executionId": "946760f6-b166-46ca-a3b9-80b27b6d8c16",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795921230592
+      },
+      {
+        "executionId": "2961c8a3-841e-4b14-8628-af2ff321d603",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795923327077
+      },
+      {
+        "executionId": "2961c8a3-841e-4b14-8628-af2ff321d603",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795923542477
+      }
+    ],
+    "8.2 Write property test for `TTT_SHOP_ORIGIN`": [
+      {
+        "executionId": "946760f6-b166-46ca-a3b9-80b27b6d8c16",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795921141405
+      },
+      {
+        "executionId": "946760f6-b166-46ca-a3b9-80b27b6d8c16",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795921230902
+      },
+      {
+        "executionId": "946760f6-b166-46ca-a3b9-80b27b6d8c16",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795921301905
+      }
+    ],
+    "9.1 Create `packages/pay/src/cli/connect.ts` with `runConnect` and `connectCommand`": [
+      {
+        "executionId": "946760f6-b166-46ca-a3b9-80b27b6d8c16",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795921141595
+      },
+      {
+        "executionId": "946760f6-b166-46ca-a3b9-80b27b6d8c16",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795921302554
+      },
+      {
+        "executionId": "946760f6-b166-46ca-a3b9-80b27b6d8c16",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795921477237
+      }
+    ],
+    "9.2 Register the command in `packages/pay/src/cli/dispatch.ts`": [
+      {
+        "executionId": "946760f6-b166-46ca-a3b9-80b27b6d8c16",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795921141715
+      },
+      {
+        "executionId": "946760f6-b166-46ca-a3b9-80b27b6d8c16",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795921477445
+      },
+      {
+        "executionId": "946760f6-b166-46ca-a3b9-80b27b6d8c16",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795921529787
+      }
+    ],
+    "9.3 Write property tests for input handling": [
+      {
+        "executionId": "946760f6-b166-46ca-a3b9-80b27b6d8c16",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795921141828
+      },
+      {
+        "executionId": "946760f6-b166-46ca-a3b9-80b27b6d8c16",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795921530400
+      },
+      {
+        "executionId": "946760f6-b166-46ca-a3b9-80b27b6d8c16",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795921700019
+      }
+    ],
+    "9.4 Write property tests for the pairing run": [
+      {
+        "executionId": "946760f6-b166-46ca-a3b9-80b27b6d8c16",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795921141964
+      },
+      {
+        "executionId": "946760f6-b166-46ca-a3b9-80b27b6d8c16",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795921700213
+      },
+      {
+        "executionId": "946760f6-b166-46ca-a3b9-80b27b6d8c16",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795921987700
+      },
+      {
+        "executionId": "2961c8a3-841e-4b14-8628-af2ff321d603",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795923542657
+      },
+      {
+        "executionId": "2961c8a3-841e-4b14-8628-af2ff321d603",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795923697955
+      }
+    ],
+    "9.5 Write unit tests for the command": [
+      {
+        "executionId": "946760f6-b166-46ca-a3b9-80b27b6d8c16",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795921142101
+      },
+      {
+        "executionId": "946760f6-b166-46ca-a3b9-80b27b6d8c16",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795921988182
+      },
+      {
+        "executionId": "946760f6-b166-46ca-a3b9-80b27b6d8c16",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795922147181
+      }
+    ],
+    "10.1 Write the binding lifetime integration test": [
+      {
+        "executionId": "946760f6-b166-46ca-a3b9-80b27b6d8c16",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795921142212
+      },
+      {
+        "executionId": "946760f6-b166-46ca-a3b9-80b27b6d8c16",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795922147499
+      },
+      {
+        "executionId": "946760f6-b166-46ca-a3b9-80b27b6d8c16",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795922331733
+      }
+    ],
+    "11. Verify the untouched files": [
+      {
+        "executionId": "946760f6-b166-46ca-a3b9-80b27b6d8c16",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795921142325
+      },
+      {
+        "executionId": "946760f6-b166-46ca-a3b9-80b27b6d8c16",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795922332218
+      },
+      {
+        "executionId": "946760f6-b166-46ca-a3b9-80b27b6d8c16",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795922536316
+      }
+    ],
+    "12. Document Kiro usage": [
+      {
+        "executionId": "946760f6-b166-46ca-a3b9-80b27b6d8c16",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795921142441
+      },
+      {
+        "executionId": "946760f6-b166-46ca-a3b9-80b27b6d8c16",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795922536519
+      },
+      {
+        "executionId": "946760f6-b166-46ca-a3b9-80b27b6d8c16",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795922612130
+      },
+      {
+        "executionId": "946760f6-b166-46ca-a3b9-80b27b6d8c16",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795922837000
+      },
+      {
+        "executionId": "946760f6-b166-46ca-a3b9-80b27b6d8c16",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795922898408
+      }
+    ],
+    "13. Final checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "946760f6-b166-46ca-a3b9-80b27b6d8c16",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795921142561
+      },
+      {
+        "executionId": "946760f6-b166-46ca-a3b9-80b27b6d8c16",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795922612543
+      },
+      {
+        "executionId": "946760f6-b166-46ca-a3b9-80b27b6d8c16",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795922908271
+      },
+      {
+        "executionId": "2961c8a3-841e-4b14-8628-af2ff321d603",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795923128859
+      },
+      {
+        "executionId": "2961c8a3-841e-4b14-8628-af2ff321d603",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795923914735
+      }
+    ],
+    "8. Pay: `TTT_SHOP_ORIGIN` setting": [
+      {
+        "executionId": "946760f6-b166-46ca-a3b9-80b27b6d8c16",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795921302043
+      }
+    ],
+    "9. Pay: `ttt-pay connect` command": [
+      {
+        "executionId": "946760f6-b166-46ca-a3b9-80b27b6d8c16",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795922147317
+      }
+    ],
+    "10. Cross-package 90-day binding check": [
+      {
+        "executionId": "946760f6-b166-46ca-a3b9-80b27b6d8c16",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795922331864
+      }
+    ]
+  }
+}

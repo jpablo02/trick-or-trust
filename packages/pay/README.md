@@ -42,7 +42,7 @@ A mandate names one payer address. If you create a new key, ask the Owner for a 
 
 ## Settings
 
-Put these in the Guard env file (`~/.trick-or-trust/guard.env`) or in the process environment. The process environment wins. Empty values count as unset. Most are the Guard's variables (see the [Guard settings](../guard/README.md#environment-variables)). `TTT_REVOCATIONS_URL` and `TTT_REGISTRY_DID` are read by the pay tool only.
+Put these in the Guard env file (`~/.trick-or-trust/guard.env`) or in the process environment. The process environment wins. Empty values count as unset. Most are the Guard's variables (see the [Guard settings](../guard/README.md#environment-variables)). `TTT_REVOCATIONS_URL`, `TTT_REGISTRY_DID` and `TTT_SHOP_ORIGIN` are read by the pay tool only.
 
 | Variable | Needed for | Purpose |
 |---|---|---|
@@ -53,6 +53,7 @@ Put these in the Guard env file (`~/.trick-or-trust/guard.env`) or in the proces
 | `TTT_GUARD_DENIAL_BURST` | optional | Denials inside the cooldown window that pause every new request. Integer 1 to 20, default 3 |
 | `TTT_REVOCATIONS_URL` | Gatekeeper shops, `revocations sync` | Base URL of the revocation host that publishes the Owner's signed revocation list, or the full `.../v1/revocations` URL (both work, trailing slashes are fine). `https`, or `http` only on a loopback host. `ttt-pay revocations sync` fails without it |
 | `TTT_REGISTRY_DID` | Gatekeeper shops, person presentation | The `did:jwk:` identifier of the Registry whose key signs person credentials. Without it a person presentation cannot be checked or stored, and Gatekeeper shops refuse the agent |
+| `TTT_SHOP_ORIGIN` | optional (`ttt-pay connect` without `--counterparty`) | Origin of the shop the connect proposal is for, for example `https://shop.example`. Normalized like a mandate counterparty (scheme and host in lower case, default port and path dropped). A value that is not a valid origin makes only `ttt-pay connect` stop (exit 1, before any network call, unless `--counterparty` is given). The pay tool and `mandate receive` ignore this setting |
 | `TTT_WORKSPACE_ROOT` | optional | Validated like the Guard's. Payment decisions do not use it |
 | `TTT_RELAY_ORIGIN` | ask, notice | Origin of the Relay that carries the approval challenge. Also used by `mandate receive` |
 | `TTT_WALLET_URL` | ask, notice | Wallet URL used to build the approval link |
