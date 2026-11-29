@@ -67,23 +67,23 @@ Hard constraint: `packages/guard/src/agent-cli/bind.ts`, `packages/pay/src/cli/m
 - [x] 4. Checkpoint - Seal, Guard wire and Wallet gate
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 5. Wallet: Connect flow
-  - [ ] 5.1 Add scan routing, route and messages
+- [x] 5. Wallet: Connect flow
+  - [x] 5.1 Add scan routing, route and messages
     - `apps/wallet/src/ui/scan-input.ts`: add `connect` and `connect_invalid` kinds, routed for text starting with `CONNECT_PAYLOAD_PREFIX`; Bind and Mandate routing unchanged
     - Add a small `pending-connect.ts` module mirroring the existing `pending-*.ts` modules
     - `apps/wallet/src/ui/router.ts`: add `'connect'` to `ROUTES`
     - `apps/wallet/src/ui/messages.ts`: add the English `connectUi` block (`whosKnocking`, `connectButton(maxPerDay)`, `needPerson`, `connectedLimitsMissing`, `tryAgain`, `connectedSuccess(agent, maxPerDay)`, reuse existing host and own-key texts)
     - _Requirements: 3.9, 12.1_
 
-  - [ ] 5.2 Create `apps/wallet/src/flows/connect.ts` with `prepareConnectOffer` and `validateConnectForm`
+  - [x] 5.2 Create `apps/wallet/src/flows/connect.ts` with `prepareConnectOffer` and `validateConnectForm`
     - `prepareConnectOffer(payload, hosts, ownerDid, hasPerson, now)`: pure; decode, check Allowed_Hosts, no own key (agent DID differs from Owner_DID), person exists, run `validateMandateForm` on the proposed limits; return `ConnectOffer` or a `ConnectOfferError`
-    - `validateConnectForm`: wraps `validateMandateForm` and adds the rules that validity is 1 to 90 days and `notAfter` is not after the binding expiry; do not change `validateMandateForm`
+    - `validateConnectForm`: wraps `validateMandateForm` and adds the rules that validity is 7, 30 or 90 days (otherwise the field `validity`) and that `notBefore = now` and `notAfter = now + days` are derived, not typed; do not change `validateMandateForm`
     - Treat every payload value as untrusted
     - _Requirements: 6.7, 6.8, 6.9, 6.11, 6.12, 6.13, 6.15, 7.2, 10.10, 10.11_
 
-  - [ ] 5.3 Implement `deliverConnect` in `apps/wallet/src/flows/connect.ts`
+  - [x] 5.3 Implement `deliverConnect` in `apps/wallet/src/flows/connect.ts`
     - Request one grant for `['binding','mandate']`, or `['binding','mandate','revocation-list']` when `firstListDue` is true
-    - Take one clock reading; compute binding expiry and mandate expiry from it so the mandate never outlives the binding
+    - Take one clock reading; compute binding expiry and mandate `notAfter` (`now + days`, same days) from it so the mandate never outlives the binding
     - Order: sign binding via `issueOwnerBinding(args, deps, grant)`, post to the Binding_Offer, sign mandate, post to the Mandate_Offer, then `publishOnFirstMandate` when due
     - Write private `postCredential` and mandate sign-and-store helpers locally; do not import or edit `mandate-offer.ts` or `bind-agent.ts` internals
     - Pass `sharePerson` through to the mandate delivery credential
@@ -91,27 +91,27 @@ Hard constraint: `packages/guard/src/agent-cli/bind.ts`, `packages/pay/src/cli/m
     - A first-list publish failure keeps both credentials and is reported like the Mandate flow
     - _Requirements: 7.3, 7.4, 8.4, 8.5, 8.6, 8.9, 8.11, 8.12, 8.13, 9.1, 9.2, 9.5, 9.6, 9.7, 9.9, 10.7, 10.9_
 
-  - [ ] 5.4 Implement `retryConnectMandate` in `apps/wallet/src/flows/connect.ts`
+  - [x] 5.4 Implement `retryConnectMandate` in `apps/wallet/src/flows/connect.ts`
     - Re-run `prepareConnectOffer` checks, then request one new grant: `['mandate','revocation-list']` when `firstListDue` is true, else `['mandate']`
     - Sign and post the mandate for the same Mandate_Offer; never sign or post the binding again; call `publishOnFirstMandate` with that grant when due
     - Map an expired or used Mandate_Offer to the instruction to run `ttt-pay mandate receive`
     - Release the grant exactly once
     - _Requirements: 6.14, 9.3, 9.4_
 
-  - [ ] 5.5 Write property test for scan routing
+  - [x] 5.5 Write property test for scan routing
     - Extend `apps/wallet/src/ui/scan-input.property.test.ts`
     - **Property 8: Scan routing classifies by prefix and validity, exhaustively**
     - **Property 7 (routing half): bind and mandate texts route as before**
     - **Validates: Requirements 3.9, 11.1, 11.2**
 
-  - [ ] 5.6 Write property tests for offer preparation and limits
+  - [x] 5.6 Write property tests for offer preparation and limits
     - Create `apps/wallet/src/flows/connect.prepare.property.test.ts`
     - **Property 11: Proposed limits are validated exactly as if typed**
     - **Property 12: An unreadable Connect_Payload or an untrusted field never reaches a signature** (preparation half)
-    - **Property 13: Validity is capped at 90 days and at the Limits_Form's own end-date rule**
+    - **Property 13: Validity is one of 7, 30 or 90 days and the end date is derived**
     - **Validates: Requirements 6.7, 6.8, 6.9, 6.11, 6.12, 6.13, 6.15, 10.10, 10.11, 13.1, 13.2, 13.7, 13.8**
 
-  - [ ] 5.7 Write property tests for `deliverConnect`
+  - [x] 5.7 Write property tests for `deliverConnect`
     - Create `apps/wallet/src/flows/connect.deliver.property.test.ts` using the existing fake fetch, `GrantLedger` and key store doubles
     - **Property 17: The Connect_Grant is released exactly once, whatever fails**
     - **Property 18: Binding delivery failure is cleaned up only on the Connect path** (include the old `deliverBinding` path as the contrast case)
@@ -119,35 +119,35 @@ Hard constraint: `packages/guard/src/agent-cli/bind.ts`, `packages/pay/src/cli/m
     - **Property 23: No secret ever appears in Connect's output** (Wallet half)
     - **Validates: Requirements 8.9, 8.11, 8.12, 9.1, 9.7, 9.8, 10.7, 10.9, 12.3, 12.5, 13.3, 13.4, 13.9, 13.11**
 
-  - [ ] 5.8 Write property test for "Try Again"
+  - [x] 5.8 Write property test for "Try Again"
     - Create `apps/wallet/src/flows/connect.retry.property.test.ts`
     - **Property 19: "Try Again" only ever re-signs the mandate**
     - **Property 12 (retry half): host and own-key checks re-run on the retry path**
     - **Validates: Requirements 6.14, 9.2, 9.3, 9.4, 13.7, 13.8**
 
-- [ ] 6. Wallet: Connect screen
-  - [ ] 6.1 Create `apps/wallet/src/ui/screens/Connect.tsx`
+- [x] 6. Wallet: Connect screen
+  - [x] 6.1 Create `apps/wallet/src/ui/screens/Connect.tsx`
     - Title, large Agent_Fingerprint, spending limits card with Edit, "Share my name" switch (ON by default, shown only with an unexpired Person_Credential), and the button `Connect · up to {max per day} a day`; no "I checked" box
-    - Edit opens the existing mandate form fields filled with the proposed values, validated with `validateConnectForm`
+    - Edit opens a sheet with the amount and counterparty fields filled with the proposed values and a 7/30/90-day validity choice (default 90, no free number input, no end-date input), validated with `validateConnectForm`
     - Run `prepareConnectOffer` checks on mount; show "host not allowed", own-key, no-owner-key, no-person and unreadable-code states and keep the button disabled
     - On tap call `deliverConnect`; on mandate-stage failure show "Connected, but your limits didn't arrive." and a "Try again" button wired to `retryConnectMandate`; on success show the agent and max per day
     - Do not edit `MandateForm.tsx`; reuse its exported field helpers
     - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.8, 6.10, 6.12, 6.13, 6.14, 7.1, 7.2, 7.5, 9.2, 9.6, 12.1_
 
-  - [ ] 6.2 Wire the screen into the app
+  - [x] 6.2 Wire the screen into the app
     - `apps/wallet/src/ui/screens/Scan.tsx`: add the `connect` branch in `openScanned` (store text with `setPendingConnect`, navigate to the `connect` route) and show the unreadable-code message for `connect_invalid`
     - Register the `connect` route where the other screens are mounted
     - Leave the Bind and Mandate branches and screens unchanged
     - _Requirements: 3.9, 6.9, 11.3_
 
-  - [ ] 6.3 Write screen tests
+  - [x] 6.3 Write screen tests
     - Create `apps/wallet/src/ui/screens/Connect.test.tsx` for layout order, Edit flow, no "I checked" box, Try Again wiring and success text
     - Create `apps/wallet/src/ui/screens/Connect.property.test.tsx`
     - **Property 14: Share-my-name reflects exactly the Wallet's unexpired person credentials**
     - **Property 11 (screen half): invalid limits keep the Connect button disabled and name the field**
     - **Validates: Requirements 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.8, 6.10, 7.1, 7.2, 7.3, 7.4, 7.5, 9.5, 9.6, 9.9**
 
-- [ ] 7. Checkpoint - Wallet Connect complete
+- [x] 7. Checkpoint - Wallet Connect complete
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 8. Pay: `TTT_SHOP_ORIGIN` setting
@@ -165,7 +165,7 @@ Hard constraint: `packages/guard/src/agent-cli/bind.ts`, `packages/pay/src/cli/m
 - [ ] 9. Pay: `ttt-pay connect` command
   - [ ] 9.1 Create `packages/pay/src/cli/connect.ts` with `runConnect` and `connectCommand`
     - Check agent key, relay origin, payer address and limits before any network call; exit 1 for missing key, relay, counterparty or invalid limits, exit 2 for malformed flags
-    - Defaults: counterparty from `TTT_SHOP_ORIGIN`, 20000 and 100000 base units, 90 days; flags `--counterparty`, `--max-per-payment`, `--max-per-day`, `--days`, `--relay`, `--owner`; integer base-unit conversion without floats; no interactive limit questions
+    - Defaults: counterparty from `TTT_SHOP_ORIGIN`, 20000 and 100000 base units, 90 days; `--days` accepts only 7, 30 or 90 (anything else exits 2); flags `--counterparty`, `--max-per-payment`, `--max-per-day`, `--days`, `--relay`, `--owner`; integer base-unit conversion without floats; no interactive limit questions
     - Post the Binding_Offer then the Mandate_Offer, each with its own 32-byte Pairing_Code kept in memory only
     - Show the QR (lazy `qrcode`, text fallback), the one-line Connect_Payload and the Agent_Fingerprint
     - Poll each offer every 2 seconds with one 300-second deadline counted from the post time; verify the binding as `bind.ts` does, confirm via `--owner` or `y` within 60 seconds, write `binding.json` (same format, mode `0o600`), then accept the mandate with `acceptCredential`

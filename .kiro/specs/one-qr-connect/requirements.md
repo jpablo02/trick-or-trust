@@ -49,7 +49,7 @@ Out of scope: push notifications, the installer, renaming words across the app, 
 - **sharePerson**: The boolean option of `deliverMandate` in `apps/wallet/src/flows/mandate-offer.ts` that says whether the mandate discloses the Owner's name.
 - **Base_Units**: Integer USDC base units (6 decimals). 20000 is 0.02 USDC.
 - **Connect_Screen**: The new Wallet screen that opens from a scanned Connect_Payload.
-- **Limits_Form**: The existing Wallet mandate form that the Edit button opens.
+- **Limits_Form**: On the Connect path, the Connect Edit sheet that the Edit button opens: the amounts, the counterparty and a validity choice of 7, 30 or 90 days. It has no free number input for days and no end-date input. The old Mandate screen keeps its own form (`MandateForm.tsx`) unchanged.
 - **Unlock_Gate**: The Wallet module in `apps/wallet/src/unlock/gate.ts` that requests one passkey check and mints a grant.
 - **Grant**: The object minted after one passkey check. Its time to live is 60 seconds.
 - **Connect_Grant**: A Grant minted for the steps `['binding','mandate']` or `['binding','mandate','revocation-list']`.
@@ -88,9 +88,9 @@ Out of scope: push notifications, the installer, renaming words across the app, 
 3. WHERE the flag `--counterparty <origin>` is given, THE Connect_Command SHALL use that origin, in Canonical_Origin form, as the counterparty.
 4. WHERE the flag `--max-per-payment <usdc>` is given, THE Connect_Command SHALL use that amount as the maximum per payment.
 5. WHERE the flag `--max-per-day <usdc>` is given, THE Connect_Command SHALL use that amount as the maximum per day.
-6. WHERE the flag `--days <n>` is given, THE Connect_Command SHALL use that number as the validity in days.
-7. IF a flag value is malformed, THEN THE Connect_Command SHALL write a usage message to the error output and exit with code 2 before any network call.
-8. IF the maximum per payment is greater than the maximum per day, or any amount is zero, or the validity is outside 1 to 90 days, THEN THE Connect_Command SHALL write a message that names the offending value and exit with code 1 before any network call.
+6. WHERE the flag `--days <n>` is given, THE Connect_Command SHALL accept only the values 7, 30 and 90 and SHALL use that number as the validity in days.
+7. IF a flag value is malformed, including a `--days` value other than 7, 30 or 90, THEN THE Connect_Command SHALL write a usage message to the error output and exit with code 2 before any network call.
+8. IF the maximum per payment is greater than the maximum per day, or any amount is zero, THEN THE Connect_Command SHALL write a message that names the offending value and exit with code 1 before any network call.
 9. THE Connect_Command SHALL convert every USDC amount to integer Base_Units without floating-point arithmetic.
 10. THE Connect_Command SHALL ask no interactive question about limits.
 11. THE Pay configuration SHALL accept the optional setting `TTT_SHOP_ORIGIN` from the environment or the Guard_Env_File and SHALL normalize it to Canonical_Origin form.
@@ -151,18 +151,18 @@ Out of scope: push notifications, the installer, renaming words across the app, 
 1. WHEN the Wallet scans a valid Connect_Payload, THE Connect_Screen SHALL show, from top to bottom: the title "Who's knocking at your door?", the Agent_Fingerprint in a large size, a spending limits card, the "Share my name" switch, and the button "Connect · up to {max per day} a day".
 2. THE Connect_Screen SHALL fill {max per day} with the maximum per day of the limits currently shown, formatted in USDC.
 3. THE spending limits card SHALL show the counterparty, the maximum per payment, the maximum per day and the validity in days, and SHALL offer an Edit button.
-4. WHEN the Owner taps Edit, THE Connect_Screen SHALL open the Limits_Form filled with the proposed values.
-5. WHEN the Owner saves the Limits_Form, THE Connect_Screen SHALL show the saved values in the spending limits card and SHALL use them for the mandate.
+4. WHEN the Owner taps Edit, THE Connect_Screen SHALL open the Limits_Form filled with the proposed values, with the validity shown as three buttons (7, 30 and 90 days) and the proposed validity selected.
+5. WHEN the Owner saves the Limits_Form, THE Connect_Screen SHALL show the saved values in the spending limits card and SHALL use them for the mandate and the binding.
 6. THE Connect_Screen SHALL show no "I checked" box.
 7. WHEN the Wallet decodes a Connect_Payload, THE Wallet SHALL validate the Proposed_Limits with `validateMandateForm` as if the Owner had typed them.
-8. IF the Proposed_Limits fail `validateMandateForm`, THEN THE Connect_Screen SHALL show which field is invalid, SHALL disable the Connect button until the Owner fixes the values in the Limits_Form, and SHALL never sign the invalid values.
+8. IF the Proposed_Limits fail `validateMandateForm`, THEN THE Connect_Screen SHALL show which field is invalid, SHALL disable the Connect button until the Owner fixes the values in the Limits_Form (for a validity other than 7, 30 or 90, the Owner picks one of the three buttons), and SHALL never sign the invalid values.
 9. IF the scanned text is not a valid Connect_Payload, THEN THE Wallet SHALL show a message that the code could not be read and SHALL sign nothing.
 10. IF the Wallet has no Owner key, THEN THE Connect_Screen SHALL tell the Owner to set up the Wallet first and SHALL sign nothing.
 11. THE Wallet SHALL treat the Connect_Payload as untrusted input and SHALL take no value from it into a signed credential without validation.
 12. IF the relay origin in the Connect_Payload is not in the Allowed_Hosts, THEN THE Connect_Screen SHALL show the message "host not allowed" and THE Wallet SHALL sign nothing.
 13. IF the agent DID in the Connect_Payload equals the Owner_DID, THEN THE Connect_Screen SHALL refuse the Connect and THE Wallet SHALL sign nothing.
 14. THE Connect_Screen SHALL run the checks of criteria 12 and 13 before it enables the Connect button, and THE Wallet SHALL run them again on the "Try again" path of Requirement 9.
-15. THE Connect_Screen SHALL accept only a validity of 1 to 90 days, which is the binding lifetime cap of Requirement 10, and the Connect button SHALL stay disabled while the validity shown is outside that range.
+15. THE Connect_Screen SHALL accept only a validity of 7, 30 or 90 days (default 90), all within the binding lifetime cap of Requirement 10. IF the `days` value of the Connect_Payload is not 7, 30 or 90, THEN THE Connect_Screen SHALL count it as invalid limits, SHALL name the field "validity", and SHALL keep the Connect button disabled until the Owner picks one of the three choices in the Limits_Form. THE Connect_Screen SHALL offer no free number input and no end-date input for the validity.
 
 ### Requirement 7: Share my name
 
@@ -194,7 +194,7 @@ Out of scope: push notifications, the installer, renaming words across the app, 
 10. THE Wallet SHALL keep the Grant time to live at 60 seconds.
 11. WHEN a Connect ends in success or in any failure, THE Connect caller in the Wallet SHALL release the Connect_Grant exactly once, since `issueOwnerBinding` does not release a Grant it received (criterion 7).
 12. IF the Connect_Grant is expired, used for a different step, or already spent, THEN THE Wallet SHALL refuse to sign and SHALL report that the passkey check must be repeated.
-13. THE Wallet SHALL use the validity shown on the Connect_Screen (90 days by default) for the binding created by Connect.
+13. THE Wallet SHALL use the validity shown on the Connect_Screen (7, 30 or 90 days, 90 by default) as the lifetime of the binding created by Connect and as the lifetime of the mandate created by Connect.
 14. WHEN `issueOwnerBinding` receives no Grant, THE Wallet SHALL keep releasing the Grant it requested, as before.
 
 ### Requirement 9: Partial failure in the Wallet
@@ -227,9 +227,9 @@ Out of scope: push notifications, the installer, renaming words across the app, 
 6. A test SHALL prove that `verifyBinding`, the Guard `loadBinding`, THE Pay_CLI and THE Gatekeeper accept a valid binding with a lifetime of 90 days, because only `issueBinding` caps the lifetime today.
 7. THE mandate that Connect creates SHALL expire no later than the binding that Connect creates.
 8. FOR ALL binding lifetimes from 1 second to 90 days, signing then verifying a binding SHALL succeed, and FOR ALL lifetimes above 90 days it SHALL fail.
-9. THE Wallet SHALL compute the binding expiry and the mandate expiry of a Connect from the same clock reading, because no rule in the Seal, Pay or the Gatekeeper enforces criterion 7.
-10. THE Limits_Form opened from the Connect_Screen SHALL not allow an end date after the binding expiry.
-11. THE validity shown and validated on the Connect_Screen SHALL respect the 90-day cap of criterion 2 and the end date rule of criterion 10.
+9. THE Wallet SHALL compute `notBefore`, the binding expiry and the mandate expiry (`notAfter`) of a Connect from the same single clock reading, using the same number of days for both, because no rule in the Seal, Pay or the Gatekeeper enforces criterion 7.
+10. THE Limits_Form opened from the Connect_Screen SHALL offer no end-date input. THE Wallet SHALL derive the mandate end date as `notAfter = now + days` and SHALL set `notBefore = now`, so that the mandate end date is never after the binding expiry.
+11. THE validity shown and validated on the Connect_Screen SHALL be one of 7, 30 or 90 days, which respects the 90-day cap of criterion 2, and the mandate end date SHALL follow the derivation rule of criterion 10.
 
 ### Requirement 11: Existing flows keep working
 

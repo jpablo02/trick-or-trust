@@ -8,6 +8,7 @@ import { Agents } from './ui/screens/Agents.js';
 import { Approve } from './ui/screens/Approve.js';
 import { Bind } from './ui/screens/Bind.js';
 import { Challenges } from './ui/screens/Challenges.js';
+import { Connect } from './ui/screens/Connect.js';
 import { Credentials } from './ui/screens/Credentials.js';
 import { Identity } from './ui/screens/Identity.js';
 import { MandateForm } from './ui/screens/MandateForm.js';
@@ -26,6 +27,7 @@ const SCREENS: Record<Route, () => JSX.Element> = {
   challenges: Challenges,
   approve: Approve,
   mandate: MandateForm,
+  connect: () => <Connect />,
   agents: Agents,
   settings: Settings,
 };

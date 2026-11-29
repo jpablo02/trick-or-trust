@@ -98,11 +98,11 @@ This keeps `issueOwnerBinding`'s pre-existing behavior **exactly** unchanged whe
 
 Only `issueBinding` enforces `MAX_BINDING_MS` today; `verifyBinding`, the Guard's `loadBinding`, the Pay_CLI and the Gatekeeper accept whatever lifetime a credential already carries. Raising the Seal constant to 90 days therefore only changes what *new* bindings may be issued — every consumer already accepts a binding of any (non-expired) lifetime, so Requirement 10.6 is a confirmation test, not a code change in those four consumers.
 
-`apps/wallet/src/flows/binding.ts`'s `issueOwnerBinding` validity check (`validityDays !== 1 && !== 7 && !== 30`) is widened to accept `90` as a fourth value. The existing Bind screen keeps offering only 1/7/30 (Requirement 10.5); Connect is the only caller that can pass `90`.
+`apps/wallet/src/flows/binding.ts`'s `issueOwnerBinding` validity check (`validityDays !== 1 && !== 7 && !== 30`) is widened to accept `90` as a fourth value. The existing Bind screen keeps offering only 1/7/30 (Requirement 10.5); Connect is the only caller that can pass `90`. Connect itself passes only 7, 30 or 90; `issueOwnerBinding` still accepts 1, 7, 30 and 90 and is otherwise unchanged.
 
 ### Mandate must not outlive its binding
 
-No existing rule ties a mandate's `notAfter` to its binding's `expiresAt` — `validateMandateForm` only checks `notAfter > notBefore` and `notAfter > now`. Connect adds this rule only in the Wallet (not the Seal, Pay or Gatekeeper, per the requirements): the Connect flow computes both `expiresAt` values from one `clock()` reading taken once at the top of the signing sequence, and the Limits_Form opened from the Connect_Screen additionally rejects any `notAfter` after that binding expiry (independent of `validateMandateForm`'s own checks, layered on top in the Connect_Screen component, the same way the existing `MandateForm.tsx` layers `invalid` field highlighting on top of the pure `validateMandateForm`).
+No existing rule ties a mandate's `notAfter` to its binding's `expiresAt` — `validateMandateForm` only checks `notAfter > notBefore` and `notAfter > now`. Connect adds this rule only in the Wallet (not the Seal, Pay or Gatekeeper, per the requirements): the Connect flow takes one `clock()` reading `now` once at the top of the signing sequence and uses the same chosen `days` (7, 30 or 90) for both credentials: binding `expiresAt = now + days`, mandate `notBefore = now` and `notAfter = now + days`. The Connect Edit sheet has no `notAfter` input, so the mandate can never outlive the binding by construction; `notAfter` is derived, not typed. The old `MandateForm.tsx` and its end-date input are unchanged.
 
 ## Components and Interfaces
 
@@ -123,7 +123,7 @@ export interface ConnectPayload {
   counterparty: string;   // canonical origin
   maxPerPayment: string;  // integer base units, as decimal text (no float round-trip risk)
   maxPerDay: string;      // integer base units, as decimal text
-  days: string;           // integer 1..90, as decimal text
+  days: string;           // decimal text, exactly "7", "30" or "90"
 }
 
 export type ConnectPayloadError =
@@ -137,7 +137,7 @@ export function decodeConnectPayload(input: unknown):
   | { ok: false; error: ConnectPayloadError };
 ```
 
-Field names (`v=1&did=&relay=&bid=&mid=&payer=&cp=&maxpp=&maxpd=&days=`) are percent-encoded exactly like the two existing wire modules; an unknown query field on decode is **ignored**, not rejected (Requirement 3.5 — this one differs deliberately from `bind-payload.ts`/`mandate-payload.ts`, which reject any unknown field, so that a later spec's push-notification fields do not break `v=1` decoders — matching the explicit "out of scope... A later spec adds optional push-notification fields" note in the requirements). Amounts and days travel as decimal-digit strings (not JSON numbers) so the payload has no floating-point encoding at all; the Connect_Command computes them as integers before encoding (Requirement 2.9) and the Wallet parses them back with the same integer parser used for mandate amounts (`parseUsdc`'s base-unit path, or a plain `/^\d+$/` parse for `days`).
+Field names (`v=1&did=&relay=&bid=&mid=&payer=&cp=&maxpp=&maxpd=&days=`) are percent-encoded exactly like the two existing wire modules; an unknown query field on decode is **ignored**, not rejected (Requirement 3.5 — this one differs deliberately from `bind-payload.ts`/`mandate-payload.ts`, which reject any unknown field, so that a later spec's push-notification fields do not break `v=1` decoders — matching the explicit "out of scope... A later spec adds optional push-notification fields" note in the requirements). Amounts and days travel as decimal-digit strings (not JSON numbers) so the payload has no floating-point encoding at all; the Connect_Command computes them as integers before encoding (Requirement 2.9) and the Wallet parses them back with the same integer parser used for mandate amounts (`parseUsdc`'s base-unit path, or a plain `/^\d+$/` parse for `days`, followed by the check that it is 7, 30 or 90; the wire module itself only requires decimal digits for `days`, and the Wallet treats any other value as invalid limits, see section 9).
 
 `bind-payload.ts` and `mandate-payload.ts` are **not modified**. `packages/guard/src/wire/index.ts` adds one export block for the new module, following the existing pattern (Requirement 3.8).
 
@@ -172,7 +172,7 @@ export interface ConnectOffer {
 export type ConnectOfferError =
   | 'invalid_qr' | 'host_not_allowed' | 'no_owner' | 'own_key' | 'no_person' | 'invalid_limits';
 
-/** Pure. Requirements 6.7, 6.9, 6.12, 6.13. Runs host/own-key checks and validateMandateForm
+/** Pure. Requirements 6.7, 6.9, 6.12, 6.13, 6.15. Builds `proposedLimits` from the payload with `notBefore = now`, `notAfter = now + days` (days must be 7, 30 or 90, else `invalid_limits` naming `validity`). Runs host/own-key checks and validateMandateForm
  *  before anything can be enabled in the UI, and again (same function) on the Try Again path. */
 export function prepareConnectOffer(
   payload: string,
@@ -314,7 +314,7 @@ export const connectCommand: CommandHandler;
 
 The following are private today in `packages/guard/src/agent-cli/bind.ts` and `packages/pay/src/cli/mandate-receive.ts` and are **not** extracted or exported. `connect.ts` carries its own small copies: `postOffer`, `pollCredential`, the owner-confirmation prompt (`confirm`), the `0o600` binding file mode, the post/poll request timeouts and the 32-byte Pairing_Code draw. `bind.ts`, `mandate-receive.ts` and the Guard's `bind-messages.ts` are byte-for-byte unchanged (Requirements 11.1, 11.2); the Connect wording lives in the new `CONNECT_MESSAGES`. Sequencing:
 
-1. Validate everything local (key, relay origin, limits flags/env) — no network call on any failure (Requirement 1.1–1.3, 2.7, 2.8, 2.12, 2.13).
+1. Validate everything local (key, relay origin, limits flags/env) — no network call on any failure (Requirement 1.1–1.3, 2.7, 2.8, 2.12, 2.13). Flag parsing accepts `--days` only as 7, 30 or 90 (default 90); any other value (`0`, `1`, `45`, `91`, `abc`, `7.5`, empty) is a malformed flag: usage message and exit code 2 (Requirement 2.6, 2.7). Exit code 1 stays for the amount rules (zero amount, max per payment above max per day) and the missing or invalid counterparty (Requirement 2.8, 2.12, 2.13).
 2. Post the Binding_Offer, then the Mandate_Offer, each with its own 32-random-byte pairing code (Requirement 1.4).
 3. Encode and show the Connect_Payload as a QR (via the same `guardQrRenderer`-style lazy `qrcode` resolution `mandate-receive.ts` uses) and as one text line, plus the Agent_Fingerprint (Requirement 1.6, 1.7).
 4. Poll the Binding_Offer (`CONNECT_POLL_INTERVAL_MS`/`CONNECT_TIMEOUT_MS`, deadline counted from the first offer's post time — Requirement 4.1, 4.10); on arrival, verify with the Seal's `verifyBinding` with the same checks as `bind.ts`'s private `verify`, check subject/cnf, confirm via `--owner` or interactively (local prompt and fingerprint-mismatch text in `CONNECT_MESSAGES`, worded like the Bind_Command's), then write `binding.json` with the same `BindingFile`/`STORE_FORMAT_VERSION` and a local `0o600` mode, in the same file format as `bind.ts` (Requirement 4.2–4.7).
@@ -328,7 +328,8 @@ The following are private today in `packages/guard/src/agent-cli/bind.ts` and `p
 A new screen, structurally similar to `MandateOffer` in `MandateForm.tsx` but with the binding step folded in and no "I checked" boxes (Requirement 6.6):
 
 - Title "Who's knocking at your door?", `Agent_Fingerprint` (derived via the Seal's `ownerFingerprint`, same helper the Guard CLI uses — exported from `@trick-or-trust/seal` already), a spending-limits card (counterparty, max/payment, max/day, validity in days, Edit button), the "Share my name" switch (reusing `findSharablePerson`/`hasUnexpiredPerson` exactly as `MandateOffer` and `bind-agent.ts` do), and the `Connect · up to {max/day} a day` button (Requirement 6.1–6.3).
-- Edit opens the existing `MandateForm`'s field block (`MandateFields`, `toMandateInput`, `toLocalInput`/`fromLocalInput`) pre-filled from the decoded Proposed_Limits, with one addition: the `notAfter` input's effective maximum is clamped to `min(binding expiry, now + 90 days)` so the Owner cannot type a date past either cap (Requirement 6.15, 10.10) — implemented as an extra `fields.push('notAfter')` branch inside a small `validateConnectForm` wrapper around `validateMandateForm`, not inside `validateMandateForm` itself (so the Seal/flows/mandate.ts rule stays unchanged for the old Mandate screen, Requirement 11.3).
+- Edit opens a Connect-specific Edit sheet (the amount and counterparty fields of the existing `MandateForm` field block, reused as is, pre-filled from the decoded Proposed_Limits) with the validity shown as three buttons, 7, 30 and 90 days, the proposed value selected (Requirement 6.4, 6.15). The sheet has no free number input for days and no `notAfter` input (Requirement 10.10). A small `validateConnectForm(form, days, now)` wrapper, local to the Connect module, requires `days` to be 7, 30 or 90 (otherwise it returns the field `validity`), derives `notBefore = now` and `notAfter = now + days * 86_400_000` (one clock reading, the same `days` as the binding) and then calls `validateMandateForm` unchanged on the derived form. `validateMandateForm`, `MandateForm.tsx` and the old Mandate screen are not modified (Requirement 11.3).
+- A `days` value in the Connect_Payload other than 7, 30 or 90 makes `prepareConnectOffer` return `invalid_limits` with the field `validity` named; the Connect button stays disabled and the Owner picks one of the three buttons in the Edit sheet (Requirement 6.8, 6.15).
 - `prepareConnectOffer`'s checks (hosts, own-key, person existence) run on mount (before the Connect button can ever be enabled) and again inside `retryConnectMandate`'s call path on "Try Again" (Requirement 6.14).
 - On tap, requests one `Connect_Grant` for `['binding','mandate']` or `['binding','mandate','revocation-list']` depending on `firstListDue(store)` (Requirement 8.5, 8.6), then calls `deliverConnect`.
 - On a mandate-stage-only failure, shows "Connected, but your limits didn't arrive." with a "Try Again" button wired to `retryConnectMandate` (Requirement 9.2–9.4). Try Again re-runs the host and own-key checks, re-reads `firstListDue(store)`, asks for one new passkey check (`['mandate','revocation-list']` when the first list is still due, `['mandate']` otherwise) and publishes the first list through `publishOnFirstMandate` like the Mandate screen.
@@ -352,13 +353,13 @@ Each property below is implemented as one `fast-check` test (minimum 100 runs) t
 
 ### Property 1: Connect_Command fails closed before any network call
 
-For any combination of a missing/unreadable/undecryptable agent key, a missing/invalid relay origin, or limits that fail the Requirement 2.8 rules (amount of zero, max-per-payment exceeding max-per-day, or validity outside 1–90 days), `runConnect` performs zero network calls and returns a non-zero exit code naming the offending check.
+For any combination of a missing/unreadable/undecryptable agent key, a missing/invalid relay origin, or limits that fail the Requirement 2.8 rules (amount of zero, max-per-payment exceeding max-per-day, or a `--days` flag other than 7, 30 or 90), `runConnect` performs zero network calls and returns a non-zero exit code naming the offending check: exit code 2 for a malformed flag including `--days` outside {7, 30, 90}, exit code 1 for the amount rules and the other local checks.
 
 **Validates: Requirements 1.1, 1.2, 1.3, 2.7, 2.8, 2.12, 2.13**
 
 ### Property 2: Limits flags override defaults exactly
 
-For any well-formed `--counterparty`, `--max-per-payment`, `--max-per-day` and `--days` values (independently present or absent), the Proposed_Limits field the Connect_Payload carries equals the flag's value when given, and the documented default (Library_Origin, 20000, 100000, 90) otherwise.
+For any well-formed `--counterparty`, `--max-per-payment`, `--max-per-day` values and any `--days` value in {7, 30, 90} (independently present or absent), the Proposed_Limits field the Connect_Payload carries equals the flag's value when given, and the documented default (Library_Origin, 20000, 100000, 90) otherwise. For any `--days` value outside {7, 30, 90}, `runConnect` exits with code 2 before any network call.
 
 **Validates: Requirements 2.1, 2.2, 2.3, 2.4, 2.5, 2.6**
 
@@ -412,9 +413,9 @@ For any failure injected at any one of: offer posting, binding poll timeout, bin
 
 ### Property 11: Proposed limits are validated exactly as if typed
 
-For any decoded `ConnectPayload` limits fields (valid or invalid per `validateMandateForm`'s existing rules), the Connect_Screen's acceptance of those limits is identical to calling `validateMandateForm` directly on the equivalent `PaymentMandateForm`, and for any invalid result the specific failing field(s) are named and the Connect button stays disabled.
+For any decoded `ConnectPayload` limits fields whose `days` is 7, 30 or 90, the Connect_Screen's acceptance of those limits is identical to calling `validateMandateForm` directly on the equivalent `PaymentMandateForm` (with `notBefore = now`, `notAfter = now + days`), and for any invalid result the specific failing field(s) are named and the Connect button stays disabled. For any `days` value other than 7, 30 or 90, the field `validity` is named and the Connect button stays disabled.
 
-**Validates: Requirements 6.7, 6.8**
+**Validates: Requirements 6.7, 6.8, 6.15**
 
 ### Property 12: An unreadable Connect_Payload or an untrusted field never reaches a signature
 
@@ -422,9 +423,9 @@ For any text that is not a valid Connect_Payload (arbitrary strings, or any of P
 
 **Validates: Requirements 6.9, 6.11, 6.12, 6.13, 6.14, 13.2, 13.7, 13.8**
 
-### Property 13: Validity is capped at 90 days and at the Limits_Form's own end-date rule
+### Property 13: Validity is one of 7, 30 or 90 days and the end date is derived
 
-For any proposed or edited validity value, the Connect_Screen enables the Connect button only when the resulting `notAfter` is at most 90 days from now **and** at most the Connect-created binding's own `expiresAt`; any value outside either bound keeps the button disabled.
+For any proposed or edited validity value, the Connect_Screen enables the Connect button only when the value is 7, 30 or 90; for any such value the mandate `notAfter` it uses equals `now + days`, which is at most the Connect-created binding's own `expiresAt`. Any other value keeps the button disabled. The Edit sheet offers no way to enter a `notAfter`.
 
 **Validates: Requirements 6.15, 10.10, 10.11**
 
@@ -472,13 +473,13 @@ For any lifetime from 1 second to 90 days (inclusive) with all other inputs vali
 
 ### Property 21: `issueOwnerBinding` accepts exactly {1, 7, 30, 90} days
 
-For any number, `issueOwnerBinding` proceeds to request a grant iff the number is one of 1, 7, 30 or 90; for any other number (including negative, zero, fractional, or very large values), it returns `invalid_validity` and never calls `gate.request`.
+For any number, `issueOwnerBinding` proceeds to request a grant iff the number is one of 1, 7, 30 or 90; for any other number (including negative, zero, fractional, or very large values), it returns `invalid_validity` and never calls `gate.request`. This is unchanged by the Connect choice of 7, 30 or 90: Connect passes only those three values, and the old Bind screen keeps 1, 7 and 30.
 
 **Validates: Requirements 10.3, 10.4**
 
 ### Property 22: A Connect-created mandate never outlives its Connect-created binding
 
-For any validity in days (1 to 90) and any clock reading taken once at the start of a Connect signing sequence, the mandate `expiresAt` the Wallet computes is less than or equal to the binding `expiresAt` computed from that same clock reading and the same validity.
+For any validity in days from {7, 30, 90} and any clock reading taken once at the start of a Connect signing sequence, the mandate `notBefore` equals that reading and the mandate `notAfter` equals `now + days`, which equals the binding `expiresAt` computed from that same clock reading and the same validity; so the mandate never outlives the binding.
 
 **Validates: Requirements 10.7, 10.9**
 
@@ -500,7 +501,7 @@ For any run of `runConnect` (success, every failure branch of Property 10, and a
 
 ## Testing Strategy
 
-- **Dual approach.** Unit/example tests cover concrete scenarios (default values, QR-render fallback, the four fixed day choices, usage text, UI layout/snapshot, call-order of the signing sequence) and integration points (polling against a fake `Network`/`Clock`, the five-consumer binding-lifetime check). Property tests (fast-check, ≥100 runs each, tagged `Feature: one-qr-connect, Property N`) cover every universal invariant in the Correctness Properties section.
+- **Dual approach.** Unit/example tests cover concrete scenarios (default values, QR-render fallback, the three fixed day choices 7/30/90, usage text, UI layout/snapshot, call-order of the signing sequence) and integration points (polling against a fake `Network`/`Clock`, the five-consumer binding-lifetime check). Property tests (fast-check, ≥100 runs each, tagged `Feature: one-qr-connect, Property N`) cover every universal invariant in the Correctness Properties section.
 - **Guard (`packages/guard`):** `connect-payload.property.test.ts` (Properties 5, 6) and `connect-payload.preservation.property.test.ts` alongside the existing `bind-payload`/`mandate-payload` preservation style (Property 7). No test is added or changed for `bind.ts`: it is not modified, and there is no shared offer/poll helper to test. (The gate step test for Property 15 lives in `apps/wallet`, see below.)
 - **Seal (`packages/seal`):** `binding.property.test.ts` extended with the new 90-day boundary (Property 20, folding in the existing 30-day boundary test's shape but with the new constant).
 - **Pay (`packages/pay`):** `config.property.test.ts` extended for `TTT_SHOP_ORIGIN` (Property 4); `connect.property.test.ts` and `connect.test.ts` for `runConnect` (Properties 1, 2, 3, 9, 10, 23 — using the same fake `Fs`/`Clock`/`Network`/`Stdin` seams `mandate-receive.test.ts` and `bind.test.ts` already use); `connect.messages.test.ts` (unit) for the exact retry/usage wording.

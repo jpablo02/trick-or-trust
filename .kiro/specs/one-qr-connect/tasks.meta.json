@@ -12,6 +12,22 @@
     "3.4 Write property tests for `issueOwnerBinding`": {
       "status": "passed",
       "lastRunTimestamp": 1795916123508
+    },
+    "5.5 Write property test for scan routing": {
+      "status": "passed",
+      "lastRunTimestamp": 1795917279385
+    },
+    "5.6 Write property tests for offer preparation and limits": {
+      "status": "passed",
+      "lastRunTimestamp": 1795917342019
+    },
+    "5.8 Write property test for \"Try Again\"": {
+      "status": "passed",
+      "lastRunTimestamp": 1795917624742
+    },
+    "6.3 Write screen tests": {
+      "status": "passed",
+      "lastRunTimestamp": 1795918208700
     }
   },
   "executionHistory": {
@@ -214,6 +230,224 @@
         "executionId": "87bbf4cb-a71b-4f4c-941a-e4000240f95f",
         "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
         "timestamp": 1795916133477
+      }
+    ],
+    "5.1 Add scan routing, route and messages": [
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916743606
+      },
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916768061
+      },
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916853186
+      }
+    ],
+    "5.2 Create `apps/wallet/src/flows/connect.ts` with `prepareConnectOffer` and `validateConnectForm`": [
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916743824
+      },
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916853636
+      },
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916950993
+      }
+    ],
+    "5.3 Implement `deliverConnect` in `apps/wallet/src/flows/connect.ts`": [
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916744003
+      },
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916951630
+      },
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795917102909
+      }
+    ],
+    "5.4 Implement `retryConnectMandate` in `apps/wallet/src/flows/connect.ts`": [
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916744167
+      },
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795917103119
+      },
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795917196730
+      }
+    ],
+    "5.5 Write property test for scan routing": [
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916744917
+      },
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795917196968
+      },
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795917288529
+      }
+    ],
+    "5.6 Write property tests for offer preparation and limits": [
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916745702
+      },
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795917288859
+      },
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795917380536
+      }
+    ],
+    "5.7 Write property tests for `deliverConnect`": [
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916746501
+      },
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795917381067
+      },
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795917528866
+      }
+    ],
+    "5.8 Write property test for \"Try Again\"": [
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916747015
+      },
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795917529433
+      },
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795917634718
+      }
+    ],
+    "6.1 Create `apps/wallet/src/ui/screens/Connect.tsx`": [
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916747813
+      },
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795917635076
+      },
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795917824540
+      }
+    ],
+    "6.2 Wire the screen into the app": [
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916748623
+      },
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795917824710
+      },
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795918007970
+      }
+    ],
+    "6.3 Write screen tests": [
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916749398
+      },
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795918008161
+      },
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795918221364
+      }
+    ],
+    "7. Checkpoint - Wallet Connect complete": [
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916749908
+      },
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795918221844
+      },
+      {
+        "executionId": "d2565149-7646-4a9f-a4f8-134508b645b9",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795920841596
+      }
+    ],
+    "5. Wallet: Connect flow": [
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795917634844
+      }
+    ],
+    "6. Wallet: Connect screen": [
+      {
+        "executionId": "e2b12bd7-6797-4ffb-b630-afc52e665621",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795918221492
       }
     ]
   }

@@ -511,6 +511,30 @@ export const guardApproval = {
   declinedNotTold: 'Declined on this device, but your agent was not told. It may keep waiting.',
 } as const;
 
+/**
+ * Connect screen strings (one-qr-connect, Requirement 12.1). The host-not-allowed text is
+ * `paymentUi.hostNotAllowed` and the own-key text is `bindScreen.ownKey`; both are reused, not copied.
+ */
+export const connectUi = {
+  whosKnocking: "Who's knocking at your door?",
+  connectButton: (maxPerDay: string): string => `Connect · up to ${maxPerDay} a day`,
+  needPerson: 'Get your verified name first. Then this agent can connect. Nothing was signed.',
+  connectedLimitsMissing: "Connected, but your limits didn't arrive.",
+  tryAgain: 'Try again',
+  spendingLimits: 'Spending limits',
+  edit: 'Edit',
+  saveLimits: 'Save limits',
+  shareName: 'Share my name',
+  validity: 'Validity',
+  validityChoices: 'Valid for',
+  days: (n: string): string => `${n} days`,
+  invalidFields: (names: string): string => `These limits are not valid: ${names}. Nothing was signed.`,
+  offerGone: 'This request expired or was already used. Run ttt-pay mandate receive on the agent machine.',
+  connecting: 'Connecting with your passkey...',
+  connectedSuccess: (agent: string, maxPerDay: string): string =>
+    `Connected! ${agent} can pay up to ${maxPerDay} a day.`,
+} as const;
+
 /** PWA strings (task 19.1). Same word limits as `text` and `labels`. */
 export const pwaUi = {
   updateAvailable: 'A new version of the Wallet is ready.',
