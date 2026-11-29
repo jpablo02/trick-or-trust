@@ -209,10 +209,11 @@ Out of scope: push notifications, the installer, renaming words across the app, 
 3. WHEN the Owner taps "Try again", THE Wallet SHALL run the Allowed_Hosts check and the agent-DID check of Requirement 6, request a new passkey check, sign and post a mandate for the same Mandate_Offer, and SHALL NOT sign or post the binding again.
 4. IF the Mandate_Offer has expired or was already used, THEN THE Wallet SHALL tell the Owner to run `ttt-pay mandate receive` on the agent machine.
 5. IF the first revocation list publication fails after both credentials were delivered, THEN THE Wallet SHALL keep the binding and the mandate as delivered and SHALL report the publication failure in the same way as the existing Mandate flow does.
-6. WHEN both credentials were delivered, THE Wallet SHALL show a success message that names the connected agent and the maximum per day.
+6. WHEN both credentials were delivered, THE Wallet SHALL show the message "Sent! Now type y on your PC to finish connecting {agent}. It can pay up to {maxPerDay} a day.", because the agent is connected only after the Owner confirms on the PC.
 7. IF the delivery of the Connect binding fails, THEN THE Wallet SHALL delete the binding it stored in the Wallet for that Connect, so that the Agents list shows no agent that was not connected.
 8. THE Wallet SHALL keep the current behavior of the old Bind path, which does not delete the stored binding when delivery fails.
 9. WHEN the Connect succeeds, THE Wallet SHALL show the binding and the mandate in the Wallet exactly as they appear after the old Bind flow and the old Mandate flow.
+10. IF the post of the binding to the Binding_Offer returns status 404 or 409 (the Relay offer has expired or was already used; offers live 5 minutes), THEN THE Connect_Screen SHALL show the message "This QR code expired. Run ttt-pay connect again on your PC and scan the new one. Nothing was signed for the agent." and THE Wallet SHALL send nothing more. For any other binding failure, THE Connect_Screen SHALL keep the existing error message of criterion 1. THE Wallet function `deliverConnect` SHALL expose the HTTP status of a failed binding post, so that the Connect_Screen can tell 404 and 409 apart from other failures.
 
 ### Requirement 10: Binding lifetime of 90 days
 

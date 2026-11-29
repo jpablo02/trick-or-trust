@@ -185,7 +185,7 @@ export function prepareConnectOffer(
 export type DeliverConnectError =
   | { code: 'no_person' }
   | { code: 'binding_not_signed'; cause: BindingFlowError }
-  | { code: 'binding_rejected'; status: number }
+  | { code: 'binding_rejected'; status: number } // HTTP status of the failed binding post; 404/409 = expired or used offer (Requirement 9.10)
   | { code: 'binding_unreachable' }
   | { code: 'mandate_not_signed'; cause: MandateFlowError | 'invalid_form' }
   | { code: 'mandate_rejected'; status: number }
@@ -335,9 +335,10 @@ A new screen, structurally similar to `MandateOffer` in `MandateForm.tsx` but wi
 - `prepareConnectOffer`'s checks (hosts, own-key, person existence) run on mount (before the Connect button can ever be enabled) and again inside `retryConnectMandate`'s call path on "Try Again" (Requirement 6.14).
 - On tap, requests one `Connect_Grant` for `['binding','mandate']` or `['binding','mandate','revocation-list']` depending on `firstListDue(store)` (Requirement 8.5, 8.6), then calls `deliverConnect`.
 - On a mandate-stage-only failure, shows "Connected, but your limits didn't arrive." with a "Try Again" button wired to `retryConnectMandate` (Requirement 9.2–9.4). Try Again re-runs the host and own-key checks, re-reads `firstListDue(store)`, asks for one new passkey check (`['mandate','revocation-list']` when the first list is still due, `['mandate']` otherwise) and publishes the first list through `publishOnFirstMandate` like the Mandate screen.
-- On success, shows the existing success copy pattern (agent + max/day), reusing `labels`/`paymentUi` strings where they already fit and adding only what is new to `apps/wallet/src/ui/messages.ts` (Requirement 9.6, 9.9, 12.1).
+- On a binding-stage failure with `binding_rejected` and `status` 404 or 409, shows `connectUi.qrExpired` ("This QR code expired. Run ttt-pay connect again on your PC and scan the new one. Nothing was signed for the agent.") and sends nothing more. Any other binding failure keeps the existing error text (Requirement 9.1, 9.10).
+- On success, shows `connectUi.connectedSuccess(agent, maxPerDay)`: "Sent! Now type y on your PC to finish connecting {agent}. It can pay up to {maxPerDay} a day." The agent is connected only after the Owner confirms on the PC. Other strings reuse `labels`/`paymentUi` where they already fit, and only what is new is added to `apps/wallet/src/ui/messages.ts` (Requirement 9.6, 9.9, 12.1).
 
-New messages live in a `connectUi` block in `messages.ts` (English, same ≤120-character convention as `MAX_CHARS_GUARD`-style strings elsewhere): `whosKnocking`, `connectButton(maxPerDay)`, `hostNotAllowed` (reused from `paymentUi`), `ownKey` (reused from `text`), `needPerson`, `connectedLimitsMissing`, `tryAgain`, `connectedSuccess(agent, maxPerDay)`.
+New messages live in a `connectUi` block in `messages.ts` (English, same ≤120-character convention as `MAX_CHARS_GUARD`-style strings elsewhere): `whosKnocking`, `connectButton(maxPerDay)`, `hostNotAllowed` (reused from `paymentUi`), `ownKey` (reused from `text`), `needPerson`, `connectedLimitsMissing`, `tryAgain`, `connectedSuccess(agent, maxPerDay)`, `qrExpired`.
 
 ## Data Models
 
@@ -497,6 +498,7 @@ For any run of `runConnect` (success, every failure branch of Property 10, and a
 - **An invalid `TTT_SHOP_ORIGIN` fails only `ttt-pay connect`.** The general Pay config load accepts it and carries the `SHOP_ORIGIN_INVALID` marker; `runConnect` turns the marker into exit code 1 with a message naming `TTT_SHOP_ORIGIN` and saying to use an origin like `https://shop.example`. The pay tool and `ttt-pay mandate receive` ignore the setting (Requirement 2.13, 2.14). Malformed `--counterparty` and `--owner` flags keep exit code 2.
 - **Pairing codes and credentials never logged.** `runConnect` and the Connect flow write only the fixed `CONNECT_MESSAGES`/`connectUi` strings, the public Connect_Payload text, DIDs, and fingerprints — the same discipline `bind.ts` and `mandate-receive.ts` already follow (Property 23).
 - **Relay failures map to the existing vocabulary.** A non-201 offer post, a non-200 poll response, and a non-202 credential post are reported with the same style of fixed message the existing `bind.ts`/`mandate-receive.ts`/`deliverBinding`/`deliverMandate` use (`offerFailed`, `rejected`, `relay_unreachable`, `relay_rejected`), so Connect introduces no new error vocabulary where an existing one already fits.
+- **An expired QR is told apart from other binding failures.** `deliverConnect` returns `binding_rejected` with the HTTP `status` of the failed binding post. The Connect screen maps 404 and 409 to `connectUi.qrExpired` and every other binding failure to the existing error text. Nothing was signed for the agent and nothing more is sent (Requirement 9.10).
 - **Retry never asks for more than it needs.** `retryConnectMandate` requests `['mandate','revocation-list']` only while the first list is still due and `['mandate']` otherwise; a publish failure on that path is reported like the Mandate screen reports it and does not undo the delivered mandate.
 - **Partial success is explicit, never silent.** A binding stored without its mandate is always reported with the exact retry instruction (`ttt-pay mandate receive` on the CLI side, "Try Again" on the Wallet side) and never presented as success (Requirement 5.1, 9.2).
 - **Grant lifecycle errors fail to "ask again," never to "proceed without a check."** An expired, wrong-step, or already-spent `Connect_Grant` always produces `unlock_denied`/a request to repeat the passkey check, never a signature (Property 17).

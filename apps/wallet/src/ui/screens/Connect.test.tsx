@@ -206,6 +206,28 @@ describe('Connect, partial failure and success', () => {
     expect(await rig.store.listMandates()).toHaveLength(1);
   });
 
+  it.each([404, 409])('binding post %i says the QR expired and signs nothing for the mandate', async (status) => {
+    const { rig } = await ready();
+    rig.relayStatus[BINDING_ID] = status;
+    fireEvent.click(connectButton());
+    expect((await screen.findByText(connectUi.qrExpired)).textContent).toBe(connectUi.qrExpired);
+    expect(screen.queryByText(guardUi.bindingRejected)).toBeNull();
+    expect(screen.queryByTestId('connect-done')).toBeNull();
+    expect(rig.posted).toEqual([BINDING_ID]);
+    expect(await rig.store.listBindings()).toEqual([]);
+    expect(await rig.store.listMandates()).toEqual([]);
+  });
+
+  it('binding post 500 keeps the old rejected text', async () => {
+    const { rig } = await ready();
+    rig.relayStatus[BINDING_ID] = 500;
+    fireEvent.click(connectButton());
+    await screen.findByText(guardUi.bindingRejected);
+    expect(screen.queryByText(connectUi.qrExpired)).toBeNull();
+    expect(rig.posted).toEqual([BINDING_ID]);
+    expect(await rig.store.listMandates()).toEqual([]);
+  });
+
   it('tells the Owner what to run when the Mandate_Offer is gone', async () => {
     const { rig } = await ready();
     rig.relayStatus[MANDATE_ID] = 500;
@@ -226,6 +248,7 @@ describe('Connect, partial failure and success', () => {
     fireEvent.click(connectButton());
     const done = await screen.findByTestId('connect-done');
     expect(done.textContent).toBe(connectUi.connectedSuccess(fp.value, PER_DAY));
+    expect(done.textContent).toBe(`Sent! Now type y on your PC to finish connecting ${fp.value}. It can pay up to ${PER_DAY} a day.`);
     expect(rig.posted).toEqual([BINDING_ID, MANDATE_ID]);
     expect(rig.request).toHaveBeenCalledTimes(1);
     expect(rig.request).toHaveBeenCalledWith(['binding', 'mandate']);

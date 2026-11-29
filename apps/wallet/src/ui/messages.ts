@@ -519,7 +519,7 @@ export const connectUi = {
   whosKnocking: "Who's knocking at your door?",
   connectButton: (maxPerDay: string): string => `Connect · up to ${maxPerDay} a day`,
   needPerson: 'Get your verified name first. Then this agent can connect. Nothing was signed.',
-  connectedLimitsMissing: "Connected, but your limits didn't arrive.",
+  connectedLimitsMissing: "Connection sent, but your limits didn't arrive.",
   tryAgain: 'Try again',
   spendingLimits: 'Spending limits',
   edit: 'Edit',
@@ -532,7 +532,9 @@ export const connectUi = {
   offerGone: 'This request expired or was already used. Run ttt-pay mandate receive on the agent machine.',
   connecting: 'Connecting with your passkey...',
   connectedSuccess: (agent: string, maxPerDay: string): string =>
-    `Connected! ${agent} can pay up to ${maxPerDay} a day.`,
+    `Sent! Now type y on your PC to finish connecting ${agent}. It can pay up to ${maxPerDay} a day.`,
+  qrExpired:
+    'This QR code expired. Run ttt-pay connect again on your PC and scan the new one. Nothing reached the agent.',
 } as const;
 
 /** PWA strings (task 19.1). Same word limits as `text` and `labels`. */

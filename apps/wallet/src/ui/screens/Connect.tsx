@@ -80,7 +80,7 @@ function deliverErrorMessage(error: DeliverConnectError | RetryConnectError): st
     case 'binding_not_signed':
       return error.cause.code === 'no_owner' ? guardUi.noOwnerKey : guardUi.bindingNotSigned;
     case 'binding_rejected':
-      return guardUi.bindingRejected;
+      return error.status === 404 || error.status === 409 ? connectUi.qrExpired : guardUi.bindingRejected;
     case 'binding_unreachable':
       return guardUi.bindingUnreachable;
     case 'mandate_offer_gone':
