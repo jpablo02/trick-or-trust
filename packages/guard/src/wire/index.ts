@@ -7,6 +7,13 @@ export {
   BIND_PAYLOAD_PREFIX,
 } from './bind-payload.js';
 export {
+  encodeConnectPayload,
+  decodeConnectPayload,
+  MAX_CONNECT_PAYLOAD_LENGTH,
+  CONNECT_PAYLOAD_PREFIX,
+} from './connect-payload.js';
+export type { ConnectPayload, ConnectPayloadError, ConnectPayloadResult } from './connect-payload.js';
+export {
   SHORTENED_MARKER,
   isControlCodePoint,
   isHiddenCodePoint,

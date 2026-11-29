@@ -3,6 +3,7 @@ import type { Did } from '@trick-or-trust/seal';
 import { createOwnerSigner } from '../signer.js';
 import type { StoredBinding } from '../store/types.js';
 import type { UnlockDenial } from '../unlock/gate.js';
+import type { Grant } from '../unlock/grant-ledger.js';
 import type { SigningDeps } from './deps.js';
 
 export const MAX_AGENT_DID_LENGTH = 2048;
@@ -40,14 +41,15 @@ export function prepareBinding(
 }
 
 export async function issueOwnerBinding(
-  args: { agentDid: string; validityDays: 1 | 7 | 30 },
+  args: { agentDid: string; validityDays: 1 | 7 | 30 | 90 },
   deps: SigningDeps,
+  suppliedGrant?: Grant,
 ): Promise<Result<StoredBinding, BindingFlowError>> {
   const { gate, ledger, store, clock } = deps;
   const fail = (error: BindingFlowError): Result<StoredBinding, BindingFlowError> => ({ ok: false, error });
 
   const { agentDid, validityDays } = args;
-  if (validityDays !== 1 && validityDays !== 7 && validityDays !== 30) return fail({ code: 'invalid_validity' });
+  if (validityDays !== 1 && validityDays !== 7 && validityDays !== 30 && validityDays !== 90) return fail({ code: 'invalid_validity' });
 
   const owner = await store.getOwner();
   if (owner === undefined) return fail({ code: 'no_owner' });
@@ -59,9 +61,15 @@ export async function issueOwnerBinding(
   // Checked before any grant is requested (Requirement 16.9).
   if (expiresAt - now > MAX_BINDING_MS) return fail({ code: 'invalid_validity' });
 
-  const unlocked = await gate.request(['binding']);
-  if (!unlocked.ok) return fail({ code: 'not_confirmed', reason: unlocked.reason });
-  const grant = unlocked.grant;
+  // A supplied Grant belongs to the caller: no request, no release (Requirements 8.7, 8.8, 8.14).
+  let grant: Grant;
+  if (suppliedGrant === undefined) {
+    const unlocked = await gate.request(['binding']);
+    if (!unlocked.ok) return fail({ code: 'not_confirmed', reason: unlocked.reason });
+    grant = unlocked.grant;
+  } else {
+    grant = suppliedGrant;
+  }
 
   try {
     let signer;
@@ -87,6 +95,6 @@ export async function issueOwnerBinding(
     }
     return { ok: true, value: binding };
   } finally {
-    ledger.release(grant);
+    if (suppliedGrant === undefined) ledger.release(grant);
   }
 }

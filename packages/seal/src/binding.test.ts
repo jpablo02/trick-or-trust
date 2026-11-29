@@ -52,7 +52,7 @@ describe('binding credential', () => {
 
   it('rejects bad expiry and bad dids at issuance', async () => {
     expect(await issue({ expiresAt: NOW })).toEqual({ ok: false, reason: 'invalid_expiry' });
-    expect(await issue({ expiresAt: NOW + 30 * DAY + 1 })).toEqual({ ok: false, reason: 'invalid_expiry' });
+    expect(await issue({ expiresAt: NOW + 90 * DAY + 1 })).toEqual({ ok: false, reason: 'invalid_expiry' });
     expect(await issue({ agentDid: 'did:jwk:nope' })).toEqual({ ok: false, reason: 'invalid_did' });
     expect(await issue({ ownerKey: owner.pub })).toEqual({ ok: false, reason: 'invalid_did' });
   });

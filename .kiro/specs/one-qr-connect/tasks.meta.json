@@ -1,0 +1,220 @@
+{
+  "pbtResults": {
+    "1.2 Write property test for the 90-day binding boundary": {
+      "status": "failed",
+      "failingExample": "seed 2107220694: [owner, agent, nowSeconds=1700000000, lifetimeMs=1, extraMs=1]: issueBinding ok, but verifyBinding returns ok=false (sub-second lifetime)",
+      "lastRunTimestamp": 1795915101271
+    },
+    "3.3 Write property test for the gate step sequences": {
+      "status": "passed",
+      "lastRunTimestamp": 1795916108793
+    },
+    "3.4 Write property tests for `issueOwnerBinding`": {
+      "status": "passed",
+      "lastRunTimestamp": 1795916123508
+    }
+  },
+  "executionHistory": {
+    "1.1 Change `MAX_BINDING_MS` in `packages/seal/src/binding.ts` to `7_776_000_000`": [
+      {
+        "executionId": "5110e1b4-6607-4d0f-ab58-8825c62ec64a",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795914952541
+      },
+      {
+        "executionId": "5110e1b4-6607-4d0f-ab58-8825c62ec64a",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795914962126
+      },
+      {
+        "executionId": "5110e1b4-6607-4d0f-ab58-8825c62ec64a",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795915049361
+      }
+    ],
+    "1.2 Write property test for the 90-day binding boundary": [
+      {
+        "executionId": "5110e1b4-6607-4d0f-ab58-8825c62ec64a",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795914952802
+      },
+      {
+        "executionId": "5110e1b4-6607-4d0f-ab58-8825c62ec64a",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795915057514
+      },
+      {
+        "executionId": "87bbf4cb-a71b-4f4c-941a-e4000240f95f",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795915825873
+      }
+    ],
+    "2.1 Create `packages/guard/src/wire/connect-payload.ts` and export it from `packages/guard/src/wire/index.ts`": [
+      {
+        "executionId": "5110e1b4-6607-4d0f-ab58-8825c62ec64a",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795914953612
+      },
+      {
+        "executionId": "5110e1b4-6607-4d0f-ab58-8825c62ec64a",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795915057695
+      },
+      {
+        "executionId": "5110e1b4-6607-4d0f-ab58-8825c62ec64a",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795915159905
+      }
+    ],
+    "2.2 Write property tests for the Connect payload": [
+      {
+        "executionId": "5110e1b4-6607-4d0f-ab58-8825c62ec64a",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795914954390
+      },
+      {
+        "executionId": "87bbf4cb-a71b-4f4c-941a-e4000240f95f",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795915832059
+      },
+      {
+        "executionId": "87bbf4cb-a71b-4f4c-941a-e4000240f95f",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916036064
+      }
+    ],
+    "2.3 Write preservation property test for the Bind and Mandate payloads": [
+      {
+        "executionId": "5110e1b4-6607-4d0f-ab58-8825c62ec64a",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795914954890
+      },
+      {
+        "executionId": "87bbf4cb-a71b-4f4c-941a-e4000240f95f",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795915832549
+      },
+      {
+        "executionId": "87bbf4cb-a71b-4f4c-941a-e4000240f95f",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916036257
+      }
+    ],
+    "3.1 Add the two Connect step sequences": [
+      {
+        "executionId": "5110e1b4-6607-4d0f-ab58-8825c62ec64a",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795914955992
+      },
+      {
+        "executionId": "5110e1b4-6607-4d0f-ab58-8825c62ec64a",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795915057844
+      },
+      {
+        "executionId": "5110e1b4-6607-4d0f-ab58-8825c62ec64a",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795915160089
+      }
+    ],
+    "3.2 Extend `issueOwnerBinding` in `apps/wallet/src/flows/binding.ts`": [
+      {
+        "executionId": "5110e1b4-6607-4d0f-ab58-8825c62ec64a",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795914956522
+      },
+      {
+        "executionId": "87bbf4cb-a71b-4f4c-941a-e4000240f95f",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795915833060
+      },
+      {
+        "executionId": "87bbf4cb-a71b-4f4c-941a-e4000240f95f",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916036586
+      }
+    ],
+    "3.3 Write property test for the gate step sequences": [
+      {
+        "executionId": "5110e1b4-6607-4d0f-ab58-8825c62ec64a",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795914957264
+      },
+      {
+        "executionId": "87bbf4cb-a71b-4f4c-941a-e4000240f95f",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916040875
+      },
+      {
+        "executionId": "87bbf4cb-a71b-4f4c-941a-e4000240f95f",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916133195
+      }
+    ],
+    "3.4 Write property tests for `issueOwnerBinding`": [
+      {
+        "executionId": "5110e1b4-6607-4d0f-ab58-8825c62ec64a",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795914957839
+      },
+      {
+        "executionId": "87bbf4cb-a71b-4f4c-941a-e4000240f95f",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916041064
+      },
+      {
+        "executionId": "87bbf4cb-a71b-4f4c-941a-e4000240f95f",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916133353
+      },
+      {
+        "executionId": "87bbf4cb-a71b-4f4c-941a-e4000240f95f",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916351279
+      },
+      {
+        "executionId": "87bbf4cb-a71b-4f4c-941a-e4000240f95f",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916449148
+      }
+    ],
+    "4. Checkpoint - Seal, Guard wire and Wallet gate": [
+      {
+        "executionId": "5110e1b4-6607-4d0f-ab58-8825c62ec64a",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795914958324
+      },
+      {
+        "executionId": "87bbf4cb-a71b-4f4c-941a-e4000240f95f",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916135659
+      },
+      {
+        "executionId": "87bbf4cb-a71b-4f4c-941a-e4000240f95f",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916628218
+      }
+    ],
+    "1. Seal: raise the binding lifetime cap to 90 days": [
+      {
+        "executionId": "87bbf4cb-a71b-4f4c-941a-e4000240f95f",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795915826263
+      }
+    ],
+    "2. Guard: add the Connect wire payload": [
+      {
+        "executionId": "87bbf4cb-a71b-4f4c-941a-e4000240f95f",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916036375
+      }
+    ],
+    "3. Wallet: Unlock_Gate sequences and `issueOwnerBinding` grant parameter": [
+      {
+        "executionId": "87bbf4cb-a71b-4f4c-941a-e4000240f95f",
+        "chatSessionId": "sess_a371327a-cd6c-4282-9c23-bbb4e210a4fd",
+        "timestamp": 1795916133477
+      }
+    ]
+  }
+}
