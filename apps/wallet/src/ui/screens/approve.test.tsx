@@ -13,6 +13,8 @@ import { createUnlockGate } from '../../unlock/gate.js';
 import { GrantLedger } from '../../unlock/grant-ledger.js';
 import { clearIncomingChallenges, listIncomingChallenges } from '../challenge-inbox.js';
 import { approvalsUi, guardApproval, guardUi, labels, text } from '../messages.js';
+import type { ReactElement } from 'react';
+import { useRoute } from '../router.js';
 import { Approve, relayFetchMessage, secondsLeft } from './Approve.js';
 
 vi.mock('@simplewebauthn/browser', () => ({
@@ -167,6 +169,30 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   clearIncomingChallenges();
+});
+
+function Shell(): ReactElement {
+  useRoute();
+  return <Approve />;
+}
+
+describe('Approve link change', () => {
+  it('shows the new request when the hash changes from an old approve link to a new one', async () => {
+    const rig = await makeRig({ purpose: 'Old purpose' });
+    window.location.hash = link(RELAY, 'A'.repeat(43));
+    render(
+      <AppProvider services={rig.services}>
+        <Shell />
+      </AppProvider>,
+    );
+    await waitFor(() => expect(screen.getByTestId('approve-purpose').textContent).toContain('Old purpose'));
+    rig.setChallenge({ purpose: 'New purpose', nonce: 'nonce-approve-2' });
+    act(() => {
+      window.location.hash = link(RELAY, 'B'.repeat(43));
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    await waitFor(() => expect(screen.getByTestId('approve-purpose').textContent).toContain('New purpose'));
+  });
 });
 
 describe('Approval_Screen layout', () => {

@@ -34,12 +34,15 @@ export function routeHash(route: Route): string {
 
 /** A tiny hash router: no dependency, works offline in the PWA. */
 export function useRoute(): [Route, (route: Route) => void] {
-  const [route, setRoute] = useState<Route>(() => parseRoute(window.location.hash));
+  // Keep the full hash so a change that only touches the query (a new approval
+  // link) still re-renders; screens such as Approve read the hash on render.
+  const [hash, setHash] = useState<string>(() => window.location.hash);
   useEffect(() => {
-    const onChange = (): void => setRoute(parseRoute(window.location.hash));
+    const onChange = (): void => setHash(window.location.hash);
     window.addEventListener('hashchange', onChange);
     return () => window.removeEventListener('hashchange', onChange);
   }, []);
+  const route = parseRoute(hash);
   const navigate = useCallback((next: Route) => {
     window.location.hash = routeHash(next);
   }, []);

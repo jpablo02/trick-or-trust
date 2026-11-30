@@ -84,8 +84,8 @@ Rules for every task, and for every sub-agent that runs one:
 
   - [x] 5.2 Add the decision history line
     - Read requirements.md and design.md first.
-    - Edit `packages/guard/src/notifier.ts`: add `buildHistoryText(decision, purpose)` (purpose through the existing `escapeHidden(stripControls())`) and `sendHistory(net, msg)`. In `askOwner` start it as a fire-and-forget call after the Decision is known, with errors swallowed, and return without awaiting.
-    - Write unit tests: one line per Decision (approved, denied, no answer), failure leaves the Decision unchanged, the return is not delayed by a slow send.
+    - Edit `packages/guard/src/notifier.ts`: add `buildHistoryText(decision, purpose)` (purpose through the existing `escapeHidden(stripControls())`) and `sendHistory(net, msg)`. In `askOwner` call it after the Decision is known, awaited inside `within(clock, 3000)` before `askOwner` returns, with errors and timeout swallowed; it delays the result by at most 3 s.
+    - Write unit tests: one line per Decision (approved, denied, no answer), failure leaves the Decision unchanged, a slow send is capped at 3 s.
     - Run the guard tests and typecheck.
     - _Requirements: 6.1, 6.2, 6.3_
 
