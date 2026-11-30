@@ -146,7 +146,7 @@ async function approvalRig(purpose: string, audience?: string) {
       />
     </AppProvider>,
   );
-  await waitFor(() => expect(screen.getByTestId('approve-from').textContent).toMatch(/\(.+\)/));
+  await waitFor(() => expect(screen.getByTestId('approve-from').textContent).toMatch(/ · .+/));
   return services;
 }
 const approveBtn = (): HTMLButtonElement => screen.getByRole('button', { name: labels.approve });

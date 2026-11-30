@@ -34,7 +34,7 @@ const SCREENS: Record<Route, () => JSX.Element> = {
 
 const NAV: ReadonlyArray<readonly [Route, string]> = [
   ['identity', labels.nav.identity],
-  ['scan', labels.scanQr],
+  ['scan', labels.nav.scan],
   ['challenges', labels.nav.approvals],
   ['agents', labels.nav.agents],
   ['settings', labels.nav.settings],

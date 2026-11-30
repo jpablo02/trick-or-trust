@@ -23,7 +23,7 @@ describe('tab bar', () => {
 
     await waitFor(() => expect(container.querySelector('nav.tab-bar')).not.toBeNull());
     const tabs = [...container.querySelectorAll('nav.tab-bar > button.tab')];
-    expect(tabs.map((t) => t.textContent)).toEqual(['Identity', labels.scanQr, 'Requests', 'Agents', 'Settings']);
+    expect(tabs.map((t) => t.textContent)).toEqual(['Identity', labels.nav.scan, 'Requests', 'Agents', 'Settings']);
     expect(container.querySelectorAll('nav.tab-bar button')).toHaveLength(5);
     expect(screen.getByRole('button', { name: 'Agents' }).getAttribute('aria-current')).toBe('page');
     expect(tabs.filter((t) => t.getAttribute('aria-current') === 'page')).toHaveLength(1);

@@ -154,7 +154,7 @@ async function ready(rig: Rig): Promise<void> {
   open(rig);
   await screen.findByTestId('approve-purpose');
   // Wait for the audience fingerprint so Approve is rendered.
-  await waitFor(() => expect(screen.getByTestId('approve-from').textContent).toMatch(/\(/));
+  await waitFor(() => expect(screen.getByTestId('approve-from').textContent).toMatch(/ · .+/));
 }
 
 const approveBtn = (): HTMLButtonElement => screen.getByRole('button', { name: labels.approve }) as HTMLButtonElement;
@@ -214,7 +214,7 @@ describe('Approval_Screen layout', () => {
     await ready(rig);
     const fp = await ownerFingerprint(rig.audience);
     if (!fp.ok) throw new Error('fp');
-    expect(screen.getByTestId('approve-from').textContent).toContain(`${guardApproval.yourAgent} (${fp.value})`);
+    expect(screen.getByTestId('approve-from').textContent).toContain(`${guardApproval.yourAgent} · ${fp.value}`);
     const details = document.querySelector('details') as HTMLDetailsElement;
     expect(details.open).toBe(false);
     expect(details.textContent).toContain(rig.audience);

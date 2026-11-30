@@ -118,3 +118,9 @@ Restyle the Wallet's tab bar, Approve, Connect and Agents screens to match the m
   ]
 }
 ```
+
+- [x] 10. Visual test fixes
+
+  - [x] 10.1 Apply the eight visual-test fixes (Wallet only)
+    - Agents: per-mandate Take back access under Older connections; tab label Scan; PWA banners inside .shell; title Your agents; visible arrows on summaries; standard toggle switch; Approve title inside sheet and From label; Edit limits labels above inputs
+    - Update only tests that check these words or layout; run Wallet test and typecheck (no build, no commit)

@@ -321,6 +321,25 @@
         "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
         "timestamp": 1796040064786
       }
+    ],
+    "10.1 Apply the eight visual-test fixes (Wallet only)": [
+      {
+        "executionId": "e4781390-e198-4b15-9fc5-3c34ea49f938",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796040967749
+      },
+      {
+        "executionId": "e4781390-e198-4b15-9fc5-3c34ea49f938",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796041395517
+      }
+    ],
+    "10. Visual test fixes": [
+      {
+        "executionId": "e4781390-e198-4b15-9fc5-3c34ea49f938",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796041396033
+      }
     ]
   }
 }

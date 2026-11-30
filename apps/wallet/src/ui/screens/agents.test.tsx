@@ -200,6 +200,30 @@ describe('Agents screen', () => {
     expect(mainButtons.length).toBe(1);
   });
 
+  it('lists an older, higher mandate with its own Take back access button and revokes it alone', async () => {
+    const higher = { ...paymentLimits, maxAmountPerPayment: 90_000, maxAmountPerDay: 400_000 };
+    const lower = { ...paymentLimits, maxAmountPerPayment: 10_000, maxAmountPerDay: 20_000 };
+    const { store } = await setup({
+      seed: async (s) => {
+        await s.putMandate({ id: 'm-high', agentDid: AGENT, limits: higher, expiresAt: NOW + 5_000, credential: 'x', createdAt: 5 });
+        await s.putMandate({ id: 'm-low', agentDid: AGENT, limits: lower, expiresAt: NOW + 5_000, credential: 'x', createdAt: 10 });
+      },
+    });
+    const older = within(card(0)).getByTestId('older-connections');
+    const row = within(older)
+      .getAllByTestId('older-mandate')
+      .find((r) => (r.textContent ?? '').includes(formatUsdc(90_000)));
+    if (row === undefined) throw new Error('no row for the higher mandate');
+    fireEvent.click(within(row).getByRole('button', { name: labels.revoke }));
+    const dialog = screen.getByTestId('revoke-dialog');
+    expect(dialog.textContent).toContain('m-high');
+    fireEvent.click(within(dialog).getByRole('button', { name: labels.revoke }));
+    await waitFor(() => expect(screen.queryByTestId('revoke-dialog')).toBeNull());
+    await waitFor(() => expect(listText()).toContain('m-high'));
+    expect(listText()).not.toContain('m-low');
+    expect(listText()).not.toContain('b1');
+    expect(await store.listMandates()).toHaveLength(4);
+  });
   it('dims a fully revoked agent and says access was taken back', async () => {
     await setup();
     fireEvent.click(within(card(0)).getByRole('button', { name: labels.revoke }));

@@ -543,8 +543,13 @@ textarea {
   appearance: none;
   flex: none;
   position: relative;
+  box-sizing: border-box;
   width: 46px;
   height: 28px;
+  min-width: 46px;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
   margin: 0;
   border-radius: 999px;
   background: var(--color-surface-raised);
@@ -647,7 +652,7 @@ textarea {
 }
 
 .agent-details {
-  font-size: 0.85rem;
+  font-size: 1rem;
   color: var(--color-text-muted);
 }
 
@@ -661,4 +666,50 @@ textarea {
 .list-text {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.agent-details summary {
+  gap: var(--space-2);
+  font-weight: 700;
+  color: var(--color-text);
+  list-style: none;
+}
+.agent-details summary::-webkit-details-marker {
+  display: none;
+}
+.agent-details summary::before {
+  content: '\25B8';
+  font-size: 1.1em;
+}
+.agent-details[open] > summary::before {
+  content: '\25BE';
+}
+.shell-host {
+  max-width: var(--content-max-width);
+  margin-inline: auto;
+  padding-inline: var(--space-4);
+  font-family: var(--font-body-video);
+}
+.sheet-title {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+.sheet-from {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sheet-from > * {
+  margin: 0;
+}
+.sheet .field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sheet .field > label,
+.sheet .field > span {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
 }

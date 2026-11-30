@@ -62,6 +62,7 @@ export const labels = {
   confirmResetList: 'Yes, reset the list',
   nav: {
     identity: 'Identity',
+    scan: 'Scan',
     approvals: 'Requests',
     agents: 'Agents',
     activity: 'Activity',
@@ -109,7 +110,7 @@ export const text = {
     scanning: 'Reading the agent binding request...',
     signing: 'Signing the binding with your passkey...',
     done: 'Binding done! The agent now works for you.',
-    list: 'Your agent bindings',
+    list: 'Your agents',
     listEmpty: 'No binding yet. Scan an agent QR code to start.',
   },
   challenge: {

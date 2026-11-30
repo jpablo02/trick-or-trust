@@ -88,6 +88,8 @@ interface AgentCard {
   /** The agent's most recent mandate, with its derived status. */
   mandate?: Item;
   mandateActive: boolean;
+  /** Active mandates of this agent other than the latest one, newest first. Each can be taken back alone. */
+  olderMandates: Item[];
 }
 
 /** One card per agent. Only active bindings count; an agent with none is dimmed. Pure. */
@@ -103,10 +105,12 @@ function buildCards(items: readonly Item[], list: RevocationList | undefined, no
 
   const cards: AgentCard[] = [];
   for (const [agentDid, own] of agents) {
-    const latest = mandates
-      .filter((m) => m.agentDid === agentDid && m.limits !== undefined && isPaymentLimits(m.limits))
-      .sort((a, b) => b.createdAt - a.createdAt || (a.id < b.id ? -1 : 1))[0];
-    const base = { agentDid, ...(latest !== undefined ? { mandate: latest } : {}), mandateActive: latest !== undefined && statusOf(latest) === 'active' };
+    const ofAgent = mandates
+      .filter((m) => m.agentDid === agentDid)
+      .sort((a, b) => b.createdAt - a.createdAt || (a.id < b.id ? -1 : 1));
+    const latest = ofAgent.find((m) => m.limits !== undefined && isPaymentLimits(m.limits));
+    const olderMandates = ofAgent.filter((m) => m !== (latest ?? ofAgent[0]) && list !== undefined && statusOf(m) === 'active');
+    const base = { agentDid, olderMandates, ...(latest !== undefined ? { mandate: latest } : {}), mandateActive: latest !== undefined && statusOf(latest) === 'active' };
     const group = groups.get(agentDid);
     if (group !== undefined) {
       cards.push({ ...base, state: list === undefined ? 'unknown' : 'connected', newest: group.newest, older: group.older });
@@ -414,7 +418,7 @@ export function Agents(): JSX.Element {
                         />
                       ) : null}
                     </div>
-                    {card.older.length > 0 ? (
+                    {card.older.length > 0 || card.olderMandates.length > 0 ? (
                       <details data-testid="older-connections" className="agent-details">
                         <summary>{text.agents.olderTitle}</summary>
                         <ul className="agent-older">
@@ -427,6 +431,18 @@ export function Agents(): JSX.Element {
                               {card.state === 'connected' ? (
                                 <ProgressButton label={labels.revoke} variant="secondary" onClick={() => openDialog(b)} />
                               ) : null}
+                            </li>
+                          ))}
+                          {card.olderMandates.map((m) => (
+                            <li key={m.id} data-testid="older-mandate">
+                              <p className="agent-note">
+                                {m.limits !== undefined && isPaymentLimits(m.limits)
+                                  ? `${text.agents.perPayment} ${formatUsdc(m.limits.maxAmountPerPayment)}, ${text.agents.perDay} ${formatUsdc(m.limits.maxAmountPerDay)}. `
+                                  : ''}
+                                {text.agents.connectedUntil}{' '}
+                                <time dateTime={new Date(m.expiresAt).toISOString()}>{dateOf(m.expiresAt)}</time>
+                              </p>
+                              <ProgressButton label={labels.revoke} variant="secondary" onClick={() => openDialog(m)} />
                             </li>
                           ))}
                         </ul>

@@ -13,7 +13,6 @@ import { ProgressButton } from '../ProgressButton.js';
 import { useRoute } from '../router.js';
 import { TICK_MS } from './Challenges.js';
 import { PaymentSummary, isTestnetPayment, parseSummaryPurpose } from './PaymentSummary.js';
-import { ScreenFrame } from './ScreenFrame.js';
 import { Sheet } from './Sheet.js';
 
 type Decision = 'approved' | 'denied';
@@ -218,17 +217,22 @@ export function GuardApproval({ challenge, relay }: GuardApprovalProps): JSX.Ele
   const live = !decided && !expired;
 
   return (
-    <ScreenFrame id="approve" title={payment === undefined ? guardApproval.heading : paymentUi.approvalHeading}>
+    <section data-testid="screen-approve" aria-labelledby="screen-approve-title">
       <Sheet>
+      <h1 id="screen-approve-title" className="sheet-title">
+        {payment === undefined ? guardApproval.heading : paymentUi.approvalHeading}
+      </h1>
       <div className="sheet-meta">
-        <p className="info-value" data-testid="approve-from">
-          {guardApproval.from}:{' '}
-          {fingerprintDone
-            ? fingerprint !== undefined
-              ? `${guardApproval.yourAgent} (${fingerprint})`
-              : `${guardApproval.yourAgent} (${guardApproval.unknownFingerprint})`
-            : guardApproval.yourAgent}
-        </p>
+        <div className="sheet-from">
+          <p className="info-label">{guardApproval.from}</p>
+          <p className="info-value" data-testid="approve-from">
+            {fingerprintDone
+              ? fingerprint !== undefined
+                ? `${guardApproval.yourAgent} · ${fingerprint}`
+                : `${guardApproval.yourAgent} · ${guardApproval.unknownFingerprint}`
+              : guardApproval.yourAgent}
+          </p>
+        </div>
         {live ? (
           <p className="time-left">
             {approvalsUi.timeLeft}:{' '}
@@ -238,7 +242,7 @@ export function GuardApproval({ challenge, relay }: GuardApprovalProps): JSX.Ele
           </p>
         ) : null}
       </div>
-      <details>
+      <details className="agent-details">
         <summary>{guardApproval.details}</summary>
         <code data-testid="approve-audience" className="audience-code mono">
           {challenge.audience}
@@ -341,6 +345,6 @@ export function GuardApproval({ challenge, relay }: GuardApprovalProps): JSX.Ele
         </>
       ) : null}
       </Sheet>
-    </ScreenFrame>
+    </section>
   );
 }

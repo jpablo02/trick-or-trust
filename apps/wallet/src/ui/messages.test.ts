@@ -46,7 +46,7 @@ describe('messages', () => {
       path.startsWith('errors.binding.') ||
       /\bbind(s|ing|ings)?\b|\bbound\b/i.test(s);
     // "Bind" is the required primary button label (Requirement 14.10).
-    const exempt = new Set(['labels.bind', 'labels.bindNewAgent']);
+    const exempt = new Set(['labels.bind', 'labels.bindNewAgent', 'text.binding.list']);
     for (const [path, s] of all) {
       if (exempt.has(path) || !aboutStep(path, s)) continue;
       expect(/\bbindings?\b/i.test(s), `${path}: ${s}`).toBe(true);
