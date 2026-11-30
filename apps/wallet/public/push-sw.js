@@ -45,7 +45,20 @@ if (typeof self !== 'undefined' && typeof self.addEventListener === 'function') 
           if (client.url.indexOf(self.location.origin) === 0 && typeof client.focus === 'function') {
             return client.focus().then(function (focused) {
               var target = focused || client;
-              return typeof target.navigate === 'function' ? target.navigate(url) : undefined;
+              // navigate is missing, rejects, or returns null when the page is not controlled by this worker.
+              if (typeof target.navigate !== 'function') return self.clients.openWindow(url);
+              return Promise.resolve()
+                .then(function () {
+                  return target.navigate(url);
+                })
+                .then(
+                  function (result) {
+                    return result ? result : self.clients.openWindow(url);
+                  },
+                  function () {
+                    return self.clients.openWindow(url);
+                  },
+                );
             });
           }
         }

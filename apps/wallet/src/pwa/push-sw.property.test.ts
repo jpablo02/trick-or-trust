@@ -120,6 +120,15 @@ describe('push-sw.js', () => {
     expect(mine.navigated).toEqual([`${ORIGIN}/a`]);
   });
 
+  it.each(['missing', 'rejects', 'null'] as const)('click opens a window when navigate is %s', async (mode) => {
+    const mine = makeClient(`${ORIGIN}/home`);
+    if (mode === 'missing') (mine as { navigate?: unknown }).navigate = undefined;
+    if (mode === 'rejects') mine.navigate = () => Promise.reject(new Error('not controlled'));
+    if (mode === 'null') mine.navigate = () => Promise.resolve(null);
+    const r = await fireClick({ url: `${ORIGIN}/a` }, [mine]);
+    expect(r.opened).toEqual([`${ORIGIN}/a`]);
+  });
+
   it('click with foreign or missing data opens the root', async () => {
     expect((await fireClick({ url: 'https://evil.example/' }, [])).opened).toEqual([`${ORIGIN}/`]);
     expect((await fireClick(undefined, [])).opened).toEqual([`${ORIGIN}/`]);

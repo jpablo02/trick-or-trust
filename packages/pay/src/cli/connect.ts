@@ -96,6 +96,7 @@ export const CONNECT_MESSAGES = {
     'The agent is connected, but the limits were not stored. Run "ttt-pay mandate receive" to try again. The binding was kept.',
   connected: 'Connected. The binding and the mandate are stored.',
   alertsTelegram: 'Alerts will go to Telegram.',
+  alertsOn: 'Alerts on: approval requests go to your Wallet.',
 } as const;
 
 /** The seams `ttt-pay connect` needs on top of the shared command seams. Tests fill them with fakes. */
@@ -385,7 +386,7 @@ export async function runConnect(deps: ConnectDeps, options: ConnectOptions = {}
   out.write(`${CONNECT_MESSAGES.connected}\n`);
   // Alerts: nothing here changes the outcome or the exit code.
   const stored = push !== undefined && (await receivePush(deps, PUSH_IO, relay, storeDir, push, postedAt));
-  if (!stored) out.write(`${CONNECT_MESSAGES.alertsTelegram}\n`);
+  out.write(`${stored ? CONNECT_MESSAGES.alertsOn : CONNECT_MESSAGES.alertsTelegram}\n`);
   return 0;
 }
 

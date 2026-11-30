@@ -156,7 +156,7 @@ export function createRecordingSigner(address: `0x${string}` = PAYER as `0x${str
 
 // ---- relay and telegram ----
 
-const HISTORY_LINE = /^(✅ Approved|❌ Denied|⏳ No answer): /;
+const HISTORY_LINE = /^(✅ Approved|❌ Denied|⏳ No answer|⚠️ Stopped \(error\)): /;
 
 export type RelayAnswer = 'hang' | 'approve' | 'decline' | 'tampered' | 'attacker' | 'garbage' | 'none' | 'expired' | 'unavailable';
 export type TelegramBehavior = 'ok' | 'http_error' | 'throw' | 'hang';

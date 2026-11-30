@@ -71,7 +71,7 @@ export function harness(opts: HarnessOptions): Harness {
       }
       if (req.method === 'POST' && req.url.startsWith('https://api.telegram.org/')) {
         const text = (JSON.parse(req.body ?? '{}') as { text: string }).text;
-        if (/^(✅ Approved|❌ Denied|⏳ No answer): /.test(text)) {
+        if (/^(✅ Approved|❌ Denied|⏳ No answer|⚠️ Stopped \(error\)): /.test(text)) {
           history.push(text);
           return { status: opts.telegram === 'fail' ? 500 : 200, body: '{}', headers: {} };
         }

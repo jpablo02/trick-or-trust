@@ -18,7 +18,7 @@ export interface TelegramDouble extends LocalService {
 }
 
 const LINK_PATTERN = /\S+#\/approve\?\S+/;
-const HISTORY_PATTERN = /^(✅ Approved|❌ Denied|⏳ No answer): /;
+const HISTORY_PATTERN = /^(✅ Approved|❌ Denied|⏳ No answer|⚠️ Stopped \(error\)): /;
 const SEND_PATH = /^\/bot([^/]+)\/sendMessage$/;
 
 export function createTelegramDouble(onMessage?: (message: TelegramMessage) => void): TelegramDouble {

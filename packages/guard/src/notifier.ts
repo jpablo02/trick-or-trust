@@ -37,12 +37,13 @@ export function buildApprovalText(purpose: string, link: string, windowSeconds: 
   return `${approvalNoticePrefix(windowSeconds)}${escapeHidden(stripControls(purpose))}\n${link}`;
 }
 /** The outcome of one approval, as shown in the history line. */
-export type HistoryDecision = 'approved' | 'denied' | 'no_answer';
+export type HistoryDecision = 'approved' | 'denied' | 'no_answer' | 'error';
 
 const HISTORY_LABEL: Readonly<Record<HistoryDecision, string>> = {
   approved: '✅ Approved',
   denied: '❌ Denied',
   no_answer: '⏳ No answer',
+  error: '⚠️ Stopped (error)',
 };
 
 /** One plain line: outcome and purpose (control characters removed, hidden characters escaped). */

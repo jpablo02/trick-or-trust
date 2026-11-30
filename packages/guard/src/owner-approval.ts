@@ -37,6 +37,8 @@ import { within } from './within.js';
 
 /** `verifyChallengeResponse` must answer within this time (Requirement 11). */
 export const VERIFY_TIMEOUT_MS = 5000;
+/** The history line delays the result by at most this time (wallet-push Requirement 6.3). */
+export const HISTORY_TIMEOUT_MS = 3000;
 /** Smallest request timeout for a poll near the deadline (milliseconds). */
 export const MIN_POLL_TIMEOUT_MS = 50;
 
@@ -214,15 +216,16 @@ export async function askOwner(
   };
   const result = await decide(deps, config, binding, request);
   if (result.challengeId !== '') {
-    // Fire and forget: the history line never changes or delays the Decision (Requirement 6.2, 6.3).
+    // Awaited, capped at HISTORY_TIMEOUT_MS, so no request is in flight when the hook process exits.
+    // Errors and timeout are swallowed; the Decision never changes (Requirement 6.2, 6.3).
     const decision = historyDecision(result.outcome);
     const text = buildHistoryText(decision, request.purpose);
     try {
-      void sendHistory(deps.net, { botToken: config.telegramBotToken, chatId: config.telegramChatId, text }).catch(
-        () => undefined,
+      await within(deps.clock, HISTORY_TIMEOUT_MS, () =>
+        sendHistory(deps.net, { botToken: config.telegramBotToken, chatId: config.telegramChatId, text }),
       );
     } catch {
-      // A synchronous failure is ignored as well.
+      // Ignored: the history line is best effort.
     }
   }
   return result;
@@ -230,7 +233,8 @@ export async function askOwner(
 
 function historyDecision(outcome: AskOutcome): HistoryDecision {
   if (outcome.exit === 0) return 'approved';
-  return outcome.code === 'owner_no_answer' ? 'no_answer' : 'denied';
+  if (outcome.code === 'owner_declined') return 'denied';
+  return outcome.code === 'owner_no_answer' ? 'no_answer' : 'error';
 }
 
 async function decide(

@@ -39,13 +39,14 @@ describe('the third offer', () => {
     expect(r.polls.filter((p) => p.id === pushOfferId(2)).every((p) => p.code === codes[2])).toBe(true);
   });
 
-  it('stores the VAPID keys (0600) and the decrypted subscription (0600), and prints no alerts line', async () => {
+  it('stores the VAPID keys (0600) and the decrypted subscription (0600), and prints the alerts-on line', async () => {
     const r = await run({ kind: 'box', plaintext: JSON.stringify(sub('new')) });
     expect(r.code).toBe(0);
     expect(JSON.parse(r.world.fs.text(SUB_PATH) ?? '{}')).toEqual({ v: 1, subscription: sub('new') });
     expect(r.world.fs.files.get(SUB_PATH)?.mode).toBe(0o600);
     expect(r.world.fs.files.get(`${PUSH_STORE}/${VAPID_FILE}`)?.mode).toBe(0o600);
     expect(r.stdout).toContain(CONNECT_MESSAGES.connected);
+    expect(r.stdout).toContain(CONNECT_MESSAGES.alertsOn);
     expect(r.stdout).not.toContain(CONNECT_MESSAGES.alertsTelegram);
   });
 

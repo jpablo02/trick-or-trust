@@ -1,4 +1,4 @@
-﻿# Design Document
+# Design Document
 
 ## Overview
 
@@ -75,7 +75,7 @@ flowchart TD
   F -- no --> X[deny: same code as today]
   F -- yes --> G[wait for answer]
   D --> G
-  G --> H[Decision: history line to Telegram, not awaited]
+  G --> H[Decision: history line to Telegram, awaited for at most 3 s]
 ```
 
 ### Decisions
@@ -165,7 +165,7 @@ Wraps `webpush.sendNotification(subscription, payload, { vapidDetails, TTL, urge
 
 ### 7. History line: `packages/guard/src/notifier.ts` (edit, additive)
 
-`buildHistoryText(decision, purpose)` and `sendHistory(net, msg)` send one plain line like `✅ Approved: <purpose>` (purpose through the existing `escapeHidden(stripControls())`). `askOwner` starts it as `void sendHistory(...).catch(() => undefined)` after the Decision is known and returns without awaiting. Failure never changes the outcome.
+`buildHistoryText(decision, purpose)` and `sendHistory(net, msg)` send one plain line like `? Approved: <purpose>` (purpose through the existing `escapeHidden(stripControls())`). `askOwner` starts it as `void sendHistory(...).catch(() => undefined)` after the Decision is known and returns without awaiting. Failure never changes the outcome.
 
 ### 8. Wallet connect flow and screen
 
@@ -318,7 +318,7 @@ This feature has eight properties, the maximum. Everything else is an example-ba
 | Other push error or timeout (5 s) | Telegram approval only. No notice. The stored subscription is kept. |
 | Binding post unreachable in the Wallet | The stored binding is kept. A status other than 202 deletes it. |
 | Telegram fails after a failed push | Deny with the existing `notify_failed` code. |
-| History line fails | Ignored. Decision unchanged and not delayed. |
+| History line fails or takes over 3 s | Ignored. Decision unchanged; the result is delayed by at most 3 s. |
 | Push data malformed in the service worker | Notification with the fixed text opens the Wallet root. |
 
 All errors drop the raw exception. `detail` strings stay fixed words, as in `notifier.ts`.
@@ -343,7 +343,7 @@ PBT applies to the pure parts: payload codec, push box, subscription parsing, st
 - Payload: partial push fields (one or two) drop push fields, malformed field drops push fields, duplicate `pid` rejected.
 - `connect.ts`: third offer posted after the first two with its own 43-character code (2.1); Relay refusing the third offer omits the fields and prints the Telegram line (2.4); polling uses the mandate deadline (4.1); `none` result (4.3); exit codes and messages for existing flows unchanged; Push_Secret never written to the store directory (1.4).
 - Wallet: button shown only with push fields and permission not granted (3.1); tapping requests permission (3.2); subscribe uses the payload key, box posted to the push offer (3.3); denied, subscribe error and POST failure each still complete the connect (3.4 to 3.6); old payload gives a connect with no alert steps (2.3).
-- Guard `publish`: no subscription gives the old Telegram flow byte for byte (5.3); the `gone` path sends the notice once and deletes the file, the `failed` path sends no notice and keeps the file (5.4, 5.5, 5.10); history line sent once per Decision, failure ignored, return not delayed (6.1 to 6.3).
+- Guard `publish`: no subscription gives the old Telegram flow byte for byte (5.3); the `gone` path sends the notice once and deletes the file, the `failed` path sends no notice and keeps the file (5.4, 5.5, 5.10); history line sent once per Decision, failure ignored, return delayed by at most 3 s (6.1 to 6.3).
 - Service worker: `importScripts` present in the built `sw.js` (7.1); `push` shows a notification (7.2); `notificationclick` opens or focuses (7.3).
 - Compatibility: the existing suites of all packages and apps still pass (9.2, 9.3). That the listed files are unchanged (9.1) is checked by the user with `git diff`; there is no test for it.
 - Wiring: `guard.ts` and `serve.ts` each build deps with a `push` field (5.8, 5.9); the Guard `bin` and `serve` tests use the existing fakes.

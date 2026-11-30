@@ -121,7 +121,7 @@ Out of scope: making Telegram optional, the installer, a Settings alerts card an
 
 1. WHEN a Decision is reached, THE Telegram_Notifier SHALL send one short line with the outcome and the purpose.
 2. IF sending the history line fails, THEN THE Guard SHALL keep the Decision unchanged.
-3. THE Guard SHALL not wait for the history line before it returns the Decision.
+3. THE Guard SHALL wait for the history line before it returns, so no request is in flight when the hook process exits, and the history line delays the result by at most 3 s.
 
 ### Requirement 7: Wallet service worker
 
