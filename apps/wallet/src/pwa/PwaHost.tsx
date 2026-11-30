@@ -15,13 +15,13 @@ export function PwaHost(): JSX.Element {
     updateServiceWorker,
   } = useRegisterSW();
   return (
-    <>
+    <div className="shell-host">
       <UpdatePrompt
         visible={needRefresh}
         onAccept={() => void updateServiceWorker(true)}
         onDismiss={() => setNeedRefresh(false)}
       />
       <InstallButton />
-    </>
+    </div>
   );
 }

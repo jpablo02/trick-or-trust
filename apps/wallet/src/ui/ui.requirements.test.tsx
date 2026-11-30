@@ -210,7 +210,7 @@ describe('accessible names (Requirement 14.8)', () => {
       ['scan', <Scan />, () => screen.findByTestId('screen-scan')],
       ['bind', <Bind />, () => screen.findByLabelText(bindScreen.agentField)],
       ['mandate list', <MandateForm />, () => screen.findByText(/valid until/)],
-      ['agents', <Agents />, () => screen.findAllByTestId('agent-item')],
+      ['agents', <Agents />, () => screen.findAllByTestId('agent-card')],
       ['settings', <Settings />, () => screen.findByLabelText(labels.hostField)],
       ['approvals', <Challenges />, () => screen.findByTestId('mandate-fields')],
     ];

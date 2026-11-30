@@ -42,6 +42,12 @@ describe('theme contrast (Requirement 14.7)', () => {
     ['color-error', 'color-bg'],
     ['color-error', 'color-surface'],
     ['color-slime', 'color-bg'],
+    ['color-text', 'color-card'],
+    ['color-text-muted', 'color-card'],
+    ['color-accent', 'color-card'],
+    ['color-on-accent', 'color-accent'],
+    ['color-on-positive', 'color-positive'],
+    ['color-positive', 'color-card'],
   ];
   it.each(body)('body text %s on %s is at least 4.5:1', (fg, bg) => {
     expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
@@ -89,5 +95,32 @@ describe('theme target sizes and assets (Requirements 14.1, 14.2)', () => {
 
   it('uses no external assets, fonts or imports', () => {
     expect(css).not.toMatch(/@import|@font-face|url\(|https?:\/\//i);
+  });
+});
+
+describe('video design tokens (Requirements 1.1 to 1.5)', () => {
+  it.each([
+    ['color-bg', '#17141c'],
+    ['color-text', '#f4f1f8'],
+    ['color-text-muted', '#b9b2c4'],
+    ['color-card', '#241f2b'],
+    ['color-accent', '#ff9a4d'],
+    ['color-on-accent', '#24140a'],
+    ['color-positive', '#7df29b'],
+  ])('%s is %s', (name, value) => {
+    expect(token(name).toLowerCase()).toBe(value);
+  });
+
+  it('sets card radius, button size and content width', () => {
+    expect(token('radius-card')).toBe('22px');
+    expect(token('button-height')).toBe('54px');
+    expect(token('content-max-width')).toBe('480px');
+  });
+
+  it('defines the shared video classes', () => {
+    for (const cls of ['.shell', '.card-v2', '.card-positive', '.card-dimmed', '.sheet', '.sheet-handle', '.sheet-backdrop', '.pill', '.pill-positive', '.pill-muted', '.tab-bar', '.tab', '.btn-video-primary', '.btn-video-secondary', '.figure-amount', '.mono', '.fingerprint-display']) {
+      expect(css).toContain(cls + ' {');
+    }
+    expect(css).toMatch(/\[aria-pressed='true'\]/);
   });
 });

@@ -4,7 +4,7 @@ import { decodeConnectPayload } from '@trick-or-trust/guard/wire';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BINDING_ID, MANDATE_ID, connectRig, connectText, renderConnect } from '../../testing/connect-screen.js';
 import { DAY_MS, PAY_NOW, PAY_RELAY } from '../../testing/payment-mandate.js';
-import { bindScreen, connectUi, guardUi, paymentUi } from '../messages.js';
+import { bindScreen, connectUi, guardUi, labels, paymentUi } from '../messages.js';
 import { clearPendingConnect } from '../pending-connect.js';
 
 const deliverSpy = vi.fn();
@@ -101,6 +101,75 @@ describe('Edit flow', () => {
     fireEvent.click(screen.getByRole('button', { name: connectUi.saveLimits }));
     expect((await screen.findByTestId('connect-form-invalid')).textContent).toContain(paymentUi.maxPerDay);
     expect(screen.getByTestId('connect-form')).toBeTruthy();
+  });
+});
+
+describe('Limits sheet', () => {
+  it('Edit opens the sheet with its backdrop and hides the limits list', async () => {
+    await ready();
+    expect(document.querySelector('.sheet')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: connectUi.edit }));
+    const form = await screen.findByTestId('connect-form');
+    expect(form.closest('.sheet')).not.toBeNull();
+    expect(document.querySelector('.sheet-backdrop')).not.toBeNull();
+  });
+
+  it('a duration button sets aria-pressed="true" and the others false', async () => {
+    await ready();
+    fireEvent.click(screen.getByRole('button', { name: connectUi.edit }));
+    await screen.findByTestId('connect-form');
+    fireEvent.click(screen.getByTestId('connect-validity-90'));
+    const pressed = (n: number): string | null => screen.getByTestId(`connect-validity-${n}`).getAttribute('aria-pressed');
+    expect([pressed(7), pressed(30), pressed(90)]).toEqual(['false', 'false', 'true']);
+  });
+
+  it('Cancel closes the sheet and keeps the previous values', async () => {
+    await ready();
+    fireEvent.click(screen.getByRole('button', { name: connectUi.edit }));
+    const form = await screen.findByTestId('connect-form');
+    fireEvent.change(form.querySelector('input[name="maxAmountPerDay"]') as HTMLInputElement, { target: { value: '0.5' } });
+    fireEvent.click(screen.getByTestId('connect-validity-90'));
+    fireEvent.click(screen.getByRole('button', { name: labels.cancel }));
+    await waitFor(() => expect(screen.queryByTestId('connect-form')).toBeNull());
+    expect(document.querySelector('.sheet')).toBeNull();
+    expect(screen.getByTestId('connect-max-day').textContent).toBe(PER_DAY);
+    expect(screen.getByTestId('connect-days').textContent).toBe(connectUi.days('30'));
+    expect(connectButton().disabled).toBe(false);
+  });
+
+  it('an invalid value shows the same message as before and keeps the sheet open', async () => {
+    await ready();
+    fireEvent.click(screen.getByRole('button', { name: connectUi.edit }));
+    const form = await screen.findByTestId('connect-form');
+    fireEvent.change(form.querySelector('input[name="maxAmountPerPayment"]') as HTMLInputElement, { target: { value: '0' } });
+    fireEvent.click(screen.getByRole('button', { name: connectUi.saveLimits }));
+    expect((await screen.findByTestId('connect-form-invalid')).textContent).toBe(
+      connectUi.invalidFields(paymentUi.maxPerPayment),
+    );
+    expect(screen.getByTestId('connect-form').closest('.sheet')).not.toBeNull();
+  });
+});
+
+describe('Removed wording', () => {
+  it('never renders "Alerts on for this agent"', async () => {
+    const PUSH_ID = 'C'.repeat(43);
+    const fields = { pushId: PUSH_ID, vapidKey: 'A'.repeat(87), pushSecret: 'A'.repeat(43) };
+    const rig = await connectRig();
+    const alerts = {
+      notification: { current: () => 'granted' as const, request: async () => 'granted' as const },
+      push: { subscribe: async () => ({ endpoint: 'https://push.example/x', keys: { p256dh: 'a', auth: 'b' } }) },
+    };
+    renderConnect(rig, await connectText(fields), alerts);
+    await screen.findByTestId('connect-limits');
+    const gone = (): void => expect(document.body.textContent ?? '').not.toContain('Alerts on for this agent');
+    gone();
+    fireEvent.click(screen.getByRole('button', { name: connectUi.edit }));
+    await screen.findByTestId('connect-form');
+    gone();
+    fireEvent.click(screen.getByRole('button', { name: labels.cancel }));
+    fireEvent.click(connectButton());
+    await screen.findByTestId('connect-done');
+    gone();
   });
 });
 

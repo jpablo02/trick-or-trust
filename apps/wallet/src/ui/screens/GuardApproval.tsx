@@ -13,7 +13,7 @@ import { ProgressButton } from '../ProgressButton.js';
 import { useRoute } from '../router.js';
 import { TICK_MS } from './Challenges.js';
 import { PaymentSummary, isTestnetPayment, parseSummaryPurpose } from './PaymentSummary.js';
-import { ScreenFrame } from './ScreenFrame.js';
+import { Sheet } from './Sheet.js';
 
 type Decision = 'approved' | 'denied';
 
@@ -26,14 +26,6 @@ type After =
 
 const secondsRemaining = (expiresAt: number, now: number): number =>
   Math.max(0, Math.ceil((expiresAt - now) / 1000));
-
-const PURPOSE_STYLE = {
-  fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
-  whiteSpace: 'pre-wrap',
-  overflowWrap: 'anywhere',
-} as const;
-
-const ACK_STYLE = { display: 'flex', alignItems: 'center', gap: '0.5rem', minHeight: '44px' } as const;
 
 export interface GuardApprovalProps {
   challenge: PendingChallenge;
@@ -225,29 +217,37 @@ export function GuardApproval({ challenge, relay }: GuardApprovalProps): JSX.Ele
   const live = !decided && !expired;
 
   return (
-    <ScreenFrame id="approve" title={payment === undefined ? guardApproval.heading : paymentUi.approvalHeading}>
-      <p data-testid="approve-from">
-        {guardApproval.from}:{' '}
-        {fingerprintDone
-          ? fingerprint !== undefined
-            ? `${guardApproval.yourAgent} (${fingerprint})`
-            : `${guardApproval.yourAgent} (${guardApproval.unknownFingerprint})`
-          : guardApproval.yourAgent}
-      </p>
-      <details>
+    <section data-testid="screen-approve" aria-labelledby="screen-approve-title">
+      <Sheet>
+      <h1 id="screen-approve-title" className="sheet-title">
+        {payment === undefined ? guardApproval.heading : paymentUi.approvalHeading}
+      </h1>
+      <div className="sheet-meta">
+        <div className="sheet-from">
+          <p className="info-label">{guardApproval.from}</p>
+          <p className="info-value" data-testid="approve-from">
+            {fingerprintDone
+              ? fingerprint !== undefined
+                ? `${guardApproval.yourAgent} · ${fingerprint}`
+                : `${guardApproval.yourAgent} · ${guardApproval.unknownFingerprint}`
+              : guardApproval.yourAgent}
+          </p>
+        </div>
+        {live ? (
+          <p className="time-left">
+            {approvalsUi.timeLeft}:{' '}
+            <span className="time-left-value" data-testid="approve-countdown">
+              {`${secondsRemaining(challenge.expiresAt, now)} ${approvalsUi.seconds}`}
+            </span>
+          </p>
+        ) : null}
+      </div>
+      <details className="agent-details">
         <summary>{guardApproval.details}</summary>
-        <code data-testid="approve-audience" style={{ overflowWrap: 'anywhere' }}>
+        <code data-testid="approve-audience" className="audience-code mono">
           {challenge.audience}
         </code>
       </details>
-      {live ? (
-        <p>
-          {approvalsUi.timeLeft}:{' '}
-          <span data-testid="approve-countdown">
-            {`${secondsRemaining(challenge.expiresAt, now)} ${approvalsUi.seconds}`}
-          </span>
-        </p>
-      ) : null}
 
       {inspection.shortened ? (
         <p role="alert" data-testid="approve-warn-long">
@@ -265,16 +265,18 @@ export function GuardApproval({ challenge, relay }: GuardApprovalProps): JSX.Ele
         </p>
       ) : null}
       {payment === undefined ? (
-        <pre data-testid="approve-purpose" style={PURPOSE_STYLE}>
-          {displayPurpose(challenge.purpose)}
-        </pre>
+        <div className="card-v2 mono">
+          <pre className="purpose-text" data-testid="approve-purpose">
+            {displayPurpose(challenge.purpose)}
+          </pre>
+        </div>
       ) : (
         <PaymentSummary purpose={payment} />
       )}
 
       {needsAck && live ? (
         <>
-          <label style={ACK_STYLE}>
+          <label className="ack-row">
             <input
               type="checkbox"
               checked={acknowledged}
@@ -295,7 +297,7 @@ export function GuardApproval({ challenge, relay }: GuardApprovalProps): JSX.Ele
       {busy && !decided ? <p role="status">{text.challenge.signing}</p> : null}
 
       {live ? (
-        <div className="actions">
+        <div className="sheet-actions">
           {audienceKnown ? (
             <ProgressButton
               label={labels.approve}
@@ -314,7 +316,11 @@ export function GuardApproval({ challenge, relay }: GuardApprovalProps): JSX.Ele
           />
         </div>
       ) : null}
-      {live ? <p id={denyLineId}>{guardApproval.denyPasskeyLine}</p> : null}
+      {live ? (
+        <p id={denyLineId} className="sheet-note">
+          {guardApproval.denyPasskeyLine}
+        </p>
+      ) : null}
 
       {after?.kind === 'sending' ? <p role="status">{guardApproval.sending}</p> : null}
       {after?.kind === 'retryable' && !retryExpired ? (
@@ -322,7 +328,7 @@ export function GuardApproval({ challenge, relay }: GuardApprovalProps): JSX.Ele
           <p role="alert" data-testid="relay-delivery">
             {after.message}
           </p>
-          <div className="actions">
+          <div className="sheet-actions">
             <ProgressButton label={labels.retry} variant="secondary" onClick={() => void deliver()} />
             <ProgressButton label={labels.close} variant="secondary" onClick={close} />
           </div>
@@ -333,11 +339,12 @@ export function GuardApproval({ challenge, relay }: GuardApprovalProps): JSX.Ele
           <div role="status" tabIndex={-1} ref={finalRef} data-testid="approve-final">
             {finalMessage}
           </div>
-          <div className="actions">
+          <div className="sheet-actions">
             <ProgressButton label={labels.close} variant="secondary" onClick={close} />
           </div>
         </>
       ) : null}
-    </ScreenFrame>
+      </Sheet>
+    </section>
   );
 }

@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useState, type JSX } from 'react';
-import type { Did, RevocationList } from '@trick-or-trust/seal';
+import {
+  formatUsdc,
+  isPaymentLimits,
+  ownerFingerprint,
+  type Did,
+  type MandateLimits,
+  type RevocationList,
+} from '@trick-or-trust/seal';
 import { useApp } from '../../app-context.js';
 import {
   credentialStatus,
@@ -22,6 +29,7 @@ import { PublishStatus, stateFromOutcome, stateFromSync, type PublishState } fro
 import { ProgressButton } from '../ProgressButton.js';
 import { routeHash } from '../router.js';
 import { useFlow, type FlowOutcome } from '../useFlow.js';
+import { groupBindingsByAgent } from './agents-grouping.js';
 import { ScreenFrame } from './ScreenFrame.js';
 
 interface Item {
@@ -29,9 +37,14 @@ interface Item {
   kind: 'binding' | 'mandate';
   agentDid: Did;
   expiresAt: number;
+  createdAt: number;
   /** The signed mandate text, kept for the Copy mandate action. Mandates only. */
   credential?: string;
+  /** Mandates only. */
+  limits?: MandateLimits;
 }
+
+const dateOf = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
 
 type Loaded =
   | { state: 'loading' }
@@ -66,11 +79,49 @@ function flowErrorMessage(error: RevocationFlowError): string {
   }
 }
 
-const STATUS_TEXT: Record<CredentialStatus, string> = {
-  active: text.revocation.statusActive,
-  expired: text.revocation.statusExpired,
-  revoked: text.revocation.statusRevoked,
-};
+interface AgentCard {
+  agentDid: Did;
+  /** `unknown`: the revocation list is damaged, so no status can be derived. */
+  state: 'connected' | 'taken_back' | 'ended' | 'unknown';
+  newest?: Item;
+  older: Item[];
+  /** The agent's most recent mandate, with its derived status. */
+  mandate?: Item;
+  mandateActive: boolean;
+  /** Active mandates of this agent other than the latest one, newest first. Each can be taken back alone. */
+  olderMandates: Item[];
+}
+
+/** One card per agent. Only active bindings count; an agent with none is dimmed. Pure. */
+function buildCards(items: readonly Item[], list: RevocationList | undefined, now: number): AgentCard[] {
+  const statusOf = (item: Item): CredentialStatus | undefined =>
+    list === undefined ? undefined : credentialStatus(list, item, now);
+  const bindings = items.filter((i) => i.kind === 'binding');
+  const mandates = items.filter((i) => i.kind === 'mandate');
+  const active = bindings.filter((b) => list === undefined || statusOf(b) === 'active');
+  const groups = groupBindingsByAgent(active);
+  const agents = new Map<Did, Item[]>();
+  for (const b of bindings) agents.set(b.agentDid, [...(agents.get(b.agentDid) ?? []), b]);
+
+  const cards: AgentCard[] = [];
+  for (const [agentDid, own] of agents) {
+    const ofAgent = mandates
+      .filter((m) => m.agentDid === agentDid)
+      .sort((a, b) => b.createdAt - a.createdAt || (a.id < b.id ? -1 : 1));
+    const latest = ofAgent.find((m) => m.limits !== undefined && isPaymentLimits(m.limits));
+    const olderMandates = ofAgent.filter((m) => m !== (latest ?? ofAgent[0]) && list !== undefined && statusOf(m) === 'active');
+    const base = { agentDid, olderMandates, ...(latest !== undefined ? { mandate: latest } : {}), mandateActive: latest !== undefined && statusOf(latest) === 'active' };
+    const group = groups.get(agentDid);
+    if (group !== undefined) {
+      cards.push({ ...base, state: list === undefined ? 'unknown' : 'connected', newest: group.newest, older: group.older });
+    } else {
+      const revoked = own.some((b) => statusOf(b) === 'revoked');
+      cards.push({ ...base, state: revoked ? 'taken_back' : 'ended', older: [] });
+    }
+  }
+  const rank = (c: AgentCard): number => (c.newest === undefined ? 1 : 0);
+  return cards.sort((a, b) => rank(a) - rank(b) || (b.newest?.createdAt ?? 0) - (a.newest?.createdAt ?? 0));
+}
 
 /** Bindings and mandates with their derived status, revocation and the revocation list (Requirements 13.x). */
 export function Agents(): JSX.Element {
@@ -86,6 +137,7 @@ export function Agents(): JSX.Element {
   const [pubVersion, setPubVersion] = useState<number | undefined>(undefined);
   const [pubBusy, setPubBusy] = useState(false);
   const [pubFailed, setPubFailed] = useState(false);
+  const [fingerprints, setFingerprints] = useState<Record<string, string>>({});
 
   const refreshVersion = useCallback(async (): Promise<void> => {
     try {
@@ -103,8 +155,16 @@ export function Agents(): JSX.Element {
         loadRevocationState(store),
       ]);
       const items: Item[] = [
-        ...bindings.map((b): Item => ({ id: b.id, kind: 'binding', agentDid: b.agentDid, expiresAt: b.expiresAt })),
-        ...mandates.map((m): Item => ({ id: m.id, kind: 'mandate', agentDid: m.agentDid, expiresAt: m.expiresAt, credential: m.credential })),
+        ...bindings.map((b): Item => ({ id: b.id, kind: 'binding', agentDid: b.agentDid, expiresAt: b.expiresAt, createdAt: b.createdAt })),
+        ...mandates.map((m): Item => ({
+          id: m.id,
+          kind: 'mandate',
+          agentDid: m.agentDid,
+          expiresAt: m.expiresAt,
+          createdAt: m.createdAt,
+          credential: m.credential,
+          limits: m.limits,
+        })),
       ];
       if (rev.state === 'damaged') return { state: 'damaged', items };
       return { state: 'ready', items, list: rev.list, listText: rev.text };
@@ -239,6 +299,25 @@ export function Agents(): JSX.Element {
   const now = clock();
   const items = loaded.state === 'ready' || loaded.state === 'damaged' ? loaded.items : [];
   const hasMandates = (agentDid: Did): boolean => items.some((i) => i.kind === 'mandate' && i.agentDid === agentDid);
+  const ready = loaded.state === 'ready' || loaded.state === 'damaged';
+  const cards = ready ? buildCards(items, loaded.state === 'ready' ? loaded.list : undefined, now) : [];
+
+  const agentKey = cards.map((c) => c.agentDid).join('|');
+  useEffect(() => {
+    let live = true;
+    const dids = agentKey === '' ? [] : agentKey.split('|');
+    void Promise.all(
+      dids.map(async (did): Promise<[string, string | undefined]> => {
+        const fp = await ownerFingerprint(did as Did).catch(() => undefined);
+        return [did, fp !== undefined && fp.ok ? fp.value : undefined];
+      }),
+    ).then((pairs) => {
+      if (live) setFingerprints(Object.fromEntries(pairs.filter((p): p is [string, string] => p[1] !== undefined)));
+    });
+    return () => {
+      live = false;
+    };
+  }, [agentKey]);
 
   return (
     <ScreenFrame id="agents" title={text.binding.list}>
@@ -246,7 +325,7 @@ export function Agents(): JSX.Element {
       <ProgressButton
         label={labels.bindNewAgent}
         onClick={() => {
-          window.location.hash = routeHash('bind');
+          window.location.hash = routeHash('scan');
         }}
       />
       {loaded.state === 'loading' ? <p role="status">{text.revocation.loading}</p> : null}
@@ -261,44 +340,120 @@ export function Agents(): JSX.Element {
         </div>
       ) : null}
 
-      {(loaded.state === 'ready' || loaded.state === 'damaged') && items.length === 0 ? (
-        <p data-testid="agents-empty">{text.revocation.listEmpty}</p>
-      ) : null}
+      {ready && cards.length === 0 ? <p data-testid="agents-empty">{text.revocation.listEmpty}</p> : null}
 
-      {loaded.state === 'ready' || loaded.state === 'damaged' ? (
-        <ul>
-          {items.map((item) => {
-            const status: CredentialStatus | undefined =
-              loaded.state === 'ready' ? credentialStatus(loaded.list, item, now) : undefined;
+      {ready ? (
+        <ul className="agent-list">
+          {cards.map((card) => {
+            const fp = fingerprints[card.agentDid];
+            const dimmed = card.newest === undefined;
+            const limits = card.mandate?.limits;
+            const payment = limits !== undefined && isPaymentLimits(limits) ? limits : undefined;
             return (
-              <li key={`${item.kind}:${item.id}`} data-testid="agent-item">
-                <dl>
-                  <dt>{item.kind === 'binding' ? text.revocation.kindBinding : text.revocation.kindMandate}</dt>
-                  <dd data-testid="item-kind">{item.kind}</dd>
-                  <dt>{text.revocation.idLabel}</dt>
-                  <dd data-testid="item-id" style={{ overflowWrap: 'anywhere' }}>{item.id}</dd>
-                  <dt>{text.revocation.agentLabel}</dt>
-                  <dd data-testid="item-agent" style={{ overflowWrap: 'anywhere' }}>{item.agentDid}</dd>
-                  <dt>{text.revocation.expiresLabel}</dt>
-                  <dd>
-                    <time dateTime={new Date(item.expiresAt).toISOString()}>
-                      {new Date(item.expiresAt).toISOString().slice(0, 10)}
-                    </time>
-                  </dd>
-                  {status !== undefined ? (
-                    <dd data-testid="item-status">{STATUS_TEXT[status]}</dd>
+              <li
+                key={card.agentDid}
+                data-testid="agent-card"
+                className={dimmed ? 'card-v2 card-dimmed' : 'card-v2'}
+              >
+                <div className="agent-head">
+                  <h2 className="agent-title">
+                    {text.agents.agentWord}{' '}
+                    <code data-testid="agent-fingerprint" className="agent-fingerprint">
+                      {fp ?? text.agents.unknownFingerprint}
+                    </code>
+                  </h2>
+                  {card.state !== 'unknown' ? (
+                    <span
+                      data-testid="agent-status"
+                      className={card.state === 'connected' ? 'pill pill-positive' : 'pill pill-muted'}
+                    >
+                      {card.state === 'connected'
+                        ? text.agents.pillConnected
+                        : card.state === 'taken_back'
+                          ? text.agents.pillTakenBack
+                          : text.agents.pillEnded}
+                    </span>
                   ) : null}
-                </dl>
-                {status === 'active' && item.kind === 'mandate' && item.credential !== undefined ? (
-                  <ProgressButton
-                    label={paymentUi.copyMandate}
-                    variant="secondary"
-                    onClick={() => void copyMandate(item.credential as string)}
-                  />
-                ) : null}
-                {status === 'active' ? (
-                  <ProgressButton label={labels.revoke} variant="secondary" onClick={() => openDialog(item)} />
-                ) : null}
+                </div>
+                {card.newest !== undefined ? (
+                  <>
+                    <p className="agent-note" data-testid="agent-until">
+                      {text.agents.connectedUntil}{' '}
+                      <time dateTime={new Date(card.newest.expiresAt).toISOString()}>{dateOf(card.newest.expiresAt)}</time>
+                    </p>
+                    <div className="agent-limits" data-testid="agent-limits">
+                      <p className="agent-limits-title">
+                        {text.agents.limitsTitle}
+                        {payment !== undefined ? ` · ${payment.counterparty}` : ''}
+                      </p>
+                      {payment !== undefined ? (
+                        <dl className="agent-limits-grid">
+                          <div>
+                            <dt>{text.agents.perPayment}</dt>
+                            <dd data-testid="limit-per-payment">{formatUsdc(payment.maxAmountPerPayment)}</dd>
+                          </div>
+                          <div>
+                            <dt>{text.agents.perDay}</dt>
+                            <dd data-testid="limit-per-day">{formatUsdc(payment.maxAmountPerDay)}</dd>
+                          </div>
+                        </dl>
+                      ) : (
+                        <p className="agent-note">{text.agents.noLimits}</p>
+                      )}
+                    </div>
+                    <p className="agent-note">{text.agents.replaceNote}</p>
+                    <div className="agent-actions">
+                      {card.state === 'connected' ? (
+                        <ProgressButton
+                          label={labels.revoke}
+                          variant="secondary"
+                          onClick={() => openDialog(card.newest as Item)}
+                        />
+                      ) : null}
+                      {card.state === 'connected' && card.mandateActive && card.mandate?.credential !== undefined ? (
+                        <ProgressButton
+                          label={paymentUi.copyMandate}
+                          variant="secondary"
+                          onClick={() => void copyMandate(card.mandate?.credential as string)}
+                        />
+                      ) : null}
+                    </div>
+                    {card.older.length > 0 || card.olderMandates.length > 0 ? (
+                      <details data-testid="older-connections" className="agent-details">
+                        <summary>{text.agents.olderTitle}</summary>
+                        <ul className="agent-older">
+                          {card.older.map((b) => (
+                            <li key={b.id} data-testid="older-connection">
+                              <p className="agent-note">
+                                {text.agents.connectedUntil}{' '}
+                                <time dateTime={new Date(b.expiresAt).toISOString()}>{dateOf(b.expiresAt)}</time>
+                              </p>
+                              {card.state === 'connected' ? (
+                                <ProgressButton label={labels.revoke} variant="secondary" onClick={() => openDialog(b)} />
+                              ) : null}
+                            </li>
+                          ))}
+                          {card.olderMandates.map((m) => (
+                            <li key={m.id} data-testid="older-mandate">
+                              <p className="agent-note">
+                                {m.limits !== undefined && isPaymentLimits(m.limits)
+                                  ? `${text.agents.perPayment} ${formatUsdc(m.limits.maxAmountPerPayment)}, ${text.agents.perDay} ${formatUsdc(m.limits.maxAmountPerDay)}. `
+                                  : ''}
+                                {text.agents.connectedUntil}{' '}
+                                <time dateTime={new Date(m.expiresAt).toISOString()}>{dateOf(m.expiresAt)}</time>
+                              </p>
+                              <ProgressButton label={labels.revoke} variant="secondary" onClick={() => openDialog(m)} />
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                    ) : null}
+                  </>
+                ) : (
+                  <p className="agent-note">
+                    {card.state === 'taken_back' ? text.agents.takenBackNote : text.agents.endedNote}
+                  </p>
+                )}
               </li>
             );
           })}
@@ -306,14 +461,18 @@ export function Agents(): JSX.Element {
       ) : null}
 
       {loaded.state === 'ready' ? (
-        <section aria-labelledby="revocation-list-title">
-          <h2 id="revocation-list-title">{text.revocation.listTitle}</h2>
+        <section aria-labelledby="revocation-list-title" className="card-v2">
+          <h2 id="revocation-list-title">{text.agents.listHeading}</h2>
           <PublishStatus state={pub} version={pubVersion} busy={pubBusy} failed={pubFailed} onRetry={() => void retry()} />
-          <pre data-testid="revocation-list-text" style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>
-            {loaded.listText}
-          </pre>
-          <ProgressButton label={labels.copyList} variant="secondary" onClick={() => void copyList(loaded.listText)} />
-          <ProgressButton label={labels.exportList} variant="secondary" onClick={() => exportList(loaded.listText)} />
+          <details data-testid="technical-details" className="agent-details">
+            <summary>{text.agents.technicalDetails}</summary>
+            <h3>{text.revocation.listTitle}</h3>
+            <pre data-testid="revocation-list-text" className="list-text">
+              {loaded.listText}
+            </pre>
+            <ProgressButton label={labels.copyList} variant="secondary" onClick={() => void copyList(loaded.listText)} />
+            <ProgressButton label={labels.exportList} variant="secondary" onClick={() => exportList(loaded.listText)} />
+          </details>
         </section>
       ) : null}
 
@@ -322,7 +481,7 @@ export function Agents(): JSX.Element {
           <h2 id="revoke-title">
             {target.kind === 'binding' ? text.revocation.confirmBinding : text.revocation.confirmMandate}
           </h2>
-          <p style={{ overflowWrap: 'anywhere' }}>
+          <p className="list-text">
             {target.id} · {target.agentDid}
           </p>
           {target.kind === 'binding' && hasMandates(target.agentDid) ? (

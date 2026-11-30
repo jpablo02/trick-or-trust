@@ -28,6 +28,7 @@ import { clearPendingConnect, peekPendingConnect } from '../pending-connect.js';
 import { ProgressButton } from '../ProgressButton.js';
 import { useFlow, type FlowOutcome } from '../useFlow.js';
 import { ScreenFrame } from './ScreenFrame.js';
+import { Sheet } from './Sheet.js';
 import { VALUE_KEY, amountForms, toMandateInput } from './MandateForm.js';
 import type { MandateFormValues } from './MandateForm.js';
 
@@ -301,21 +302,25 @@ export function Connect({ payload, alerts }: { payload?: string; alerts?: AlertP
       ) : null}
 
       {view.kind === 'ready' && limits !== undefined && done === undefined ? (
-        <>
-          <p>{bindScreen.agentFingerprint}</p>
-          <p
-            data-testid="connect-fingerprint"
-            style={{ fontSize: '2rem', fontWeight: 700, overflowWrap: 'anywhere', textAlign: 'center' }}
-          >
-            <code>{view.fingerprint}</code>
-          </p>
+        <div className="connect-stack">
+          <div className="card-v2 card-positive connect-fingerprint-card">
+            <p className="connect-label">{bindScreen.agentFingerprint}</p>
+            <p data-testid="connect-fingerprint" className="fingerprint-display">
+              <code>{view.fingerprint}</code>
+            </p>
+          </div>
 
           {!partial ? (
-            <section aria-labelledby="connect-limits-title" data-testid="connect-limits" className="card">
-              <h2 id="connect-limits-title">{connectUi.spendingLimits}</h2>
+            <section aria-labelledby="connect-limits-title" data-testid="connect-limits" className="card-v2">
+              <div className="connect-card-head">
+                <h2 id="connect-limits-title">{connectUi.spendingLimits}</h2>
+                {!editing ? (
+                  <ProgressButton label={connectUi.edit} variant="secondary" disabled={running} onClick={startEdit} />
+                ) : null}
+              </div>
               {!editing ? (
                 <>
-                  <dl>
+                  <dl className="connect-limits-grid">
                     <dt>{paymentUi.originLabel}</dt>
                     <dd data-testid="connect-counterparty">{limits.counterparty}</dd>
                     <dt>{paymentUi.maxPerPayment}</dt>
@@ -327,12 +332,13 @@ export function Connect({ payload, alerts }: { payload?: string; alerts?: AlertP
                     <dt>{connectUi.validity}</dt>
                     <dd data-testid="connect-days">{connectUi.days(daysText)}</dd>
                   </dl>
-                  <p>{paymentUi.testOnly}</p>
-                  <ProgressButton label={connectUi.edit} variant="secondary" disabled={running} onClick={startEdit} />
+                  <p className="connect-label">{paymentUi.testOnly}</p>
                 </>
               ) : draft !== undefined ? (
+                <Sheet>
                 <form
                   data-testid="connect-form"
+                  className="sheet-stack"
                   onSubmit={(e) => {
                     e.preventDefault();
                     saveEdit();
@@ -373,7 +379,7 @@ export function Connect({ payload, alerts }: { payload?: string; alerts?: AlertP
                       <button
                         key={n}
                         type="button"
-                        className="btn btn-secondary"
+                        className="btn-video-secondary"
                         aria-pressed={parseDays(draftDays) === n}
                         data-testid={`connect-validity-${n}`}
                         onClick={() => setDraftDays(String(n))}
@@ -384,7 +390,7 @@ export function Connect({ payload, alerts }: { payload?: string; alerts?: AlertP
                   </div>
                   <p>{paymentUi.payerHelp}</p>
                   <p>
-                    <code style={{ overflowWrap: 'anywhere' }}>{draft.payerAddress}</code>
+                    <code className="fingerprint-display">{draft.payerAddress}</code>
                   </p>
                   {draftInvalid.length > 0 ? (
                     <p role="alert" data-testid="connect-form-invalid">
@@ -394,6 +400,7 @@ export function Connect({ payload, alerts }: { payload?: string; alerts?: AlertP
                   <ProgressButton type="submit" label={connectUi.saveLimits} />
                   <ProgressButton label={labels.cancel} variant="secondary" onClick={() => setEditing(false)} />
                 </form>
+                </Sheet>
               ) : null}
               {invalid.length > 0 && !editing ? (
                 <p role="alert" data-testid="connect-invalid">
@@ -405,20 +412,21 @@ export function Connect({ payload, alerts }: { payload?: string; alerts?: AlertP
 
           {!partial ? (
             <>
-              <label data-testid="connect-share">
+              <label data-testid="connect-share" className="card-v2 connect-share">
+                <span className="connect-share-text">{connectUi.shareName}</span>
                 <input
                   type="checkbox"
                   role="switch"
+                  className="connect-switch"
                   checked={share}
                   disabled={running}
                   onChange={(e) => setShare(e.target.checked)}
-                />{' '}
-                {connectUi.shareName}
+                />
               </label>
               {connectFlow.status.state === 'running' ? <p role="status">{connectUi.connecting}</p> : null}
               {view.offer.push !== undefined && permission !== 'granted' ? (
                 <>
-                  <p>{connectUi.alertsHelp}</p>
+                  <p className="connect-label">{connectUi.alertsHelp}</p>
                   <ProgressButton
                     label={connectUi.turnOnAlerts}
                     variant="secondary"
@@ -444,7 +452,7 @@ export function Connect({ payload, alerts }: { payload?: string; alerts?: AlertP
               {retryFailure !== undefined ? <p role="alert">{retryFailure}</p> : null}
             </section>
           )}
-        </>
+        </div>
       ) : null}
 
       {done !== undefined ? (

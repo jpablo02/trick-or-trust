@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Your agents</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#FF9A4D}a:hover{color:#FFBD87}
+.card{background:#241F2B;border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.lbl{font-size:12px;color:#B9B2C4}
+.val{font-size:14px;font-weight:700}
+.pill{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px}
+.btn-s{height:44px;border-radius:14px;background:transparent;border:1px solid #4A4254;color:#F4F1F8;font-family:inherit;font-size:13px;font-weight:700;padding:0 14px}
+.tab{flex:1;height:52px;border:0;background:transparent;color:#B9B2C4;font-family:inherit;font-size:11px;font-weight:600}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #17141C; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #F4F1F8; display: flex; flex-direction: column">
+<div style="flex: 1; padding: 24px 16px 12px; display: flex; flex-direction: column; gap: 10px; overflow: hidden">
+<h1 style="margin: 0; font-size: 24px; font-weight: 800">Your agents</h1>
+<button type="button" style="height: 48px; border: 0; border-radius: 16px; background: #FF9A4D; color: #24140A; font-family: inherit; font-size: 15px; font-weight: 800">Connect an agent</button>
+<div class="card">
+<div style="display: flex; align-items: center; gap: 8px"><div class="val" style="font-size: 16px">Agent <span style="font-family: 'JetBrains Mono', monospace">7F3A-91C2</span></div><span class="pill" style="margin-left: auto; color: #0E2214; background: #7DF29B">connected</span></div>
+<div class="lbl">Connected until 25 Feb 2027 · alerts on</div>
+<div style="background: #20302A; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 6px">
+<div class="val" style="color: #D6F7DF">Spending limits · lab-library.example</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<div><div class="lbl" style="color: #BFEBCB">Per payment</div><div class="val">0.02</div></div>
+<div><div class="lbl" style="color: #BFEBCB">Per day</div><div class="val">0.10</div></div>
+</div>
+</div>
+<div class="lbl">Connecting this agent again replaces this connection.</div>
+<div><button type="button" class="btn-s">Take back access</button></div>
+</div>
+<div class="card" style="opacity: 0.6">
+<div style="display: flex; align-items: center; gap: 8px"><div class="val">Agent <span style="font-family: 'JetBrains Mono', monospace">2B9E-04D1</span></div><span class="pill" style="margin-left: auto; color: #F4F1F8; background: #3A3343">access taken back</span></div>
+<div class="lbl">Shops refuse this agent now.</div>
+</div>
+<div class="card">
+<div style="display: flex; justify-content: space-between; align-items: center"><div class="val">Taken-back list</div><div class="lbl">version 3</div></div>
+<div style="font-size: 13px; color: #D6F7DF">Published! Shops can see your list.</div>
+<details style="font-size: 12px; color: #B9B2C4"><summary>Technical details</summary></details>
+</div>
+</div>
+<nav aria-label="Trick or Trust" style="display: flex; border-top: 1px solid #2B2631; background: #1C1920; padding: 4px 8px 10px">
+<button type="button" class="tab">Identity</button><button type="button" class="tab">Scan</button><button type="button" class="tab">Requests</button><button type="button" class="tab" aria-current="page" style="color: #FF9A4D">Agents</button><button type="button" class="tab">Settings</button>
+</nav>
+</div>
+</x-dc>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Approve a payment</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#FF9A4D}a:hover{color:#FFBD87}
+.card{background:#241F2B;border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:4px}
+.lbl{font-size:12px;color:#B9B2C4}
+.val{font-size:14px;font-weight:700}
+.mono{font-family:'JetBrains Mono',monospace;font-size:11px;word-break:break-all}
+.new{align-self:flex-start;font-size:10px;font-weight:700;letter-spacing:.4px;padding:3px 7px;border-radius:999px;color:#FFC69D;background:rgba(255,154,77,.16)}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #17141C; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #F4F1F8">
+<div aria-hidden="true" style="padding: 24px 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: center"><div style="font-weight: 800; font-size: 18px">Trick or Trust</div><div class="lbl">Requests</div></div>
+<div class="card"><div class="val">Is this really you?</div><div class="lbl">Someone asks to confirm that you are the owner.</div></div>
+</div>
+<div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(8,6,10,0.6)"></div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; padding: 14px 16px 20px; border-radius: 28px 28px 0 0; background: rgba(36,32,42,0.82); backdrop-filter: blur(18px); border-top: 1px solid rgba(255,255,255,0.16); display: flex; flex-direction: column; gap: 10px">
+<div style="align-self: center; width: 40px; height: 5px; border-radius: 999px; background: rgba(255,255,255,0.28)"></div>
+<div style="display: flex; gap: 12px; align-items: center">
+<svg width="40" height="46" viewBox="0 0 62 70" role="img" aria-label="Ghost librarian">
+<path d="M31 4c-14 0-24 11-24 25v35l7-6 6 6 6-6 5 6 5-6 6 6 6-6 7 6V29C55 15 45 4 31 4z" fill="#F4F1F8"/>
+<circle cx="22" cy="28" r="7" fill="#17141C" stroke="#7DF29B" stroke-width="2.5"/>
+<circle cx="40" cy="28" r="7" fill="#17141C" stroke="#7DF29B" stroke-width="2.5"/>
+<path d="M29 28h4" stroke="#7DF29B" stroke-width="2.5"/>
+</svg>
+<div style="display: flex; flex-direction: column; gap: 2px"><div class="lbl">From</div><div style="font-size: 13px; font-weight: 600">Your agent · <span class="mono" style="font-size: 12px">7F3A-91C2</span></div></div>
+<div style="margin-left: auto; text-align: right"><div class="lbl">Time left</div><div style="font-size: 15px; font-weight: 800; color: #7DF29B">171 seconds</div></div>
+</div>
+<h1 style="margin: 0; font-size: 22px; font-weight: 800">Your agent wants to pay</h1>
+<div style="display: flex; align-items: baseline; gap: 8px"><span style="font-size: 46px; font-weight: 800; letter-spacing: -1.5px; color: #FF9A4D">0.03</span><span style="font-size: 15px; font-weight: 600; color: #B9B2C4">Test USDC</span></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<div class="card" style="background: #20302A"><div class="lbl" style="color: #BFEBCB">Why you are asked</div><div style="font-size: 13px; font-weight: 600; color: #D6F7DF">This is over the per-payment limit.</div></div>
+<div class="card"><span class="new">NEW</span><div class="lbl">Your limits</div><div class="val">0.02 <span style="font-weight: 500; color: #B9B2C4">per payment</span></div><div class="val">0.10 <span style="font-weight: 500; color: #B9B2C4">per day</span></div></div>
+<div class="card"><div class="lbl">Store</div><div class="val">lab-library.example</div></div>
+<div class="card" style="background: #2E2236"><div class="lbl" style="color: #D9C8E8">Network</div><div class="val">Base Sepolia test network</div></div>
+<div class="card" style="grid-column: span 2"><div class="lbl">Pay to</div><div class="mono">0x1111…AAAA (example address)</div></div>
+</div>
+<div class="lbl" style="text-align: center">This approves this one payment. It does not raise any limit.</div>
+<button type="button" style="height: 54px; border: 0; border-radius: 18px; background: #FF9A4D; color: #24140A; font-family: inherit; font-size: 16px; font-weight: 800; box-shadow: 0 0 28px rgba(255,154,77,0.35)">Approve</button>
+<button type="button" style="height: 46px; border-radius: 16px; background: transparent; border: 1px solid #4A4254; color: #F4F1F8; font-family: inherit; font-size: 15px; font-weight: 700">Deny</button>
+<div class="lbl" style="text-align: center">Confirm with your passkey so nobody else can say no for you.</div>
+</div>
+</div>
+</x-dc>
+</body>
+</html>

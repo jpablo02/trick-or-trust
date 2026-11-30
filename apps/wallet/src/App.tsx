@@ -1,5 +1,5 @@
 import { useEffect, useState, type JSX } from 'react';
-import { AppProvider, useApp } from './app-context.js';
+import { AppProvider, useApp, type AppServices } from './app-context.js';
 import { publishDepsFrom, syncOnOpen } from './flows/revocation-triggers.js';
 import { labels, text } from './ui/messages.js';
 import { OfflineBanner } from './ui/OfflineBanner.js';
@@ -34,7 +34,7 @@ const SCREENS: Record<Route, () => JSX.Element> = {
 
 const NAV: ReadonlyArray<readonly [Route, string]> = [
   ['identity', labels.nav.identity],
-  ['scan', labels.scanQr],
+  ['scan', labels.nav.scan],
   ['challenges', labels.nav.approvals],
   ['agents', labels.nav.agents],
   ['settings', labels.nav.settings],
@@ -88,12 +88,12 @@ function Shell(): JSX.Element {
         </div>
       ) : null}
       {hasOwner ? (
-        <nav aria-label={text.appName}>
+        <nav aria-label={text.appName} className="tab-bar">
           {NAV.map(([target, label]) => (
             <button
               key={target}
               type="button"
-              className="btn btn-secondary"
+              className="tab"
               aria-current={active === target ? 'page' : undefined}
               onClick={() => navigate(target)}
             >
@@ -102,16 +102,18 @@ function Shell(): JSX.Element {
           ))}
         </nav>
       ) : null}
-      <main>
-        <Screen />
-      </main>
+      <div className="shell">
+        <main>
+          <Screen />
+        </main>
+      </div>
     </>
   );
 }
 
-export function App(): JSX.Element {
+export function App({ services }: { services?: AppServices } = {}): JSX.Element {
   return (
-    <AppProvider>
+    <AppProvider {...(services === undefined ? {} : { services })}>
       <Shell />
     </AppProvider>
   );
