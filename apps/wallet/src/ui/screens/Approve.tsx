@@ -8,6 +8,7 @@ import { guardUi, text } from '../messages.js';
 import { Challenges } from './Challenges.js';
 import { GuardApproval } from './GuardApproval.js';
 import { ScreenFrame } from './ScreenFrame.js';
+import { Sheet } from './Sheet.js';
 
 type View =
   | { state: 'loading' }
@@ -82,17 +83,19 @@ function ApproveRequest({ target }: { target: ApprovalTarget }): JSX.Element {
 
   return (
     <ScreenFrame id="approve" title={text.challenge.title}>
-      {view.state === 'loading' ? <p role="status">{text.progress.working}</p> : null}
-      {view.state === 'error' ? (
-        <p role="alert" data-testid="approve-error">
-          {view.message}
-        </p>
-      ) : null}
-      {view.state === 'expired' ? (
-        <p role="alert" data-testid="approve-expired">
-          {guardUi.expired}
-        </p>
-      ) : null}
+      <Sheet>
+        {view.state === 'loading' ? <p role="status">{text.progress.working}</p> : null}
+        {view.state === 'error' ? (
+          <p role="alert" data-testid="approve-error">
+            {view.message}
+          </p>
+        ) : null}
+        {view.state === 'expired' ? (
+          <p role="alert" data-testid="approve-expired">
+            {guardUi.expired}
+          </p>
+        ) : null}
+      </Sheet>
     </ScreenFrame>
   );
 }
@@ -109,9 +112,11 @@ export function Approve(): JSX.Element {
     // Relay origin not on any list: no request, tell the Owner (Requirement 17.2).
     return (
       <ScreenFrame id="approve" title={text.challenge.title}>
-        <p role="alert" data-testid="approve-error">
-          {guardUi.host_not_allowed}
-        </p>
+        <Sheet>
+          <p role="alert" data-testid="approve-error">
+            {guardUi.host_not_allowed}
+          </p>
+        </Sheet>
       </ScreenFrame>
     );
   }

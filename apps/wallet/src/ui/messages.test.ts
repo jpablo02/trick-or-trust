@@ -87,7 +87,7 @@ describe('messages', () => {
       'Check that the agent fingerprint matches the one in your terminal.',
     );
     expect(bindScreen.checkAgentFingerprint.length).toBeLessThanOrEqual(MAX_CHARS_GUARD);
-    expect(labels.bindNewAgent).toBe('Bind a new agent');
+    expect(labels.bindNewAgent).toBe('Connect an agent');
     expect(labels.copy).toBe('Copy');
     expect(text.identity.didLabel).toBe('Your DID (owner)');
     expect(text.identity.fingerprintLabel).toBe('Owner fingerprint');

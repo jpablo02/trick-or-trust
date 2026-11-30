@@ -1,0 +1,326 @@
+{
+  "pbtResults": {
+    "3.3 Write property test for grouping confluence": {
+      "status": "passed",
+      "lastRunTimestamp": 1796039313188
+    },
+    "3.2 Write property test for Newest_Binding selection": {
+      "status": "passed",
+      "lastRunTimestamp": 1796039313942
+    },
+    "5.2 Write property test for the acknowledgement gate": {
+      "status": "passed",
+      "lastRunTimestamp": 1796039568852
+    },
+    "8.1 Write property test for no new inline styles": {
+      "status": "passed",
+      "lastRunTimestamp": 1796040058428
+    }
+  },
+  "executionHistory": {
+    "1.1 Add self-hosted font packages": [
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796039056946
+      },
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796039062615
+      },
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796039109608
+      }
+    ],
+    "1.2 Add video tokens and shared classes to `theme.css`": [
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796039057132
+      },
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796039112344
+      },
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796039205503
+      }
+    ],
+    "2.1 Restyle and rename the tab bar": [
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796039057310
+      },
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796039208566
+      },
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796039286867
+      }
+    ],
+    "3.1 Implement `groupBindingsByAgent`": [
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796039057477
+      },
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796039209022
+      },
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796039286399
+      }
+    ],
+    "3.2 Write property test for Newest_Binding selection": [
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796039057673
+      },
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796039289601
+      },
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796039321941
+      }
+    ],
+    "3.3 Write property test for grouping confluence": [
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796039057810
+      },
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796039290501
+      },
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796039322116
+      }
+    ],
+    "4. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796039057944
+      },
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796039327960
+      },
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796039370852
+      }
+    ],
+    "5.1 Restyle `GuardApproval.tsx`, `PaymentSummary.tsx` and `Approve.tsx`": [
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796039058074
+      },
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796039373121
+      },
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796039519004
+      }
+    ],
+    "5.2 Write property test for the acknowledgement gate": [
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796039058209
+      },
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796039521102
+      },
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796039634551
+      }
+    ],
+    "6.1 Restyle `Connect.tsx` and the Limits_Sheet": [
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796039058344
+      },
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796039521650
+      },
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796039635278
+      }
+    ],
+    "6.2 Update and add Connect tests": [
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796039058476
+      },
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796039637610
+      },
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796039859906
+      }
+    ],
+    "7.1 Restyle `Agents.tsx` with one card per agent": [
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796039058610
+      },
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796039638123
+      },
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796039860641
+      }
+    ],
+    "7.2 Update and add Agents tests": [
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796039058780
+      },
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796039862956
+      },
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796040033057
+      }
+    ],
+    "8.1 Write property test for no new inline styles": [
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796039058910
+      },
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796040035522
+      },
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796040064620
+      }
+    ],
+    "9. Final checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796039059042
+      },
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796040066659
+      },
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796040119174
+      }
+    ],
+    "1. Fonts and global theme": [
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796039205853
+      }
+    ],
+    "2. Tab bar": [
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796039287238
+      }
+    ],
+    "3. Newest_Binding grouping helper": [
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796039322265
+      }
+    ],
+    "5. Approve screen": [
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796039634995
+      }
+    ],
+    "6. Connect screen": [
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796039860079
+      }
+    ],
+    "7. Agents screen": [
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796040033210
+      }
+    ],
+    "8. Inline-style guard": [
+      {
+        "executionId": "3de3896d-eae0-4bc5-b4f2-c5f60587e8f5",
+        "chatSessionId": "sess_050a7ee1-3e44-4f41-af74-681be1242c91",
+        "timestamp": 1796040064786
+      }
+    ]
+  }
+}

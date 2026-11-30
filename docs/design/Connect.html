@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Connect an agent</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#FF9A4D}a:hover{color:#FFBD87}
+.card{background:#241F2B;border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.lbl{font-size:12px;color:#B9B2C4}
+.val{font-size:15px;font-weight:700}
+.new{align-self:flex-start;font-size:10px;font-weight:700;letter-spacing:.4px;padding:3px 7px;border-radius:999px;color:#FFC69D;background:rgba(255,154,77,.16)}
+.sw{appearance:none;width:46px;height:28px;border-radius:999px;background:#7DF29B;position:relative;margin:0;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:21px;width:22px;height:22px;border-radius:50%;background:#0E2214}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #17141C; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #F4F1F8; padding: 22px 16px 18px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: center"><div class="lbl">Connect agent</div><span class="new">NEW · one QR</span></div>
+<h1 style="margin: 0; font-size: 26px; font-weight: 800">Who's knocking at your door?</h1>
+<div class="card" style="background: #20302A; align-items: center; text-align: center; padding: 16px 14px">
+<div class="lbl" style="color: #BFEBCB">Agent fingerprint</div>
+<div style="font-family: 'JetBrains Mono', monospace; font-size: 30px; letter-spacing: 2px; color: #7DF29B">7F3A-91C2</div>
+<div style="font-size: 13px; color: #D6F7DF">Same as on your PC screen? Then it's really your agent.</div>
+</div>
+<div class="card">
+<div style="display: flex; justify-content: space-between; align-items: center"><div class="val">Spending limits</div><button type="button" style="height: 36px; border-radius: 12px; background: transparent; border: 1px solid #4A4254; color: #F4F1F8; font-family: inherit; font-size: 13px; font-weight: 700; padding: 0 12px">Edit</button></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<div><div class="lbl">Shop</div><div class="val" style="font-size: 14px">lab-library.example</div></div>
+<div><div class="lbl">Connected for</div><div class="val" style="font-size: 14px">90 days</div></div>
+<div><div class="lbl">Per payment</div><div class="val"><span style="color: #FF9A4D; font-size: 22px">0.02</span></div></div>
+<div><div class="lbl">Per day</div><div class="val"><span style="color: #FF9A4D; font-size: 22px">0.10</span></div></div>
+</div>
+<div class="lbl">Test USDC on the Base Sepolia test network. No real money.</div>
+</div>
+<div class="card" style="flex-direction: row; align-items: center; gap: 12px">
+<label for="share" style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span class="val" style="font-size: 14px">Share my name</span><span class="lbl">Shops that ask will see "Ada L.", nothing else.</span></label>
+<input id="share" type="checkbox" role="switch" class="sw" checked>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; justify-content: center; font-size: 13px; color: #BFEBCB">
+<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#7DF29B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>Alerts on for this agent
+</div>
+<button type="button" style="margin-top: auto; height: 58px; border: 0; border-radius: 18px; background: #FF9A4D; color: #24140A; font-family: inherit; font-size: 17px; font-weight: 800; box-shadow: 0 0 26px rgba(255,154,77,0.3)">Connect · up to 0.10 a day</button>
+<div class="lbl" style="text-align: center">One fingerprint. You can take back access any time.</div>
+</div>
+</x-dc>
+</body>
+</html>
