@@ -531,6 +531,8 @@ export const connectUi = {
   invalidFields: (names: string): string => `These limits are not valid: ${names}. Nothing was signed.`,
   offerGone: 'This request expired or was already used. Run ttt-pay mandate receive on the agent machine.',
   connecting: 'Connecting with your passkey...',
+  turnOnAlerts: 'Turn on alerts',
+  alertsHelp: 'Get a ping on this phone when your agent needs your signature.',
   connectedSuccess: (agent: string, maxPerDay: string): string =>
     `Sent! Now type y on your PC to finish connecting ${agent}. It can pay up to ${maxPerDay} a day.`,
   qrExpired:

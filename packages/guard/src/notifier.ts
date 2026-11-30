@@ -36,12 +36,32 @@ export function approvalNoticePrefix(seconds: number): string {
 export function buildApprovalText(purpose: string, link: string, windowSeconds: number): string {
   return `${approvalNoticePrefix(windowSeconds)}${escapeHidden(stripControls(purpose))}\n${link}`;
 }
+/** The outcome of one approval, as shown in the history line. */
+export type HistoryDecision = 'approved' | 'denied' | 'no_answer' | 'error';
+
+const HISTORY_LABEL: Readonly<Record<HistoryDecision, string>> = {
+  approved: '✅ Approved',
+  denied: '❌ Denied',
+  no_answer: '⏳ No answer',
+  error: '⚠️ Stopped (error)',
+};
+
+/** One plain line: outcome and purpose (control characters removed, hidden characters escaped). */
+export function buildHistoryText(decision: HistoryDecision, purpose: string): string {
+  return `${HISTORY_LABEL[decision]}: ${escapeHidden(stripControls(purpose))}`;
+}
+
 function fail(detail: string, secrets: readonly string[]): NotifyError {
   return { code: 'notify_failed', detail: redact(detail, secrets) };
 }
 
 /** Sends one Telegram message to the Owner. Never throws and never returns the raw exception. */
-export async function sendApproval(net: Network, msg: ApprovalMessage): Promise<'sent' | NotifyError> {
+export const sendApproval = sendTelegram;
+
+/** Sends the history line. Same transport and redaction as the approval message. */
+export const sendHistory = sendTelegram;
+
+async function sendTelegram(net: Network, msg: ApprovalMessage): Promise<'sent' | NotifyError> {
   const secrets = [msg.botToken, msg.chatId];
   try {
     const res = await net.request({

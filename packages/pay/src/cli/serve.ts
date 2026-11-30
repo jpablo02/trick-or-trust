@@ -8,6 +8,7 @@ import {
   createNetwork,
   createProcess,
   createProcessRunner,
+  createPushDepsFactory,
   createDpapi,
   resolveStoreDir,
   type DenyCode,
@@ -72,17 +73,24 @@ export async function startServer(serve: ServeDeps, io: CliIo): Promise<ServeSta
   return { closed, close: () => server.close() };
 }
 
-/** Production wiring of `ttt-pay serve`. Returns `undefined` so the process stays alive until the client disconnects. */
-export async function runServe(_args: readonly string[], io: CliIo): Promise<number | undefined> {
-  const deps: PayDeps = {
+/** The production deps of `ttt-pay serve`, including the push sender used by `askOwner` (wallet-push, 5.9). */
+export function buildServeDeps(): PayDeps {
+  const fs = createPayFs();
+  return {
     clock: createClock(),
     net: createNetwork(),
-    fs: createPayFs(),
+    fs,
+    push: createPushDepsFactory(fs),
     stdin: { chunks: async function* () {} },
     proc: createProcess(),
     runner: createProcessRunner(),
     random: (bytes) => new Uint8Array(randomBytes(bytes)),
   };
+}
+
+/** Production wiring of `ttt-pay serve`. Returns `undefined` so the process stays alive until the client disconnects. */
+export async function runServe(_args: readonly string[], io: CliIo): Promise<number | undefined> {
+  const deps = buildServeDeps();
   try {
     const started = await startServer({ deps, transport: new StdioServerTransport() }, io);
     // The stdio transport does not notice that the client closed standard input: end the session here.

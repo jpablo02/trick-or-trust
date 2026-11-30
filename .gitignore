@@ -11,3 +11,4 @@ apps/registry/data/
 apps/gatekeeper/data/
 # Guard settings with a bot token (the example file stays)
 guard.env
+dev-dist/

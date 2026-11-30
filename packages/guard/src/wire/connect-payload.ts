@@ -26,6 +26,12 @@ export interface ConnectPayload {
   maxPerDay: string;
   /** Validity in days, as decimal-digit text. */
   days: string;
+  /** Push offer id (query key `pid`). Push fields are all-or-none. */
+  pushId?: string;
+  /** VAPID public key, base64url of a 65-byte uncompressed P-256 point (`vk`). */
+  vapidKey?: string;
+  /** Push secret, base64url of 32 bytes (`ps`). */
+  pushSecret?: string;
 }
 export type ConnectPayloadError =
   | 'too_long'
@@ -43,13 +49,22 @@ export type ConnectPayloadResult =
   | { ok: true; value: ConnectPayload }
   | { ok: false; error: ConnectPayloadError };
 
-const FIELDS = ['v', 'did', 'relay', 'bid', 'mid', 'payer', 'cp', 'maxpp', 'maxpd', 'days'] as const;
+const FIELDS = ['v', 'did', 'relay', 'bid', 'mid', 'payer', 'cp', 'maxpp', 'maxpd', 'days', 'pid', 'vk', 'ps'] as const;
+const VAPID_KEY = /^[A-Za-z0-9_-]{87}$/;
+const PUSH_SECRET = /^[A-Za-z0-9_-]{43}$/;
 // Same pattern as the Mandate payload module (its constant is private, and that module stays unchanged).
 const PAYER = /^0x[0-9a-fA-F]{40}$/;
 // Canonical decimal text: no sign, no leading zeros, bounded length.
 const AMOUNT = /^(0|[1-9][0-9]{0,17})$/;
 const DAYS = /^(0|[1-9][0-9]{0,2})$/;
 const MAX_COUNTERPARTY_LENGTH = 256;
+
+/** Push fields are written only when all three are set. */
+function pushQuery(p: ConnectPayload): string {
+  if (p.pushId === undefined || p.vapidKey === undefined || p.pushSecret === undefined) return '';
+  const e = encodeURIComponent;
+  return `&pid=${e(p.pushId)}&vk=${e(p.vapidKey)}&ps=${e(p.pushSecret)}`;
+}
 
 /** `trickortrust://connect?v=1&did=...&relay=...&bid=...&mid=...&payer=...&cp=...&maxpp=...&maxpd=...&days=...`. */
 export function encodeConnectPayload(payload: ConnectPayload): string {
@@ -58,7 +73,8 @@ export function encodeConnectPayload(payload: ConnectPayload): string {
     `${CONNECT_PAYLOAD_PREFIX}v=1&did=${e(payload.did)}&relay=${e(payload.relay)}` +
     `&bid=${e(payload.bindingId)}&mid=${e(payload.mandateId)}&payer=${e(payload.payer)}` +
     `&cp=${e(payload.counterparty)}&maxpp=${e(payload.maxPerPayment)}` +
-    `&maxpd=${e(payload.maxPerDay)}&days=${e(payload.days)}`
+    `&maxpd=${e(payload.maxPerDay)}&days=${e(payload.days)}` +
+    pushQuery(payload)
   );
 }
 
@@ -97,6 +113,14 @@ export function decodeConnectPayload(input: unknown): ConnectPayloadResult {
     if (!origin.ok || origin.value !== cp) return fail('bad_counterparty');
     if (!AMOUNT.test(maxpp) || !AMOUNT.test(maxpd)) return fail('bad_amount');
     if (!DAYS.test(days)) return fail('bad_days');
+    const pid = params.get('pid');
+    const vk = params.get('vk');
+    const ps = params.get('ps');
+    // All-or-none: a partial or malformed set drops the push fields; the payload still connects.
+    const push =
+      pid !== null && vk !== null && ps !== null && isOfferId(pid) && VAPID_KEY.test(vk) && PUSH_SECRET.test(ps)
+        ? { pushId: pid, vapidKey: vk, pushSecret: ps }
+        : {};
     return {
       ok: true,
       value: {
@@ -109,6 +133,7 @@ export function decodeConnectPayload(input: unknown): ConnectPayloadResult {
         maxPerPayment: maxpp,
         maxPerDay: maxpd,
         days,
+        ...push,
       },
     };
   } catch {

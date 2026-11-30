@@ -335,3 +335,34 @@ Property test files, by package:
 - Guard: `packages/guard/src/wire/connect-payload.property.test.ts` (5, 6) and `connect-payload.preservation.property.test.ts` (7).
 - Wallet: `apps/wallet/src/unlock/gate.steps.property.test.ts` (15), `flows/binding.property.test.ts` (16, 21), `ui/scan-input.property.test.ts` (7, 8), `flows/connect.prepare.property.test.ts` (11, 12, 13), `flows/connect.deliver.property.test.ts` (17, 18, 22, 23), `flows/connect.retry.property.test.ts` (12, 19) and `ui/screens/Connect.property.test.tsx` (11, 14).
 - Pay: `packages/pay/src/config.property.test.ts` (4), `cli/connect.input.property.test.ts` (1, 2, 3) and `cli/connect.run.property.test.ts` (9, 10, 23).
+
+## Wallet push
+
+Spec: [wallet-push](../.kiro/specs/wallet-push). The Guard sends its approval alert as a Web Push to the phone where the Wallet is installed. Telegram stays as the fallback when push is missing or fails, and it carries a short history line after each decision.
+
+| Feature | Artifact | Description | Link |
+|---|---|---|---|
+| Spec (feature) | `.kiro/specs/wallet-push` | Requirements, design (8 correctness properties) and tasks, written in that order. The design starts with a table that checks each brief fact against the code (for example, `publish` is the single place that sends the alert, and the Relay already delivers an offer once, so it needs no change). | [wallet-push](../.kiro/specs/wallet-push) |
+| Task orchestration | `.kiro/specs/wallet-push/tasks.md` | Tasks ran one at a time through `spec-task-execution` sub-agents, in the dependency waves at the end of `tasks.md`: Guard, then Pay, then Wallet, then docs. | [tasks.md](../.kiro/specs/wallet-push/tasks.md) |
+| Pinned dependency | `packages/guard/package.json` | `web-push` **3.6.7** and `@types/web-push` **3.6.4**, exact versions, in `packages/guard` only. The registry check is recorded in the design. The Wallet never imports `web-push`. | [package.json](../packages/guard/package.json) |
+| Property-based testing | `*.property.test.ts` in `packages/guard`, `packages/pay` and `apps/wallet` | The 8 properties in the design are fast-check tests tagged `Feature: wallet-push, Property N`. They are listed below. | [packages](../packages), [apps/wallet/src](../apps/wallet/src) |
+| Changed existing test | `apps/wallet/src/flows/connect.deliver.property.test.ts` | The one-qr-connect Property 18 now says the stored binding is removed only on a rejected status. A network failure or timeout keeps the binding. | [connect.deliver.property.test.ts](../apps/wallet/src/flows/connect.deliver.property.test.ts) |
+| Steering | `.kiro/steering/product.md`, `tech.md`, `structure.md` | Fail closed, no custom crypto (Web Crypto AES-GCM and the `web-push` library), exact pins, only pnpm package scripts. | [steering](../.kiro/steering) |
+| Hooks and MCP | none | No new hooks or MCP servers. | |
+
+### Wallet push properties (fast-check)
+
+1. Connect payload round-trip, with and without the push fields.
+2. Push box round-trip and authenticity.
+3. Subscription parsing accepts only well-formed values.
+4. The subscription store keeps the last valid one.
+5. Telegram versus push decision.
+6. Push content is fixed and bounded.
+7. The service worker never trusts push data.
+8. No secret leaves in output.
+
+Property test files:
+
+- Guard: `packages/guard/src/wire/connect-payload-push.property.test.ts` (1), `wire/push-box.property.test.ts` (2, 3), `push-alert.property.test.ts` (6) and `owner-approval-push.property.test.ts` (5).
+- Pay: `packages/pay/src/push-store.property.test.ts` (4) and `cli/connect-push.property.test.ts` (8).
+- Wallet: `apps/wallet/src/pwa/push-sw.property.test.ts` (7).

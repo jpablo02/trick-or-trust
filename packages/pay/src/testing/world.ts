@@ -156,6 +156,8 @@ export function createRecordingSigner(address: `0x${string}` = PAYER as `0x${str
 
 // ---- relay and telegram ----
 
+const HISTORY_LINE = /^(✅ Approved|❌ Denied|⏳ No answer|⚠️ Stopped \(error\)): /;
+
 export type RelayAnswer = 'hang' | 'approve' | 'decline' | 'tampered' | 'attacker' | 'garbage' | 'none' | 'expired' | 'unavailable';
 export type TelegramBehavior = 'ok' | 'http_error' | 'throw' | 'hang';
 
@@ -195,6 +197,8 @@ export interface World {
   readonly challenges: Challenge[];
   /** Texts of the Telegram messages sent (approval requests and paid notices). */
   readonly telegram: string[];
+  /** Decision history lines (wallet-push, Requirement 6), kept apart from approval requests and notices. */
+  readonly history: string[];
   /** Every Relay request URL. */
   readonly relayRequests: string[];
   /** Changes how the Relay answers from now on. */
@@ -254,6 +258,7 @@ export async function createWorld(options: WorldOptions = {}): Promise<World> {
   let telegramBehavior: TelegramBehavior = options.telegram ?? 'ok';
   const challenges: Challenge[] = [];
   const telegram: string[] = [];
+  const history: string[] = [];
   const relayRequests: string[] = [];
   const net: Network = {
     async request(req) {
@@ -261,7 +266,8 @@ export async function createWorld(options: WorldOptions = {}): Promise<World> {
         if (telegramBehavior === 'throw') throw new NetworkError('connect');
         if (telegramBehavior === 'hang') return new Promise(() => undefined);
         const sent = JSON.parse(req.body ?? '{}') as { text?: string };
-        telegram.push(sent.text ?? '');
+        if (HISTORY_LINE.test(sent.text ?? '')) history.push(sent.text ?? '');
+        else telegram.push(sent.text ?? '');
         return { status: telegramBehavior === 'http_error' ? 500 : 200, body: '{}', headers: {} };
       }
       if (!req.url.startsWith(RELAY)) throw new NetworkError('connect');
@@ -336,6 +342,7 @@ export async function createWorld(options: WorldOptions = {}): Promise<World> {
     mandateIds: ids,
     challenges,
     telegram,
+    history,
     relayRequests,
     setAnswer: (next) => {
       answer = next;

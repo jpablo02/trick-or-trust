@@ -14,6 +14,14 @@ export {
 } from './connect-payload.js';
 export type { ConnectPayload, ConnectPayloadError, ConnectPayloadResult } from './connect-payload.js';
 export {
+  encryptPushBox,
+  decryptPushBox,
+  parsePushSubscription,
+  MAX_PUSH_ENDPOINT_LENGTH,
+  MAX_PUSH_SUBSCRIPTION_LENGTH,
+} from './push-box.js';
+export type { PushSubscriptionJson, PushBoxResult } from './push-box.js';
+export {
   SHORTENED_MARKER,
   isControlCodePoint,
   isHiddenCodePoint,

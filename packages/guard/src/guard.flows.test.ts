@@ -290,6 +290,9 @@ describe('runGuard: 5 s step timeouts', () => {
     const telegram = s.scripted.requests.find((r) => r.url.startsWith('https://api.telegram.org/'));
     expect(telegram?.timeoutMs).toBe(5000);
     await s.clock.advance(5000);
+    // The history line is awaited and is capped at 3 s; its send times out too.
+    await waitFor(() => s.scripted.requests.filter((r) => r.url.startsWith('https://api.telegram.org/')).length >= 2);
+    await s.clock.advance(3000);
 
     expectDenied(s, await run.result, 'notify_failed');
     expect(s.polls).toEqual([]);

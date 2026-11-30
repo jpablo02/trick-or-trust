@@ -39,7 +39,11 @@ export default defineConfig(({ command, mode }) => {
         ],
         protocol_handlers: [{ protocol: 'openid-credential-offer', url: '/?offer=%s' }],
       },
+      // Dev worker (Requirements 7.6, 7.7): classic, because importScripts does not work in a module worker.
+      devOptions: { enabled: true, type: 'classic' },
       workbox: {
+        // Push and notification handlers live in public/push-sw.js (Requirements 7.1, 7.6).
+        importScripts: ['push-sw.js'],
         globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,

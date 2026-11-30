@@ -39,6 +39,8 @@ export interface ConnectOffer {
   payerAddress: string;
   /** The agent's proposal: the Owner reviews it before anything is signed. */
   proposedLimits: PaymentMandateForm;
+  /** Present only when the payload carries all three push fields. `secret` stays in the Wallet. */
+  push?: { id: string; vapidKey: string; secret: string };
 }
 
 export type ConnectOfferError =
@@ -125,6 +127,9 @@ export function prepareConnectOffer(
       mandateOfferId: p.mandateId,
       payerAddress: p.payer,
       proposedLimits: limits,
+      ...(p.pushId !== undefined && p.vapidKey !== undefined && p.pushSecret !== undefined
+        ? { push: { id: p.pushId, vapidKey: p.vapidKey, secret: p.pushSecret } }
+        : {}),
     },
   };
 }
@@ -168,7 +173,7 @@ export interface DeliverConnectDeps extends SigningDeps {
 type PostFailure = 'rejected' | 'unreachable' | 'host_not_allowed';
 
 /** POSTs `{ credential }` to the Relay offer. 202 is the only success. Never throws. */
-async function postCredential(
+export async function postCredential(
   relayOrigin: string,
   offerId: string,
   credential: string,
@@ -409,10 +414,13 @@ export async function deliverConnect(
 
     const sent = await postCredential(offer.relayOrigin, offer.bindingOfferId, binding.credential, deps);
     if (!sent.ok) {
-      try {
-        await store.deleteBinding(binding.id);
-      } catch {
-        /* best effort */
+      // An unreachable Relay may still have received the binding, so the stored copy stays.
+      if (sent.kind !== 'unreachable') {
+        try {
+          await store.deleteBinding(binding.id);
+        } catch {
+          /* best effort */
+        }
       }
       if (sent.kind === 'host_not_allowed') return fail({ code: 'host_not_allowed' });
       if (sent.kind === 'unreachable') return fail({ code: 'binding_unreachable' });

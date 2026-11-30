@@ -1,5 +1,6 @@
 // Injectable interfaces (Requirement 22.4). Decision logic is pure; all I/O goes through these.
 // Production wiring lives only in `bin/*.ts`. Tests supply the in-memory fakes from `./testing/`.
+import type { PushDeps } from './push-alert.js';
 
 /** Epoch milliseconds. `sleep` is cancellable. Tests use a virtual clock that advances on sleep. */
 export interface Clock {
@@ -37,6 +38,8 @@ export interface Fs {
   writeFileAtomic(path: string, data: string, mode: number): Promise<void>; // temp file + rename
   appendFile(path: string, data: string, mode: number): Promise<void>;
   exists(path: string): Promise<boolean>;
+  /** Removes the file. A file that is already gone is not an error. */
+  remove(path: string): Promise<void>;
   mkdirp(path: string, mode: number): Promise<void>;
   realpath(path: string): Promise<string>;
   /** Like `realpath` but through the OS (`realpath.native`): expands Windows 8.3 short names. */
@@ -99,4 +102,12 @@ export interface GuardDeps {
   /** Injected DPAPI. When absent and `runner` is set, the Guard builds one from the runner. */
   dpapi?: Dpapi;
   random: (bytes: number) => Uint8Array; // used for pairing codes only; the Seal makes nonces
+  /**
+   * Web Push for the approval alert. Absent: Telegram only. A factory receives the merged config's
+   * `agentStore` (which may come from a `.env` file) and returns the deps for that store.
+   */
+  push?: PushDeps | PushDepsFactory;
 }
+
+/** Builds the push deps once the merged `GuardConfig.agentStore` is known. */
+export type PushDepsFactory = (agentStore: string | undefined) => PushDeps;

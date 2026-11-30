@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { addressOf, PAY_KEY_FILE, payKeyV1, printPayKeyFile } from '../pay-key.js';
 import { createWorld, STORE, type World } from '../testing/world.js';
 import { COMMANDS, notWired, runCli, USAGE, type CommandHandler } from './dispatch.js';
-import { startServer } from './serve.js';
+import { buildServeDeps, startServer } from './serve.js';
 
 const collect = () => {
   const lines: string[] = [];
@@ -78,6 +78,11 @@ const call = async (client: Client, url: string) => {
 };
 
 describe('ttt-pay serve (startServer)', () => {
+  it('builds production deps that contain the push field (wallet-push 5.9)', () => {
+    const deps = buildServeDeps();
+    expect(deps.push).toBeTypeOf('function');
+  });
+
   it('serves the one tool with the settings and the Pay_Key of the store', async () => {
     const key = generatePrivateKey();
     const world = await createWorld({ mandates: [{ payerAddress: addressOf(key) }], signerAddress: addressOf(key) });
