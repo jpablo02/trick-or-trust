@@ -1,0 +1,423 @@
+{
+  "pbtResults": {
+    "2.1 Add optional push fields to the Connect_Payload": {
+      "status": "passed",
+      "lastRunTimestamp": 1795928168772
+    },
+    "2.2 Implement the push box and subscription parser": {
+      "status": "passed",
+      "lastRunTimestamp": 1795928280156
+    },
+    "4.1 Implement the alert helpers": {
+      "status": "passed",
+      "lastRunTimestamp": 1795928432442
+    },
+    "5.1 Add the push step to `publish`": {
+      "status": "passed",
+      "lastRunTimestamp": 1795928899435
+    },
+    "7.1 Implement the agent push store": {
+      "status": "passed",
+      "lastRunTimestamp": 1795929710460
+    },
+    "7.2 Add push to `ttt-pay connect`": {
+      "status": "passed",
+      "lastRunTimestamp": 1795930145017
+    }
+  },
+  "executionHistory": {
+    "1.1 Install pinned `web-push` and its types": [
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795928030743
+      },
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795928036624
+      },
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795928084400
+      }
+    ],
+    "2.1 Add optional push fields to the Connect_Payload": [
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795928030912
+      },
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795928087207
+      },
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795928175872
+      }
+    ],
+    "2.2 Implement the push box and subscription parser": [
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795928031054
+      },
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795928177826
+      },
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795928287540
+      }
+    ],
+    "3.1 Add `VAPID_FILE`, `PUSH_SUBSCRIPTION_FILE` and `readPushConfig`": [
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795928031204
+      },
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795928289703
+      },
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795928361868
+      }
+    ],
+    "4.1 Implement the alert helpers": [
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795928031339
+      },
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795928364109
+      },
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795928440027
+      }
+    ],
+    "4.2 Implement the production Web Push sender": [
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795928031458
+      },
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795928442406
+      },
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795928516011
+      }
+    ],
+    "5.1 Add the push step to `publish`": [
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795928031583
+      },
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795928518302
+      },
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795928941320
+      }
+    ],
+    "5.2 Add the decision history line": [
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795928031712
+      },
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795928943179
+      },
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795929400413
+      }
+    ],
+    "6.1 Add `createPushDeps` and wire the Guard hook": [
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795928031831
+      },
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795929402983
+      },
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795929650849
+      }
+    ],
+    "7.1 Implement the agent push store": [
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795928031982
+      },
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795929652904
+      },
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795929951387
+      }
+    ],
+    "7.2 Add push to `ttt-pay connect`": [
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795928032113
+      },
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795929953681
+      },
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795930175520
+      }
+    ],
+    "7.3 Wire the push sender into `ttt-pay serve`": [
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795928032249
+      },
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795930177663
+      },
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795930228871
+      }
+    ],
+    "8.1 Implement the Wallet alert flow": [
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795928032383
+      },
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795930232438
+      },
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795930442647
+      }
+    ],
+    "8.2 Keep the binding when the binding post is unreachable": [
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795928032512
+      },
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795930446164
+      },
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795930505001
+      }
+    ],
+    "8.3 Add \"Turn on alerts\" to the Connect screen": [
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795928032630
+      },
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795930507414
+      },
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795930613457
+      }
+    ],
+    "8.4 Add the push service worker script": [
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795928032765
+      },
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795930232601
+      },
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795930443236
+      }
+    ],
+    "8.5 Configure the PWA plugin and the dev service worker": [
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795928032966
+      },
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795930232859
+      },
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795930443864
+      }
+    ],
+    "9.1 Add the wallet-push note to `docs/kiro-usage.md`": [
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795928033107
+      },
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795930615769
+      },
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795930643487
+      }
+    ],
+    "10.1 Run every package's tests and typecheck": [
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795928033226
+      },
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795930643813
+      },
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795930832676
+      }
+    ],
+    "1. Add the push dependency to the Guard": [
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795928085043
+      }
+    ],
+    "2. Guard wire: payload fields and push box": [
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795928287687
+      }
+    ],
+    "3. Guard push config and file names": [
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795928362005
+      }
+    ],
+    "4. Guard push alert and sender": [
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795928516195
+      }
+    ],
+    "5. Guard approval flow and history line": [
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795929400612
+      }
+    ],
+    "6. Guard production wiring": [
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795929650992
+      }
+    ],
+    "7. Pay package": [
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795930229007
+      }
+    ],
+    "8. Wallet": [
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795930613623
+      }
+    ],
+    "9. Docs": [
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795930643647
+      }
+    ],
+    "10. Final verification": [
+      {
+        "executionId": "4e137569-82ed-44f4-ac96-2d3a975d2e81",
+        "chatSessionId": "sess_5f4d4117-9c34-413b-b089-e4b5bd5a36a8",
+        "timestamp": 1795930832843
+      }
+    ]
+  }
+}

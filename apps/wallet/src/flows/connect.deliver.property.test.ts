@@ -195,7 +195,7 @@ describe('Feature: one-qr-connect, Property 17: The Connect_Grant is released ex
 describe('Feature: one-qr-connect, Property 18: Binding delivery failure is cleaned up only on the Connect path', () => {
   const failArb = fc.oneof(badStatusArb, fc.constant('throw' as const));
 
-  it('Connect leaves no stored binding and signs and posts no mandate', async () => {
+  it('Connect removes the stored binding only on a rejected status, and signs and posts no mandate', async () => {
     await fc.assert(
       fc.asyncProperty(failArb, async (fail) => {
         const base = await paymentRig();
@@ -218,7 +218,8 @@ describe('Feature: one-qr-connect, Property 18: Binding delivery failure is clea
         if (r.ok) return;
         expect(r.bindingDelivered).toBe(false);
         expect(r.error.code).toBe(fail === 'throw' ? 'binding_unreachable' : 'binding_rejected');
-        expect(await base.store.listBindings()).toEqual([]);
+        if (fail === 'throw') expect(await base.store.listBindings()).toHaveLength(1);
+        else expect(await base.store.listBindings()).toEqual([]);
         expect(await base.store.listMandates()).toEqual([]);
         expect(relay.posted).toEqual([BINDING_ID]);
         expect(ledger.signed.mandate ?? 0).toBe(0);

@@ -219,6 +219,13 @@ export function createMemoryFs(options: MemoryFsOptions = {}): MemoryFs {
       enter('exists', path);
       return resolve(path).node !== undefined;
     },
+    async remove(path) {
+      enter('remove', path);
+      const r = resolve(path, false);
+      if (r.node === undefined) return;
+      if (r.node.kind === 'dir') throw new FsError('EISDIR', path);
+      nodes.delete(r.key);
+    },
     async mkdirp(path, mode) {
       enter('mkdirp', path);
       ensureDirs(resolve(path).display, mode);

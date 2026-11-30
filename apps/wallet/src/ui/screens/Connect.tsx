@@ -11,6 +11,15 @@ import {
   validateConnectForm,
 } from '../../flows/connect.js';
 import { CONNECT_DAYS, isConnectDays } from '../../flows/connect.js';
+import {
+  browserNotificationPort,
+  browserPushPort,
+  subscribeAndSend,
+  turnOnAlerts,
+  type AlertPermission,
+  type NotificationPort,
+  type PushPort,
+} from '../../flows/connect-push.js';
 import type { ConnectField, ConnectOffer, DeliverConnectError, RetryConnectError } from '../../flows/connect.js';
 import type { MandateField, PaymentMandateForm } from '../../flows/mandate.js';
 import { publishDepsFrom } from '../../flows/revocation-triggers.js';
@@ -21,6 +30,12 @@ import { useFlow, type FlowOutcome } from '../useFlow.js';
 import { ScreenFrame } from './ScreenFrame.js';
 import { VALUE_KEY, amountForms, toMandateInput } from './MandateForm.js';
 import type { MandateFormValues } from './MandateForm.js';
+
+/** Browser ports for alerts, injectable for tests. */
+export interface AlertPorts {
+  notification: NotificationPort;
+  push: PushPort;
+}
 
 const DAY_MS = 86_400_000;
 const NO_AMOUNT = '–';
@@ -105,8 +120,10 @@ type View =
  * The one-QR Connect screen: who is knocking, the proposed limits, the "Share my name" switch and one button.
  * The payload is untrusted: everything is checked on mount and again by the flows before anything is signed.
  */
-export function Connect({ payload }: { payload?: string }): JSX.Element {
+export function Connect({ payload, alerts }: { payload?: string; alerts?: AlertPorts }): JSX.Element {
   const { services } = useApp();
+  const [ports] = useState<AlertPorts>(() => alerts ?? { notification: browserNotificationPort(), push: browserPushPort() });
+  const [permission, setPermission] = useState<AlertPermission>(() => ports.notification.current());
   const [initial] = useState<string | undefined>(() => payload ?? peekPendingConnect());
   const [view, setView] = useState<View>({ kind: 'checking' });
   const [limits, setLimits] = useState<PaymentMandateForm | undefined>(undefined);
@@ -146,6 +163,9 @@ export function Connect({ payload }: { payload?: string }): JSX.Element {
           mandateOfferId: p.mandateId,
           payerAddress: p.payer,
           proposedLimits: proposedLimitsFrom(p, now),
+          ...(p.pushId !== undefined && p.vapidKey !== undefined && p.pushSecret !== undefined
+            ? { push: { id: p.pushId, vapidKey: p.vapidKey, secret: p.pushSecret } }
+            : {}),
         };
       } else {
         const message =
@@ -196,6 +216,14 @@ export function Connect({ payload }: { payload?: string }): JSX.Element {
   const connectFlow = useFlow(async (): Promise<FlowOutcome> => {
     if (view.kind !== 'ready' || limits === undefined) return { ok: false, reason: guardUi.qrNotValid };
     const result = await deliverConnect(view.offer, limits, deps(parseDays(daysText)));
+    if (result.ok || result.bindingDelivered) {
+      // Alerts are a bonus: nothing here may change the connect outcome.
+      try {
+        await subscribeAndSend(view.offer, { ...ports, fetch: services.fetch });
+      } catch {
+        /* ignored */
+      }
+    }
     if (!result.ok) {
       if (result.bindingDelivered) setPartial(true);
       return { ok: false, reason: deliverErrorMessage(result.error) };
@@ -388,6 +416,19 @@ export function Connect({ payload }: { payload?: string }): JSX.Element {
                 {connectUi.shareName}
               </label>
               {connectFlow.status.state === 'running' ? <p role="status">{connectUi.connecting}</p> : null}
+              {view.offer.push !== undefined && permission !== 'granted' ? (
+                <>
+                  <p>{connectUi.alertsHelp}</p>
+                  <ProgressButton
+                    label={connectUi.turnOnAlerts}
+                    variant="secondary"
+                    disabled={running}
+                    onClick={() => {
+                      void turnOnAlerts(ports).then(setPermission);
+                    }}
+                  />
+                </>
+              ) : null}
               <ProgressButton
                 label={connectUi.connectButton(maxPerDayText(limits))}
                 busy={connectFlow.running}

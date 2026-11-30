@@ -9,6 +9,7 @@ import type { StoredPerson } from '../store/types.js';
 import { PAY_NOW, PAY_PAYER, PAY_RELAY, PAY_SHOP, DAY_MS, newAgentDid, paymentRig } from './payment-mandate.js';
 import { generateTestKey } from './keys.js';
 import { Connect } from '../ui/screens/Connect.js';
+import type { AlertPorts } from '../ui/screens/Connect.js';
 
 /** Shared setup for the Connect screen tests: a real Owner key, a real grant ledger, a recorded fetch. */
 export const CONNECT_ISSUER = 'https://registry.example';
@@ -77,10 +78,10 @@ export async function connectText(over: Partial<ConnectPayload> = {}): Promise<s
   });
 }
 
-export function renderConnect(rig: ConnectRig, payload: string): void {
+export function renderConnect(rig: ConnectRig, payload: string, alerts?: AlertPorts): void {
   render(
     <AppProvider services={rig.services}>
-      <Connect payload={payload} />
+      <Connect payload={payload} {...(alerts !== undefined ? { alerts } : {})} />
     </AppProvider>,
   );
 }

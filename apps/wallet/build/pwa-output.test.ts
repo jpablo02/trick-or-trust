@@ -99,6 +99,13 @@ describe('PWA manifest', () => {
   });
 });
 
+describe('service worker push script', () => {
+  it('imports push-sw.js and ships the file', () => {
+    expect(readFileSync(dist('sw.js'), 'utf8')).toMatch(/importScripts\([^)]*push-sw\.js/);
+    expect(statSync(dist('push-sw.js')).isFile()).toBe(true);
+  });
+});
+
 describe('Content-Security-Policy in index.html', () => {
   const csp = () => {
     const html = readFileSync(dist('index.html'), 'utf8');

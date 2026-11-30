@@ -42,7 +42,8 @@ describe('production code of the pay package', () => {
   });
 
   it('keeps key material in pay-key.ts and signer.ts only', () => {
-    const allowedFiles = new Set(['pay-key.ts', 'signer.ts']);
+    // push-store.ts holds the agent's VAPID key pair (Web Push), not the Ethereum payer key.
+    const allowedFiles = new Set(['pay-key.ts', 'signer.ts', 'push-store.ts']);
     for (const path of production) {
       if (allowedFiles.has(name(path))) continue;
       const text = read(path);

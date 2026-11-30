@@ -38,6 +38,9 @@ export function createFs(): Fs {
     async exists(path) {
       return (await stat(path).catch(() => undefined)) !== undefined;
     },
+    async remove(path) {
+      await rm(path, { force: true });
+    },
     async mkdirp(path, mode) {
       await mkdir(path, { recursive: true, mode });
     },

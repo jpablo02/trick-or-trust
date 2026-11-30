@@ -15,7 +15,22 @@ import { answerKind } from './core/answer.js';
 import { denyCodeForSealFailure, type DenyCode } from './core/deny.js';
 import { nextPollAction, type ErrorWindow } from './core/poll.js';
 import type { GuardDeps } from './deps.js';
-import { buildApprovalText, sendApproval } from './notifier.js';
+import {
+  buildApprovalText,
+  buildHistoryText,
+  sendApproval,
+  sendHistory,
+  type HistoryDecision,
+} from './notifier.js';
+import {
+  FALLBACK_NOTICE,
+  PUSH_TIMEOUT_MS,
+  buildPushPayload,
+  chooseTelegram,
+  pushTtl,
+  type PushDeps,
+  type PushResult,
+} from './push-alert.js';
 import { POLL_TIMEOUT_MS, pollResponse, postChallenge } from './relay-client.js';
 import { buildApprovalLink } from './wire/index.js';
 import { within } from './within.js';
@@ -53,7 +68,9 @@ export interface AskEvidence {
 }
 
 type Step<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly outcome: AskOutcome };
-type OwnerDeps = Pick<GuardDeps, 'clock' | 'net'>;
+type AskOwnerDeps = Pick<GuardDeps, 'clock' | 'net' | 'push'>;
+/** `AskOwnerDeps` after a push factory was resolved with the merged config. */
+type OwnerDeps = Pick<GuardDeps, 'clock' | 'net'> & { readonly push?: PushDeps | undefined };
 
 const ALLOW: AskOutcome = { exit: 0 };
 const deny = (code: DenyCode, names?: readonly string[]): AskOutcome => ({ exit: 2, code, names });
@@ -85,9 +102,44 @@ async function publish(
   onPosted(posted.id);
   const link = buildApprovalLink(config.walletUrl, { relay: config.relayOrigin, id: posted.id });
   const windowSeconds = Math.floor((Math.min(challenge.expiresAt, deadlineAt) - deps.clock.now()) / 1000);
+  const pushResult = await tryPush(deps, link, windowSeconds);
+  const choice = chooseTelegram(pushResult);
+  if (!choice.approval) return proceed(posted.id);
+  const telegram = { botToken: config.telegramBotToken, chatId: config.telegramChatId };
   const text = buildApprovalText(challenge.purpose, link, windowSeconds);
-  const sent = await sendApproval(net, { botToken: config.telegramBotToken, chatId: config.telegramChatId, text });
+  const sent = await sendApproval(net, { ...telegram, text });
+  if (choice.fallbackNotice) await finishGone(deps, telegram);
   return sent === 'sent' ? proceed(posted.id) : stop(sent.code);
+}
+
+/** Sends the Web Push when a subscription is stored. Never throws; every failure is `failed`. */
+async function tryPush(deps: OwnerDeps, link: string, windowSeconds: number): Promise<PushResult | 'absent'> {
+  const push = deps.push;
+  if (push === undefined) return 'absent';
+  try {
+    const stored = await push.config();
+    if (stored === undefined) return 'absent';
+    const result = await within(deps.clock, PUSH_TIMEOUT_MS, () =>
+      push.sender.send({
+        subscription: stored.subscription,
+        vapid: stored.vapid,
+        payload: buildPushPayload(link),
+        ttlSeconds: pushTtl(windowSeconds),
+      }),
+    );
+    return result.done ? result.value : 'failed';
+  } catch {
+    return 'failed';
+  }
+}
+
+/** After a `gone` push: tell the Owner once, then delete the subscription. Both failures are ignored. */
+async function finishGone(
+  deps: OwnerDeps,
+  telegram: { readonly botToken: string; readonly chatId: string },
+): Promise<void> {
+  await sendApproval(deps.net, { ...telegram, text: FALLBACK_NOTICE }).catch(() => undefined);
+  await Promise.resolve(deps.push?.forget()).catch(() => undefined);
 }
 
 /** Waits for the Owner's answer. The first well-formed body is final (Requirement 11.8). */
@@ -149,6 +201,39 @@ async function verifyDecline(
 
 /** Asks the Owner to approve `request.purpose`. Never throws on its own; the caller guards the rest. */
 export async function askOwner(
+  askDeps: AskOwnerDeps,
+  config: GuardConfig,
+  binding: LoadedBinding,
+  request: AskOwnerRequest,
+): Promise<AskOwnerResult> {
+  const { push } = askDeps;
+  const deps: OwnerDeps = {
+    clock: askDeps.clock,
+    net: askDeps.net,
+    push: typeof push === 'function' ? push(config.agentStore) : push,
+  };
+  const result = await decide(deps, config, binding, request);
+  if (result.challengeId !== '') {
+    // Fire and forget: the history line never changes or delays the Decision (Requirement 6.2, 6.3).
+    const decision = historyDecision(result.outcome);
+    const text = buildHistoryText(decision, request.purpose);
+    try {
+      void sendHistory(deps.net, { botToken: config.telegramBotToken, chatId: config.telegramChatId, text }).catch(
+        () => undefined,
+      );
+    } catch {
+      // A synchronous failure is ignored as well.
+    }
+  }
+  return result;
+}
+
+function historyDecision(outcome: AskOutcome): HistoryDecision {
+  if (outcome.exit === 0) return 'approved';
+  return outcome.code === 'owner_no_answer' ? 'no_answer' : 'denied';
+}
+
+async function decide(
   deps: OwnerDeps,
   config: GuardConfig,
   binding: LoadedBinding,

@@ -6,6 +6,7 @@
 import {
   BINDING_FILE,
   createTty,
+  generateVapidKeys,
   joinPath,
   loadEnvSources,
   mergeConfigSources,
@@ -14,6 +15,7 @@ import {
   STORE_FORMAT_VERSION,
   type BindingFile,
   type Tty,
+  type VapidKeys,
 } from '@trick-or-trust/guard';
 import { encodeConnectPayload, isOfferId, isRelayOrigin } from '@trick-or-trust/guard/wire';
 import {
@@ -29,6 +31,7 @@ import {
 import { loadPayConfigFromSources, SHOP_ORIGIN_INVALID } from '../config.js';
 import { readPayKeyPublic } from '../pay-key.js';
 import { dpapiOf, productionDeps, type CommandDeps } from './common.js';
+import { preparePush, receivePush, type ConnectPushIo } from './connect-push.js';
 import type { CommandHandler } from './dispatch.js';
 import { acceptCredential, loadIntakeContext } from './mandate-intake.js';
 import { guardQrRenderer } from './mandate-receive.js';
@@ -92,6 +95,7 @@ export const CONNECT_MESSAGES = {
   limitsRefused:
     'The agent is connected, but the limits were not stored. Run "ttt-pay mandate receive" to try again. The binding was kept.',
   connected: 'Connected. The binding and the mandate are stored.',
+  alertsTelegram: 'Alerts will go to Telegram.',
 } as const;
 
 /** The seams `ttt-pay connect` needs on top of the shared command seams. Tests fill them with fakes. */
@@ -100,6 +104,8 @@ export interface ConnectDeps extends CommandDeps {
   readonly tty: Pick<Tty, 'isInteractive' | 'readLine'>;
   /** Draws a terminal QR code for the text. `undefined` means no QR code can be drawn: the text is still shown. */
   readonly renderQr?: ((text: string) => Promise<string | undefined>) | undefined;
+  /** Test seam: makes the VAPID keys when none are stored. Defaults to the web-push library. */
+  readonly generateVapid?: (() => VapidKeys) | undefined;
 }
 
 /** Raw option text, as typed. `runConnect` validates it. */
@@ -151,7 +157,7 @@ async function relayOf(deps: CommandDeps, flag: string | undefined): Promise<str
   return mergeConfigSources(sources.value.fileValues, (name) => deps.proc.env(name))[RELAY_VAR];
 }
 
-async function postOffer(deps: CommandDeps, relay: string, agentDid: string, pairingCode: string): Promise<string | undefined> {
+export async function postOffer(deps: CommandDeps, relay: string, agentDid: string, pairingCode: string): Promise<string | undefined> {
   try {
     const res = await deps.net.request({
       method: 'POST',
@@ -169,7 +175,7 @@ async function postOffer(deps: CommandDeps, relay: string, agentDid: string, pai
 }
 
 /** Polls every 2 s until a credential arrives or the deadline (300 s after the post time) passes. */
-async function pollCredential(deps: CommandDeps, relay: string, offerId: string, pairingCode: string, postedAt: number): Promise<string | undefined> {
+export async function pollCredential(deps: CommandDeps, relay: string, offerId: string, pairingCode: string, postedAt: number): Promise<string | undefined> {
   const deadline = postedAt + CONNECT_TIMEOUT_MS;
   while (deps.clock.now() < deadline) {
     try {
@@ -220,6 +226,8 @@ async function confirm(deps: ConnectDeps): Promise<boolean> {
     abort.abort();
   }
 }
+
+const PUSH_IO: ConnectPushIo = { postOffer, pollCredential };
 
 /** Returns the exit code: 0 only after the binding and the mandate are both stored, 2 for a malformed flag, 1 otherwise. */
 export async function runConnect(deps: ConnectDeps, options: ConnectOptions = {}): Promise<0 | 1 | 2> {
@@ -302,6 +310,8 @@ export async function runConnect(deps: ConnectDeps, options: ConnectOptions = {}
   const postedAt = deps.clock.now();
   const mandateId = await postOffer(deps, relay, agentDid, mandateCode);
   if (mandateId === undefined) return fail(CONNECT_MESSAGES.offerFailed);
+  // The third (push) offer is best effort: any failure drops the push fields and alerts go to Telegram.
+  const push = await preparePush(deps, PUSH_IO, relay, storeDir, agentDid, deps.generateVapid ?? generateVapidKeys);
 
   // 3. Show the QR code, the same text on one line and the agent fingerprint.
   const payloadText = encodeConnectPayload({
@@ -314,6 +324,7 @@ export async function runConnect(deps: ConnectDeps, options: ConnectOptions = {}
     maxPerPayment: perPayment.units.toString(),
     maxPerDay: perDay.units.toString(),
     days,
+    ...(push !== undefined ? push.fields : {}),
   });
   let qr: string | undefined;
   try {
@@ -372,6 +383,9 @@ export async function runConnect(deps: ConnectDeps, options: ConnectOptions = {}
   const accepted = await acceptCredential(deps, setup.context, delivery);
   if (accepted !== 0) return fail(CONNECT_MESSAGES.limitsRefused);
   out.write(`${CONNECT_MESSAGES.connected}\n`);
+  // Alerts: nothing here changes the outcome or the exit code.
+  const stored = push !== undefined && (await receivePush(deps, PUSH_IO, relay, storeDir, push, postedAt));
+  if (!stored) out.write(`${CONNECT_MESSAGES.alertsTelegram}\n`);
   return 0;
 }
 

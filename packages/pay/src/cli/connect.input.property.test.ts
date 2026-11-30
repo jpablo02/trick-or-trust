@@ -216,8 +216,8 @@ describe('Feature: one-qr-connect, Property 2: limits flags override defaults ex
         expect(payload.payer).toBe(payer);
         expect(payload.did).toBe(agent.did);
         expect(payload.relay).toBe(RELAY);
-        // Exactly two offers were posted, one for the binding and one for the mandate.
-        expect(w.calls.filter((c) => c.method === 'POST')).toHaveLength(2);
+        // Three offers were posted: the binding, the mandate and (wallet-push) the push offer.
+        expect(w.calls.filter((c) => c.method === 'POST')).toHaveLength(3);
         expect(payload.bindingId).not.toBe(payload.mandateId);
       }),
       { numRuns: RUNS },

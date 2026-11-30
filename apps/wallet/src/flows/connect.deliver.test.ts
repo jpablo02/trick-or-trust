@@ -80,6 +80,16 @@ describe('deliverConnect', () => {
     expect(rig.ledger.take(rig.grants[0] as never, 'mandate', PAY_NOW)).toMatchObject({ ok: false });
   });
 
+  it('keeps the stored binding when the binding post is unreachable', async () => {
+    const { rig, offer } = await setup();
+    const { fetchFn, posted } = relay(() => 'throw');
+    const r = await deliverConnect(offer, validPaymentForm(), depsOf(rig, fetchFn));
+    expect(r).toEqual({ ok: false, error: { code: 'binding_unreachable' }, bindingDelivered: false });
+    expect(posted).toEqual([BINDING_ID]);
+    expect(await rig.store.listBindings()).toHaveLength(1);
+    expect(await rig.store.listMandates()).toEqual([]);
+  });
+
   it('reports bindingDelivered when the mandate post fails, and keeps the binding', async () => {
     const { rig, offer } = await setup();
     const { fetchFn } = relay((id) => (id === MANDATE_ID ? 'throw' : 202));

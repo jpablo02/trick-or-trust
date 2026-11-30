@@ -20,6 +20,20 @@ export * from './policy/index.js';
 export { installFatalHandlers } from './fatal.js';
 export * from './binding.js';
 export * from './keystore.js';
+export * from './push-config.js';
+export {
+  ALERT_TEXT,
+  PUSH_TIMEOUT_MS,
+  buildPushPayload,
+  pushTtl,
+  chooseTelegram,
+  type PushResult,
+  type PushSender,
+  type PushSendRequest,
+  type TelegramChoice,
+} from './push-alert.js';
+export { createPushDeps, createPushDepsFactory } from './push-deps.js';
+export { createWebPushSender, generateVapidKeys, mapPushStatus, VAPID_SUBJECT } from './web-push-sender.js';
 export * from './log.js';
 export * from './notifier.js';
 export * from './relay-client.js';

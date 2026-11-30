@@ -273,3 +273,108 @@ describe('Share my name', () => {
     expect(rig.posted).toEqual([BINDING_ID, MANDATE_ID]);
   });
 });
+
+describe('Turn on alerts', () => {
+  const PUSH_ID = 'C'.repeat(43);
+  const pushFields = { pushId: PUSH_ID, vapidKey: 'A'.repeat(87), pushSecret: 'A'.repeat(43) };
+  const alertsButton = (): HTMLElement | null => screen.queryByRole('button', { name: connectUi.turnOnAlerts });
+
+  function ports(initial: 'granted' | 'denied' | 'default', answer: 'granted' | 'denied', subscribe?: () => Promise<unknown>) {
+    let state = initial;
+    const request = vi.fn(async () => {
+      state = answer;
+      return answer;
+    });
+    const sub = vi.fn(subscribe ?? (async () => ({ endpoint: 'https://push.example/x', keys: { p256dh: 'a', auth: 'b' } })));
+    return { request, sub, alerts: { notification: { current: () => state, request }, push: { subscribe: sub } } };
+  }
+
+  async function open(over: Parameters<typeof connectText>[0], alerts: ReturnType<typeof ports>['alerts']) {
+    const rig = await connectRig();
+    renderConnect(rig, await connectText(over), alerts);
+    await screen.findByTestId('connect-limits');
+    return rig;
+  }
+
+  it('is shown only with push fields and permission not granted', async () => {
+    await open(pushFields, ports('default', 'granted').alerts);
+    expect(alertsButton()).not.toBeNull();
+    const a = alertsButton() as HTMLElement;
+    const connect = connectButton();
+    expect(Boolean(a.compareDocumentPosition(connect) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+    cleanup();
+
+    await open(pushFields, ports('granted', 'granted').alerts);
+    expect(alertsButton()).toBeNull();
+    cleanup();
+
+    await open({}, ports('default', 'granted').alerts);
+    expect(alertsButton()).toBeNull();
+  });
+
+  it('tapping it requests permission and hides the button once granted', async () => {
+    const p = ports('default', 'granted');
+    await open(pushFields, p.alerts);
+    fireEvent.click(alertsButton() as HTMLElement);
+    await waitFor(() => expect(alertsButton()).toBeNull());
+    expect(p.request).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the button when permission is denied', async () => {
+    const p = ports('default', 'denied');
+    await open(pushFields, p.alerts);
+    fireEvent.click(alertsButton() as HTMLElement);
+    await waitFor(() => expect(p.request).toHaveBeenCalled());
+    expect(alertsButton()).not.toBeNull();
+  });
+
+  it('subscribes and posts to the push offer after a granted connect', async () => {
+    const p = ports('default', 'granted');
+    const rig = await open(pushFields, p.alerts);
+    fireEvent.click(alertsButton() as HTMLElement);
+    await waitFor(() => expect(alertsButton()).toBeNull());
+    fireEvent.click(connectButton());
+    await screen.findByTestId('connect-done');
+    await waitFor(() => expect(rig.posted).toContain(PUSH_ID));
+    expect(p.sub).toHaveBeenCalledTimes(1);
+  });
+
+  it('connects after permission was denied and still posts the encrypted none', async () => {
+    const p = ports('default', 'denied');
+    const rig = await open(pushFields, p.alerts);
+    fireEvent.click(alertsButton() as HTMLElement);
+    await waitFor(() => expect(p.request).toHaveBeenCalled());
+    fireEvent.click(connectButton());
+    await screen.findByTestId('connect-done');
+    await waitFor(() => expect(rig.posted).toContain(PUSH_ID));
+    expect(p.sub).not.toHaveBeenCalled();
+  });
+
+  it('connects when the subscribe call throws', async () => {
+    const p = ports('granted', 'granted', async () => {
+      throw new Error('boom');
+    });
+    await open(pushFields, p.alerts);
+    fireEvent.click(connectButton());
+    await screen.findByTestId('connect-done');
+  });
+
+  it('connects when the push offer POST fails', async () => {
+    const p = ports('granted', 'granted');
+    const rig = await open(pushFields, p.alerts);
+    rig.relayStatus[PUSH_ID] = 500;
+    fireEvent.click(connectButton());
+    await screen.findByTestId('connect-done');
+    expect(rig.posted).toContain(PUSH_ID);
+  });
+
+  it('does not touch the push offer when the binding is rejected', async () => {
+    const p = ports('granted', 'granted');
+    const rig = await open(pushFields, p.alerts);
+    rig.relayStatus[BINDING_ID] = 404;
+    fireEvent.click(connectButton());
+    await screen.findByText(connectUi.qrExpired);
+    expect(rig.posted).not.toContain(PUSH_ID);
+    expect(p.sub).not.toHaveBeenCalled();
+  });
+});

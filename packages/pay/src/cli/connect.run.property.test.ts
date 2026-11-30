@@ -460,8 +460,9 @@ describe('Feature: one-qr-connect, Property 23: No secret ever appears in Connec
       fc.asyncProperty(allScenarios, async (s) => {
         const r = await execute(s, { realRandom: true });
         expect(r.code).toBe(expectedOf(s).code);
-        expect(r.codes).toHaveLength(s.kind === 'post-fail' && s.which === 0 ? 1 : 2);
-        expect(r.codes[0]).not.toBe(r.codes[1]);
+        // Binding, mandate and (wallet-push) push offer: a failed post stops the connect, except the push post.
+        expect(r.codes).toHaveLength(s.kind === 'post-fail' && s.which === 0 ? 1 : s.kind === 'post-fail' && s.which === 1 ? 2 : 3);
+        expect(new Set(r.codes).size).toBe(r.codes.length);
         const extra = [bindingTextOf(s), mandateTextOf(s)].filter((t): t is string => t !== undefined && t.length >= 16);
         expect(leaks(r, extra)).toEqual([]);
       }),

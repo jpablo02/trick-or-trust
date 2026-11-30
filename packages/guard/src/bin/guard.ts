@@ -11,14 +11,17 @@ import {
 } from '../adapters/index.js';
 import { createDpapi } from '../dpapi.js';
 import { runGuard } from '../guard.js';
+import { createPushDepsFactory } from '../push-deps.js';
 
 const runner = createProcessRunner();
+const fs = createFs();
 
 process.exit(
   await runGuard({
     clock: createClock(),
     net: createNetwork(),
-    fs: createFs(),
+    fs,
+    push: createPushDepsFactory(fs),
     stdin: createStdin(),
     proc: createProcess(),
     runner,
