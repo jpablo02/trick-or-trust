@@ -348,7 +348,12 @@ describe('no horizontal overflow at 360 px (Requirement 14.1)', () => {
     window.innerWidth = 360;
     mount(rig, <Identity />);
     const did = await screen.findByTestId('owner-did');
-    expect(did.style.overflowWrap).toBe('anywhere');
+    expect(did.getAttribute('style')).toBeNull();
+    expect(did.classList.contains('identity-did')).toBe(true);
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const themeCss = readFileSync(join(process.cwd(), 'src', 'ui', 'theme.css'), 'utf8');
+    expect(themeCss).toMatch(/\.identity-did\s*\{[^}]*overflow-wrap\s*:\s*anywhere/);
     for (const el of document.querySelectorAll<HTMLElement>('[style]')) {
       expect(el.style.whiteSpace).not.toBe('nowrap');
       for (const prop of [el.style.width, el.style.minWidth]) {

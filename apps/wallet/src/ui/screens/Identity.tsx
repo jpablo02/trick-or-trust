@@ -3,6 +3,7 @@ import { ownerFingerprint, type Did } from '@trick-or-trust/seal';
 import { useApp } from '../../app-context.js';
 import type { UnlockMode } from '../../store/types.js';
 import { errors, labels, text } from '../messages.js';
+import { Ghost } from '../Ghost.js';
 import { PolicyNotice } from '../PolicyNotice.js';
 import { ProgressButton } from '../ProgressButton.js';
 import { ScreenFrame } from './ScreenFrame.js';
@@ -67,19 +68,24 @@ export function Identity(): JSX.Element {
       {state.kind === 'error' ? <p role="alert">{errors.unlock.keyMissing}</p> : null}
       {state.kind === 'ready' ? (
         <>
-          {state.mode === 'policy' ? <PolicyNotice /> : null}
-          <p>{text.identity.didLabel}</p>
-          <code data-testid="owner-did" style={{ overflowWrap: 'anywhere' }}>
-            {state.did}
-          </code>
-          <ProgressButton label={labels.copy} variant="secondary" onClick={() => void copyDid(state.did)} />
-          {copy === 'copied' ? <p role="status">{text.identity.copied}</p> : null}
-          {copy === 'failed' ? <p role="alert">{errors.identity.copyFailed}</p> : null}
+          <Ghost state="idle" />
           {state.fingerprint !== undefined ? (
-            <p data-testid="owner-fingerprint">
-              {text.identity.fingerprintLabel}: <code>{state.fingerprint}</code>
-            </p>
+            <section className="card-v2 identity-fingerprint-card" data-testid="owner-fingerprint">
+              <p className="identity-fingerprint-label">{text.identity.fingerprintLabel}</p>
+              <code className="fingerprint-display">{state.fingerprint}</code>
+            </section>
           ) : null}
+          {state.mode === 'policy' ? <PolicyNotice /> : null}
+          <details data-testid="identity-technical-details" className="agent-details">
+            <summary>{text.agents.technicalDetails}</summary>
+            <p>{text.identity.didLabel}</p>
+            <code data-testid="owner-did" className="identity-did">
+              {state.did}
+            </code>
+            <ProgressButton label={labels.copy} variant="secondary" onClick={() => void copyDid(state.did)} />
+            {copy === 'copied' ? <p role="status">{text.identity.copied}</p> : null}
+            {copy === 'failed' ? <p role="alert">{errors.identity.copyFailed}</p> : null}
+          </details>
           <p>{state.hasPerson ? text.identity.hasCredential : text.identity.noCredential}</p>
         </>
       ) : null}

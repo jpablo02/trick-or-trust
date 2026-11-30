@@ -124,3 +124,98 @@ describe('video design tokens (Requirements 1.1 to 1.5)', () => {
     expect(css).toMatch(/\[aria-pressed='true'\]/);
   });
 });
+
+describe('sheet frame CSS (Requirements 2.2, 2.13, 2.14)', () => {
+  /** Bodies of every rule whose selector is exactly `selector`, including rules inside @supports. */
+  function bodiesOf(selector: string): string {
+    const rule = new RegExp(`(?:^|[{}])\\s*${selector}\\s*\\{([^}]*)\\}`, 'g');
+    return [...css.matchAll(rule)].map((m) => m[1] as string).join('\n');
+  }
+
+  it('keeps max-height 90vh and overflow-y auto on .sheet', () => {
+    const sheet = bodiesOf('\\.sheet');
+    expect(sheet).toMatch(/max-height\s*:\s*90vh/);
+    expect(sheet).toMatch(/overflow-y\s*:\s*auto/);
+  });
+
+  it('never sets overflow visible on .sheet', () => {
+    expect(bodiesOf('\\.sheet')).not.toMatch(/overflow(-x|-y)?\s*:\s*visible/);
+  });
+
+  it('makes .sheet relative and moves the fixed positioning to .sheet-frame', () => {
+    expect(bodiesOf('\\.sheet')).toMatch(/position\s*:\s*relative/);
+    expect(bodiesOf('\\.sheet')).not.toMatch(/position\s*:\s*fixed/);
+    const frame = bodiesOf('\\.sheet-frame');
+    expect(frame).toMatch(/position\s*:\s*fixed/);
+    expect(frame).toMatch(/bottom\s*:\s*0/);
+  });
+
+  it('runs the sheet-in bounce of about 0.55 s on the frame', () => {
+    expect(bodiesOf('\\.sheet-frame')).toMatch(/animation\s*:\s*sheet-in\s+0?\.55s/);
+    expect(css).toContain('@keyframes sheet-in');
+  });
+
+  it('positions the adornments at the top edge with no pointer events', () => {
+    const adornments = bodiesOf('\\.sheet-adornments');
+    expect(adornments).toMatch(/position\s*:\s*absolute/);
+    expect(adornments).toMatch(/top\s*:\s*0/);
+    expect(adornments).toMatch(/pointer-events\s*:\s*none/);
+  });
+
+  it('peeks the sheet Ghost centered over the top edge after the frame lands', () => {
+    const peek = bodiesOf('\\.sheet-ghost');
+    expect(peek).toMatch(/position\s*:\s*absolute/);
+    expect(peek).toMatch(/left\s*:\s*50%/);
+    expect(peek).toMatch(/transform\s*:\s*translateX\(-50%\)/);
+    expect(peek).not.toMatch(/right\s*:/);
+    expect(peek).not.toMatch(/ghost-float/);
+    expect(peek).toMatch(/animation-delay\s*:\s*0?\.55s/);
+    expect(peek).toMatch(/animation-fill-mode\s*:\s*backwards/);
+  });
+
+  it('keeps the centering in every peek keyframe so the entry does not jump sideways', () => {
+    const keyframes = /@keyframes sheet-ghost-peek\s*\{([\s\S]*?)\n\}/.exec(css);
+    expect(keyframes).not.toBeNull();
+    expect((keyframes?.[1] ?? '').match(/translateX\(-50%\)/g)?.length).toBe(2);
+  });
+
+  it('places the Shield just left of the centered Ghost with an 8 px gap at the same edge', () => {
+    const shield = bodiesOf('\\.sheet-shield');
+    expect(shield).toMatch(/right\s*:\s*calc\(50%\s*\+\s*30px\s*\+\s*var\(--space-2\)\)/);
+    expect(shield).not.toMatch(/left\s*:/);
+    expect(shield).toMatch(/bottom\s*:\s*-8px/);
+  });
+
+  it('turns the frame and the peek animation off under reduced motion', () => {
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{[^@]*?\.sheet-frame[^@]*?animation:\s*none;/);
+  });
+});
+
+describe('Lantern sweep CSS (wallet-ghost-polish 4.5)', () => {
+  it('defines a one-time purpose sweep of about 1.4 s and its keyframes', () => {
+    expect(css).toMatch(/\.purpose-sweep\s*\{[^}]*animation:\s*purpose-sweep\s+1\.4s[^;]*\s1\s+both;/);
+    expect(css).toContain('@keyframes purpose-sweep');
+  });
+
+  it('turns the purpose sweep off under reduced motion', () => {
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.purpose-sweep\s*\{[^}]*animation:\s*none;/);
+  });
+});
+
+describe('Identity fingerprint card color (wallet-ghost-polish 7.5)', () => {
+  /** Bodies of the card's fingerprint rule. Green means approved only, so this rule must not use it. */
+  function fingerprintCardBody(): string {
+    const rule = /\.identity-fingerprint-card \.fingerprint-display\s*\{([^}]*)\}/g;
+    return [...css.matchAll(rule)].map((m) => m[1] as string).join('\n');
+  }
+
+  it('does not color the Owner fingerprint with the positive or success color', () => {
+    const body = fingerprintCardBody();
+    expect(body).not.toBe('');
+    expect(body).not.toMatch(/--color-positive|--color-on-positive|success/i);
+  });
+
+  it('colors the Owner fingerprint with the body text variable', () => {
+    expect(fingerprintCardBody()).toMatch(/(?:^|;|\s)color\s*:\s*var\(--color-text\)\s*;/);
+  });
+});

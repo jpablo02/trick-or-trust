@@ -237,13 +237,19 @@ textarea {
   background: rgba(0, 0, 0, 0.55);
 }
 
-.sheet {
+/* The frame is fixed and does not scroll. It holds the adornments and the scrolling sheet. */
+.sheet-frame {
   position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
   max-width: var(--content-max-width);
   margin-inline: auto;
+  animation: sheet-in 0.55s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+.sheet {
+  position: relative;
   max-height: 90vh;
   overflow-y: auto;
   padding: var(--space-3) var(--space-4) var(--space-4);
@@ -256,6 +262,59 @@ textarea {
   .sheet {
     background: rgba(36, 31, 43, 0.85);
     backdrop-filter: blur(18px);
+  }
+}
+
+/* Adornments sit at the top edge of the frame, outside the sheet, so its scroll never clips them. */
+.sheet-adornments {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 32;
+}
+
+/* The Ghost peeks over the top edge, centered on the frame, after the frame has landed. This wrapper
+   owns the centering (left 50% with translateX(-50%)). The float animation stays on the inner .ghost. */
+.sheet-ghost {
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  transform: translateX(-50%);
+  animation-name: sheet-ghost-peek;
+  animation-duration: 0.5s;
+  animation-timing-function: ease-out;
+  animation-delay: 0.55s;
+  animation-fill-mode: backwards;
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+/* The keyframes repeat translateX(-50%) so the centering holds while the peek animates. */
+@keyframes sheet-ghost-peek {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet-frame,
+  .sheet-ghost {
+    animation: none;
   }
 }
 
@@ -376,7 +435,7 @@ textarea {
   z-index: 30;
 }
 
-.sheet {
+.sheet-frame {
   z-index: 31;
 }
 
@@ -712,4 +771,378 @@ textarea {
 .sheet .field > span {
   font-size: 0.85rem;
   color: var(--color-text-muted);
+}
+
+/* ---- Ghost mascot (wallet-ghost-polish). The art is inline SVG; all motion lives here. ---- */
+.ghost {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  margin-inline: auto;
+}
+
+.ghost--small {
+  width: 60px;
+  height: 60px;
+}
+
+.ghost-motion {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.ghost-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Aura: a soft radial glow about 1.4 times the Ghost size, behind the body. */
+.ghost-aura {
+  position: absolute;
+  left: -20%;
+  top: -20%;
+  width: 140%;
+  height: 140%;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.ghost--idle .ghost-aura {
+  background: radial-gradient(closest-side, rgba(203, 191, 230, 0.16), rgba(203, 191, 230, 0));
+}
+
+.ghost--waiting .ghost-aura {
+  background: radial-gradient(closest-side, rgba(255, 154, 77, 0.42), rgba(255, 154, 77, 0));
+  animation: ghost-aura-pulse 1.6s ease-in-out infinite;
+}
+
+.ghost--approved .ghost-aura {
+  background: radial-gradient(closest-side, rgba(125, 242, 155, 0.4), rgba(125, 242, 155, 0));
+}
+
+.ghost--denied .ghost-aura {
+  background: radial-gradient(closest-side, rgba(255, 122, 122, 0.3), rgba(255, 122, 122, 0));
+}
+
+/* Body motion: float while idle or waiting, one hop when approved, one head shake when denied. */
+.ghost--idle .ghost-motion {
+  animation: ghost-float 3.2s ease-in-out infinite;
+}
+
+.ghost--waiting .ghost-motion {
+  animation: ghost-float 1.8s ease-in-out infinite;
+}
+
+.ghost--approved .ghost-motion {
+  animation: ghost-hop 0.7s ease-out 1;
+}
+
+.ghost--denied .ghost-motion {
+  animation: ghost-shake 0.5s ease-in-out 1;
+}
+
+/* Expired: no aura, no motion, the whole Ghost at 55% opacity. */
+.ghost--expired {
+  opacity: 0.55;
+}
+
+/* Blink: the eyes group squashes once every 4.5 s while idle. */
+.ghost-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.ghost--idle .ghost-eyes {
+  animation: ghost-blink 4.5s ease-in-out infinite;
+}
+
+@keyframes ghost-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes ghost-blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.1);
+  }
+}
+
+@keyframes ghost-aura-pulse {
+  0%,
+  100% {
+    opacity: 0.7;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes ghost-hop {
+  0% {
+    transform: translateY(0);
+  }
+  35% {
+    transform: translateY(-16px);
+  }
+  60% {
+    transform: translateY(0);
+  }
+  80% {
+    transform: translateY(-3px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes ghost-shake {
+  0%,
+  100% {
+    transform: translateX(0) rotate(0);
+  }
+  20% {
+    transform: translateX(-4px) rotate(-6deg);
+  }
+  40% {
+    transform: translateX(4px) rotate(6deg);
+  }
+  60% {
+    transform: translateX(-3px) rotate(-4deg);
+  }
+  80% {
+    transform: translateX(2px) rotate(3deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ghost .ghost-motion,
+  .ghost .ghost-eyes,
+  .ghost .ghost-aura {
+    animation: none;
+  }
+}
+
+/* ---- Approval moments (wallet-ghost-polish). Classes only; the values come from the Ghost design. ---- */
+
+/* Time_Bar: a thin track under the meta line. The fill is an SVG rect whose width attribute is set
+   from the remaining share of the lifetime on each tick, so there are no width classes and no
+   width transition. The track clips the rect to its rounded corners. */
+.time-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--color-surface-raised);
+  overflow: hidden;
+}
+
+.time-bar-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.time-bar-fill {
+  fill: var(--color-accent);
+}
+
+/* Low: 20% or less of the lifetime is left, so the fill turns red. */
+.time-bar--low .time-bar-fill {
+  fill: var(--color-error);
+}
+
+/* Seal_Stamp: drops from 2.3 times size and -28 deg to 1 time size and -12 deg in about 0.55 s. */
+.seal-slot {
+  display: flex;
+  justify-content: center;
+}
+
+.seal-stamp {
+  width: 88px;
+  height: 88px;
+  transform: rotate(-12deg);
+  animation: seal-drop 0.55s cubic-bezier(0.3, 1.3, 0.5, 1) both;
+}
+
+@keyframes seal-drop {
+  from {
+    opacity: 0;
+    transform: scale(2.3) rotate(-28deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(-12deg);
+  }
+}
+
+/* sheet--thud: once the Seal_Stamp has landed, the sheet moves 3 px down and back. */
+.sheet--thud {
+  animation: sheet-thud 0.25s ease-out 0.55s both;
+}
+
+@keyframes sheet-thud {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(3px);
+  }
+}
+
+/* Shield: rises just left of the centered Ghost when the Owner denies, in about 0.45 s. The small Ghost is
+   60 px wide, so its left edge sits 30 px left of the center. The Shield's right edge is 8 px (--space-2)
+   further left, which leaves a small gap. */
+.sheet-shield {
+  position: absolute;
+  right: calc(50% + 30px + var(--space-2));
+  bottom: -8px;
+  animation: shield-rise 0.45s ease-out both;
+}
+
+.sheet-shield .shield {
+  display: block;
+  width: 56px;
+  height: 56px;
+}
+
+@keyframes shield-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Reduced motion: each piece shows its final look with no movement. The Time_Bar has no animation. */
+@media (prefers-reduced-motion: reduce) {
+  .seal-stamp,
+  .sheet--thud,
+  .sheet-shield {
+    animation: none;
+  }
+}
+
+/* ---- Speech bubble (wallet-ghost-polish 7.4). One line above the Ghost on the approval sheet after a decision.
+   It sits in the peeking Ghost's wrapper, so it is centered on the Ghost and anchored above its top edge.
+   Pointer events stay off through .sheet-adornments. The bubble is decorative (aria-hidden in the markup). ---- */
+.ghost-bubble {
+  position: absolute;
+  bottom: calc(100% + var(--space-2));
+  left: 50%;
+  width: min(18rem, 80vw);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font-size: 0.9rem;
+  line-height: 1.35;
+  text-align: center;
+  transform: translateX(-50%);
+  animation: ghost-bubble-in 0.3s ease-out both;
+}
+
+/* The small tail that points down at the Ghost. */
+.ghost-bubble::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 7px solid transparent;
+  border-top-color: var(--color-accent);
+}
+
+/* The keyframes repeat translateX(-50%) so the centering holds while the bubble fades in. */
+@keyframes ghost-bubble-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
+/* Reduced motion: the bubble shows at once, with no fade. */
+@media (prefers-reduced-motion: reduce) {
+  .ghost-bubble {
+    animation: none;
+  }
+}
+
+/* ---- Lantern (wallet-ghost-polish, optional). One warm light sweep across a command with hidden characters. ---- */
+
+/* The sweep is a soft band on the background of the purpose block. The band is 40% of the block wide.
+   It moves once from left of the block to right of it, then rests out of view (fill mode both). */
+.purpose-sweep {
+  background-image: linear-gradient(
+    90deg,
+    rgba(255, 196, 107, 0) 0%,
+    rgba(255, 196, 107, 0.26) 50%,
+    rgba(255, 196, 107, 0) 100%
+  );
+  background-size: 40% 100%;
+  background-repeat: no-repeat;
+  background-position: -70% 0;
+  animation: purpose-sweep 1.4s ease-in-out 0.7s 1 both;
+}
+
+@keyframes purpose-sweep {
+  from {
+    background-position: -70% 0;
+  }
+  to {
+    background-position: 170% 0;
+  }
+}
+
+/* Reduced motion: no sweep and no band. The command shows as plain text. */
+@media (prefers-reduced-motion: reduce) {
+  .purpose-sweep {
+    background-image: none;
+    animation: none;
+  }
+}
+
+/* ---- Identity (wallet-ghost-polish 7.5). The Owner fingerprint sits in a card under the Ghost. The DID is in
+   the Technical details section, which uses the .agent-details pattern from the Agents screen. ---- */
+.identity-fingerprint-card {
+  align-items: center;
+  text-align: center;
+}
+
+.identity-fingerprint-label {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
+.identity-fingerprint-card .fingerprint-display {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+/* The full DID wraps anywhere and stays monospace, as the former inline style did. */
+.identity-did {
+  font-family: var(--font-mono-video);
+  overflow-wrap: anywhere;
 }

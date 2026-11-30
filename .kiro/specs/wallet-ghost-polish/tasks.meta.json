@@ -1,0 +1,260 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Add the Ghost component, helpers and Aura styles": [
+      {
+        "executionId": "0b5a10b9-aaf0-4bcf-8862-fcee5638163f",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796070609402
+      },
+      {
+        "executionId": "0b5a10b9-aaf0-4bcf-8862-fcee5638163f",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796070614868
+      },
+      {
+        "executionId": "0b5a10b9-aaf0-4bcf-8862-fcee5638163f",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796071017268
+      }
+    ],
+    "2. Add the sheet frame and show the idle Ghost on Identity": [
+      {
+        "executionId": "0b5a10b9-aaf0-4bcf-8862-fcee5638163f",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796070609603
+      },
+      {
+        "executionId": "0b5a10b9-aaf0-4bcf-8862-fcee5638163f",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796071021067
+      },
+      {
+        "executionId": "0b5a10b9-aaf0-4bcf-8862-fcee5638163f",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796071273843
+      }
+    ],
+    "3. Add the approval sheet moments in GuardApproval": [
+      {
+        "executionId": "0b5a10b9-aaf0-4bcf-8862-fcee5638163f",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796070609740
+      },
+      {
+        "executionId": "0b5a10b9-aaf0-4bcf-8862-fcee5638163f",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796071275739
+      },
+      {
+        "executionId": "0b5a10b9-aaf0-4bcf-8862-fcee5638163f",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796071663976
+      },
+      {
+        "executionId": "00b7de47-5e82-4209-9ad5-2bcdff1b8e77",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796072144715
+      },
+      {
+        "executionId": "00b7de47-5e82-4209-9ad5-2bcdff1b8e77",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796072276375
+      }
+    ],
+    "4. Replace the app icons and manifest colors": [
+      {
+        "executionId": "0b5a10b9-aaf0-4bcf-8862-fcee5638163f",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796070609874
+      },
+      {
+        "executionId": "0b5a10b9-aaf0-4bcf-8862-fcee5638163f",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796070615085
+      },
+      {
+        "executionId": "0b5a10b9-aaf0-4bcf-8862-fcee5638163f",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796071017618
+      }
+    ],
+    "5. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "0b5a10b9-aaf0-4bcf-8862-fcee5638163f",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796070609992
+      },
+      {
+        "executionId": "0b5a10b9-aaf0-4bcf-8862-fcee5638163f",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796071665937
+      },
+      {
+        "executionId": "0b5a10b9-aaf0-4bcf-8862-fcee5638163f",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796071735810
+      }
+    ],
+    "6.1 Draw the Lantern and the light sweep": [
+      {
+        "executionId": "00b7de47-5e82-4209-9ad5-2bcdff1b8e77",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796072283847
+      },
+      {
+        "executionId": "00b7de47-5e82-4209-9ad5-2bcdff1b8e77",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796072445428
+      }
+    ],
+    "6. Add the Lantern (optional)": [
+      {
+        "executionId": "00b7de47-5e82-4209-9ad5-2bcdff1b8e77",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796072445622
+      }
+    ],
+    "6.2 Write example tests for the Lantern": [
+      {
+        "executionId": "00b7de47-5e82-4209-9ad5-2bcdff1b8e77",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796072445819
+      },
+      {
+        "executionId": "00b7de47-5e82-4209-9ad5-2bcdff1b8e77",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796072562173
+      }
+    ],
+    "7.1 Make the Time_Bar shrink every second and hide it after a decision": [
+      {
+        "executionId": "fee8fe72-e804-4a37-9dab-b208b2a77565",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796075258726
+      },
+      {
+        "executionId": "fee8fe72-e804-4a37-9dab-b208b2a77565",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796075267757
+      },
+      {
+        "executionId": "fee8fe72-e804-4a37-9dab-b208b2a77565",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796075534974
+      }
+    ],
+    "7.2 Apply the new colors to the Time_Bar and the Seal_Stamp": [
+      {
+        "executionId": "fee8fe72-e804-4a37-9dab-b208b2a77565",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796075259874
+      },
+      {
+        "executionId": "fee8fe72-e804-4a37-9dab-b208b2a77565",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796075536016
+      },
+      {
+        "executionId": "fee8fe72-e804-4a37-9dab-b208b2a77565",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796075663816
+      }
+    ],
+    "7.3 Center the peeking Ghost over the Sheet's top edge and place the Shield beside it": [
+      {
+        "executionId": "fee8fe72-e804-4a37-9dab-b208b2a77565",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796075260241
+      },
+      {
+        "executionId": "fee8fe72-e804-4a37-9dab-b208b2a77565",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796075664215
+      },
+      {
+        "executionId": "fee8fe72-e804-4a37-9dab-b208b2a77565",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796075821048
+      },
+      {
+        "executionId": "e392871b-1833-4a32-80f2-c42802bc059e",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796077475271
+      },
+      {
+        "executionId": "e392871b-1833-4a32-80f2-c42802bc059e",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796077551688
+      }
+    ],
+    "7.4 Add a speech bubble above the Ghost on the approval sheet": [
+      {
+        "executionId": "fee8fe72-e804-4a37-9dab-b208b2a77565",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796075260520
+      },
+      {
+        "executionId": "fee8fe72-e804-4a37-9dab-b208b2a77565",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796075821377
+      },
+      {
+        "executionId": "fee8fe72-e804-4a37-9dab-b208b2a77565",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796076154993
+      }
+    ],
+    "7.5 Show the Owner fingerprint in a card on Identity and collapse the DID": [
+      {
+        "executionId": "fee8fe72-e804-4a37-9dab-b208b2a77565",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796075260835
+      },
+      {
+        "executionId": "fee8fe72-e804-4a37-9dab-b208b2a77565",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796076155379
+      },
+      {
+        "executionId": "fee8fe72-e804-4a37-9dab-b208b2a77565",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796076326826
+      },
+      {
+        "executionId": "e392871b-1833-4a32-80f2-c42802bc059e",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796077321433
+      },
+      {
+        "executionId": "e392871b-1833-4a32-80f2-c42802bc059e",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796077474725
+      }
+    ],
+    "7.6 Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "fee8fe72-e804-4a37-9dab-b208b2a77565",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796075261068
+      },
+      {
+        "executionId": "fee8fe72-e804-4a37-9dab-b208b2a77565",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796076327087
+      },
+      {
+        "executionId": "fee8fe72-e804-4a37-9dab-b208b2a77565",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796076450913
+      }
+    ],
+    "7. Visual test fixes": [
+      {
+        "executionId": "fee8fe72-e804-4a37-9dab-b208b2a77565",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796076451169
+      }
+    ]
+  }
+}

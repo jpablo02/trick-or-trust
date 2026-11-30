@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { JSX } from 'react';
+import { ownerFingerprint, type Did } from '@trick-or-trust/seal';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppProvider, type AppServices } from '../../app-context.js';
 import { loadWalletConfig } from '../../config.js';
@@ -153,6 +154,98 @@ describe('Identity', () => {
     const row = await screen.findByTestId('owner-fingerprint');
     expect(row.textContent).toContain(text.identity.fingerprintLabel);
     expect(row.querySelector('code')?.textContent?.length ?? 0).toBeGreaterThan(0);
+  });
+
+  it('shows the full Owner fingerprint large in a card under the Ghost', async () => {
+    const rig = makeRig(true);
+    await setUpOwner(rig);
+    const owner = await rig.store.getOwner();
+    const expected = await ownerFingerprint(owner?.did as Did);
+    if (!expected.ok) throw new Error('the owner DID has no fingerprint');
+    renderScreen(rig, <Identity />);
+    const card = await screen.findByTestId('owner-fingerprint');
+    expect(card.classList.contains('identity-fingerprint-card')).toBe(true);
+    expect(card.querySelector('.fingerprint-display')?.textContent).toBe(expected.value);
+    expect(card.textContent).toContain(text.identity.fingerprintLabel);
+    const ghost = document.querySelector('.ghost--idle');
+    const order = ghost?.compareDocumentPosition(card) ?? 0;
+    expect(order & Node.DOCUMENT_POSITION_FOLLOWING).toBeGreaterThan(0);
+  });
+
+  it('keeps the Owner fingerprint card outside the Technical details', async () => {
+    const rig = makeRig(true);
+    await setUpOwner(rig);
+    renderScreen(rig, <Identity />);
+    const card = await screen.findByTestId('owner-fingerprint');
+    const details = screen.getByTestId('identity-technical-details') as HTMLDetailsElement;
+    expect(details.contains(card)).toBe(false);
+  });
+
+  it('collapses the DID in a closed Technical details section', async () => {
+    const rig = makeRig(true);
+    await setUpOwner(rig);
+    renderScreen(rig, <Identity />);
+    const did = await screen.findByTestId('owner-did');
+    const details = screen.getByTestId('identity-technical-details') as HTMLDetailsElement;
+    expect(details.tagName).toBe('DETAILS');
+    expect(details.open).toBe(false);
+    expect(details.querySelector('summary')?.textContent).toBe(text.agents.technicalDetails);
+    expect(details.contains(did)).toBe(true);
+  });
+
+  it('keeps the Copy button inside the Technical details section', async () => {
+    const rig = makeRig(true);
+    await setUpOwner(rig);
+    renderScreen(rig, <Identity />);
+    await screen.findByTestId('owner-did');
+    const details = screen.getByTestId('identity-technical-details') as HTMLDetailsElement;
+    const copyButton = screen.getByRole('button', { name: labels.copy });
+    expect(details.contains(copyButton)).toBe(true);
+  });
+
+  it('renders the DID with a class and no inline style attribute', async () => {
+    const rig = makeRig(true);
+    await setUpOwner(rig);
+    renderScreen(rig, <Identity />);
+    const did = await screen.findByTestId('owner-did');
+    expect(did.hasAttribute('style')).toBe(false);
+    expect(did.classList.contains('identity-did')).toBe(true);
+  });
+
+  it('shows the idle Ghost above the DID when ready', async () => {
+    const rig = makeRig(true);
+    await setUpOwner(rig);
+    renderScreen(rig, <Identity />);
+    const did = await screen.findByTestId('owner-did');
+    const ghost = document.querySelector('.ghost--idle');
+    expect(ghost?.querySelector('[data-face="idle"]')).not.toBeNull();
+    const order = ghost?.compareDocumentPosition(did) ?? 0;
+    expect(order & Node.DOCUMENT_POSITION_FOLLOWING).toBeGreaterThan(0);
+  });
+
+  it('shows the idle Ghost above the Policy_Mode notice', async () => {
+    const rig = makeRig(false);
+    await setUpOwner(rig);
+    renderScreen(rig, <Identity />);
+    const notice = await screen.findByTestId('policy-notice');
+    const ghost = document.querySelector('.ghost--idle');
+    expect(ghost).not.toBeNull();
+    const order = ghost?.compareDocumentPosition(notice) ?? 0;
+    expect(order & Node.DOCUMENT_POSITION_FOLLOWING).toBeGreaterThan(0);
+  });
+
+  it('shows no Ghost while the owner is loading', () => {
+    const rig = makeRig(true);
+    vi.spyOn(rig.store, 'getOwner').mockReturnValue(new Promise<undefined>(() => {}));
+    renderScreen(rig, <Identity />);
+    expect(screen.getByText(text.progress.working)).toBeTruthy();
+    expect(document.querySelector('.ghost')).toBeNull();
+  });
+
+  it('shows no Ghost on the error state', async () => {
+    renderScreen(makeRig(true), <Identity />);
+    expect((await screen.findByRole('alert')).textContent).toBe(errors.unlock.keyMissing);
+    expect(document.querySelector('.ghost')).toBeNull();
   });
 
   describe('Copy', () => {

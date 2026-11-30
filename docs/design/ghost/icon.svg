@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- App icon, full bleed. The ghost stays inside the maskable safe zone (circle of radius 205 around the center). -->
+  <defs>
+    <linearGradient id="iBg" x1="0" y1="0" x2=".45" y2="1">
+      <stop offset="0" stop-color="#2E2638"/>
+      <stop offset="1" stop-color="#141118"/>
+    </linearGradient>
+    <radialGradient id="iGlow" cx=".5" cy=".8" r=".55">
+      <stop offset="0" stop-color="#FF9A4D" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#FF9A4D" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gBody" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset=".6" stop-color="#EFEAF9"/>
+      <stop offset="1" stop-color="#CBBFE6"/>
+    </linearGradient>
+    <radialGradient id="gShade" cx=".36" cy=".28" r=".9">
+      <stop offset=".5" stop-color="#7E6CA8" stop-opacity="0"/>
+      <stop offset="1" stop-color="#7E6CA8" stop-opacity=".38"/>
+    </radialGradient>
+    <radialGradient id="gShine" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity=".95"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#iBg)"/>
+  <rect width="512" height="512" fill="url(#iGlow)"/>
+  <g transform="translate(92.8 86) scale(3.4)">
+    <path fill="url(#gBody)" d="M14 44A34 34 0 0 1 82 44V76Q82 86 74 84Q68 82 64 86Q58 92 52 86Q48 82 44 86Q38 92 32 86Q28 82 22 84Q14 86 14 76Z"/>
+    <path fill="url(#gShade)" d="M14 44A34 34 0 0 1 82 44V76Q82 86 74 84Q68 82 64 86Q58 92 52 86Q48 82 44 86Q38 92 32 86Q28 82 22 84Q14 86 14 76Z"/>
+    <ellipse fill="url(#gShine)" cx="33" cy="25" rx="12" ry="7" transform="rotate(-32 33 25)"/>
+    <ellipse fill="#1B1026" cx="38" cy="45" rx="4.8" ry="6"/><circle fill="#FFFFFF" cx="36.4" cy="42.4" r="1.8"/>
+    <ellipse fill="#1B1026" cx="58" cy="45" rx="4.8" ry="6"/><circle fill="#FFFFFF" cx="56.4" cy="42.4" r="1.8"/>
+    <path d="M43 57q5 5 10 0" fill="none" stroke="#1B1026" stroke-width="2.6" stroke-linecap="round"/>
+  </g>
+</svg>

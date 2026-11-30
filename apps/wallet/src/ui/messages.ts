@@ -566,3 +566,16 @@ export const pwaUi = {
   updateLater: 'Not now',
   install: 'Install the Wallet',
 } as const;
+
+/**
+ * Speech bubble above the Ghost on the approval sheet (wallet-ghost-polish 7.4). One line is picked per
+ * decision: a denied line after a denial, a delivered line once the approved response is Delivered.
+ * Each line stays well within MAX_CHARS_GUARD.
+ */
+export const ghostBubble = {
+  denied: [
+    "Blocked. That's what you pay me for, boss.",
+    "Blocked. Didn't even ruffle my hair… oh wait, I'm bald.",
+  ],
+  delivered: ["Express service. I'm a machine.", 'Approved in style. As always, boss.', 'Approved. About that raise, boss…'],
+} as const;

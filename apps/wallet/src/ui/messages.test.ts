@@ -4,6 +4,7 @@ import {
   MAX_CHARS_GUARD,
   MAX_WORDS_LONG,
   bindScreen,
+  ghostBubble,
   guardApproval,
   guardUi,
   MAX_WORDS_TEXT,
@@ -163,5 +164,51 @@ describe('paymentUi (agent-payments copy)', () => {
     expect(paymentUi.oneOnly).toBe('This approves this one payment. It does not raise any limit.');
     expect(paymentUi.notTestNetwork).toMatch(/not on the test network/i);
     expect(paymentUi.copyMandate).toBe('Copy mandate');
+  });
+});
+
+describe('ghostBubble (speech bubble on the approval sheet, wallet-ghost-polish 7.4)', () => {
+  const entries = Object.entries(ghostBubble).flatMap(([kind, lines]) =>
+    lines.map((s) => [`ghostBubble.${kind}`, s] as const),
+  );
+  const re = new RegExp(`\\b(${BANNED_WORDS.join('|')})(s|ed|ing)?\\b`, 'i');
+
+  it('has the exact denied and delivered lines', () => {
+    expect([...ghostBubble.denied]).toEqual([
+      "Blocked. That's what you pay me for, boss.",
+      "Blocked. Didn't even ruffle my hair… oh wait, I'm bald.",
+    ]);
+    expect([...ghostBubble.delivered]).toEqual([
+      "Express service. I'm a machine.",
+      'Approved in style. As always, boss.',
+      'Approved. About that raise, boss…',
+    ]);
+  });
+
+  it('has a non-empty line for every kind', () => {
+    expect(ghostBubble.denied.length).toBeGreaterThan(0);
+    expect(ghostBubble.delivered.length).toBeGreaterThan(0);
+    for (const [path, s] of entries) expect(s.trim().length, path).toBeGreaterThan(0);
+  });
+
+  it(`keeps every line within the ${MAX_CHARS_GUARD}-character guard`, () => {
+    for (const [path, s] of entries) expect(s.length, path).toBeLessThanOrEqual(MAX_CHARS_GUARD);
+  });
+
+  it('uses the single ellipsis character U+2026 and never three dots', () => {
+    for (const [path, s] of entries) {
+      expect(s, path).not.toContain('...');
+      expect([...s].filter((c) => c === '\u2026').length, path).toBeLessThanOrEqual(1);
+    }
+    // The two lines that trail off: "hair… oh wait" and "boss…".
+    const withEllipsis = entries.filter(([, s]) => s.includes('\u2026')).map(([, s]) => s);
+    expect(withEllipsis).toEqual([
+      "Blocked. Didn't even ruffle my hair… oh wait, I'm bald.",
+      'Approved. About that raise, boss…',
+    ]);
+  });
+
+  it('contains no banned word', () => {
+    for (const [path, s] of entries) expect(re.test(s), `${path}: ${s}`).toBe(false);
   });
 });
