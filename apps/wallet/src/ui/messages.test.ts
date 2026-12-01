@@ -34,8 +34,10 @@ describe('messages', () => {
   it(`keeps labels and text within ${MAX_WORDS_TEXT} words`, () => {
     // The "What I do" card bodies are copied word for word from HOME.md, so they get their own limit.
     const isCardBody = (path: string): boolean => /^text\.explain\.card\d+Body$/.test(path);
+    // Approved copy from docs/design/polish/POLISH.md (Scan, no-camera card). Its word count is pinned.
+    const APPROVED_COPY_WORDS: Readonly<Record<string, number>> = { 'text.scan.blockedBody': 23, 'text.settings.lossWarning': 21 };
     for (const [path, s] of short) {
-      const limit = isCardBody(path) ? MAX_WORDS_EXPLAIN_CARD : MAX_WORDS_TEXT;
+      const limit = APPROVED_COPY_WORDS[path] ?? (isCardBody(path) ? MAX_WORDS_EXPLAIN_CARD : MAX_WORDS_TEXT);
       expect(words(s).length, path).toBeLessThanOrEqual(limit);
     }
   });
@@ -96,7 +98,7 @@ describe('messages', () => {
       'Check that the agent fingerprint matches the one in your terminal.',
     );
     expect(bindScreen.checkAgentFingerprint.length).toBeLessThanOrEqual(MAX_CHARS_GUARD);
-    expect(labels.bindNewAgent).toBe('Connect an agent');
+    expect(labels.bindNewAgent).toBe('+ Connect');
     expect(labels.copy).toBe('Copy');
     expect(text.identity.didLabel).toBe('Your DID (owner)');
     expect(text.identity.fingerprintLabel).toBe('Owner fingerprint');

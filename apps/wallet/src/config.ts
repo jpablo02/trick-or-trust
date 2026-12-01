@@ -4,6 +4,8 @@ import type { Did } from '@trick-or-trust/seal';
 export interface WalletConfig {
   registryOrigin: string;
   registryDid: Did;
+  /** Origins from VITE_DEMO_HOSTS: the Relay of this deployment. Built in, so allowed from the first run. Optional for callers that build a config by hand. */
+  demoHosts?: readonly string[];
 }
 
 export type ConfigError =
@@ -53,5 +55,20 @@ export function loadWalletConfig(env: Record<string, unknown>): ConfigResult {
   const did = typeof rawDid === 'string' ? rawDid.trim() : undefined;
   if (did === undefined || !didToJwk(did).ok) return { ok: false, error: 'registry_did_invalid' };
 
-  return { ok: true, value: { registryOrigin, registryDid: did as Did } };
+  return { ok: true, value: { registryOrigin, registryDid: did as Did, demoHosts: parseDemoHosts(env['VITE_DEMO_HOSTS'], registryOrigin) } };
+}
+
+/** The origins built into this deployment: the Registry and the demo hosts. Always allowed from the first run. */
+export function builtInHosts(config: WalletConfig): string[] {
+  return [...new Set([config.registryOrigin, ...(config.demoHosts ?? [])])];
+}
+
+/** Comma-separated VITE_DEMO_HOSTS. An entry that is not an allowed origin is skipped; the build already rejects it. */
+function parseDemoHosts(raw: unknown, registryOrigin: string): string[] {
+  if (typeof raw !== 'string') return [];
+  const origins = raw
+    .split(',')
+    .map((entry) => parseOrigin(entry.trim()))
+    .filter((origin): origin is string => origin !== undefined && origin !== registryOrigin);
+  return [...new Set(origins)];
 }

@@ -394,25 +394,29 @@ describe('Agents screen: card header, origin and list layout (wallet-ghost-polis
     expect(pill.classList.contains('pill')).toBe(true);
   });
 
-  it('puts the shop origin on its own line directly below the Spending limits heading', async () => {
+  it('puts the shop origin on its own line directly below the daily maximum, under IT CAN SPEND', async () => {
     await setup({ seed: seedPaymentMandate });
     const limits = within(card(0)).getByTestId('agent-limits');
-    const title = within(limits).getByText(text.agents.limitsTitle);
+    const spend = within(limits).getByTestId('limit-per-day').parentElement;
     const origin = within(limits).getByTestId('agent-origin');
-    expect(origin.textContent).toBe(paymentLimits.counterparty);
+    expect(origin.textContent).toBe(`Only at ${paymentLimits.counterparty}. Anything else asks you.`);
     expect(origin.tagName).toBe('P');
-    expect(title.nextElementSibling).toBe(origin);
+    expect(spend?.nextElementSibling).toBe(origin);
     expect(origin.classList.contains('agent-origin')).toBe(true);
+    expect(within(card(0)).getByText(text.agents.itCanSpend)).toBeTruthy();
   });
 
-  it('makes Take back access and Copy mandate full-width card buttons inside the card actions', async () => {
+  it('makes Take back access a full-width card button inside the card actions, and Copy mandate a card button under Advanced', async () => {
     await setup({ seed: seedPaymentMandate });
     const actions = card(0).querySelector('.agent-actions') as HTMLElement;
     expect(actions).not.toBeNull();
     const revoke = within(actions).getByRole('button', { name: labels.revoke });
-    const copy = within(actions).getByRole('button', { name: paymentUi.copyMandate });
     expect(revoke.classList.contains('card-button')).toBe(true);
+    const advanced = within(card(0)).getByTestId('card-advanced');
+    expect(advanced.querySelector('summary')?.textContent).toBe(text.agents.advanced);
+    const copy = within(advanced).getByRole('button', { name: paymentUi.copyMandate });
     expect(copy.classList.contains('card-button')).toBe(true);
+    expect(within(actions).queryByRole('button', { name: paymentUi.copyMandate })).toBeNull();
   });
 
   it('uses the card title class for the Taken-back list heading', async () => {
@@ -452,5 +456,54 @@ describe('Agents screen: buttons and the Technical details label (wallet-ghost-p
     expect(label.tagName).toBe('P');
     expect(label.classList.contains('muted-label')).toBe(true);
     expect(within(details).queryByRole('heading', { name: text.revocation.listTitle })).toBeNull();
+  });
+});
+
+describe('Agents screen: wallet polish (friendly card, Advanced row)', () => {
+  it('names the card "Kiro agent" with the short fingerprint in mono and the Connected pill', async () => {
+    await setup({ seed: seedPaymentMandate });
+    const title = card(0).querySelector('.agent-title') as HTMLElement;
+    expect(title.textContent?.startsWith(text.agents.agentName)).toBe(true);
+    expect(within(card(0)).getByTestId('agent-fingerprint').classList.contains('agent-fingerprint')).toBe(true);
+    expect(within(card(0)).getByTestId('agent-status').textContent).toBe(text.agents.pillConnected);
+    expect(card(0).querySelector('.agent-icon-tile')?.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('shows the daily maximum large, with the unit "a day", under IT CAN SPEND', async () => {
+    await setup({ seed: seedPaymentMandate });
+    const spend = within(card(0)).getByTestId('limit-per-day').parentElement as HTMLElement;
+    expect(spend.classList.contains('agent-spend')).toBe(true);
+    expect(spend.textContent).toBe(`${formatUsdc(paymentLimits.maxAmountPerDay)} ${text.agents.aDay}`);
+  });
+
+  it('shows two small tiles, Per payment and Valid until', async () => {
+    await setup({ seed: seedPaymentMandate });
+    const tiles = card(0).querySelector('.agent-tiles') as HTMLElement;
+    const labels_ = Array.from(tiles.querySelectorAll('dt')).map((dt) => dt.textContent);
+    expect(labels_).toEqual([text.agents.perPayment, text.agents.validUntil]);
+    expect(within(tiles).getByTestId('limit-per-payment').textContent).toBe(formatUsdc(paymentLimits.maxAmountPerPayment));
+  });
+
+  it('shows the "Nothing taken back" card when no agent has been taken back', async () => {
+    await setup();
+    const nothing = screen.getByTestId('nothing-taken-back');
+    expect(within(nothing).getByText(text.agents.nothingTitle)).toBeTruthy();
+    expect(within(nothing).getByText(text.agents.nothingBody)).toBeTruthy();
+  });
+
+  it('keeps the Taken-back list and its raw JSON behind a collapsed Advanced row', async () => {
+    await setup();
+    const advanced = screen.getByTestId('advanced-list');
+    expect(advanced.tagName).toBe('DETAILS');
+    expect(advanced.querySelector('summary')?.textContent).toBe(text.agents.advanced);
+    expect(within(advanced).getByRole('heading', { name: text.agents.listHeading })).toBeTruthy();
+    expect(within(advanced).getByTestId('revocation-list-text')).toBeTruthy();
+    expect((advanced as HTMLDetailsElement).open).toBe(false);
+  });
+
+  it('labels the connect button "+ Connect"', async () => {
+    await setup();
+    expect(labels.bindNewAgent).toBe('+ Connect');
+    expect(screen.getByRole('button', { name: '+ Connect' })).toBeTruthy();
   });
 });

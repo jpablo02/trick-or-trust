@@ -202,7 +202,7 @@ describe('Challenges list', () => {
     cleanup();
     const prf = await makeRig(true);
     show(prf);
-    await screen.findByText(approvalsUi.empty);
+    await screen.findByTestId('requests-empty');
     expect(screen.queryByTestId('policy-notice')).toBeNull();
   });
 });
@@ -493,15 +493,82 @@ describe('Requests screen (wallet-ghost-polish 10.4)', () => {
     expect(screen.getByText('Approvals your agent is waiting for.')).toBeTruthy();
   });
 
-  it('shows the idle Ghost, hidden from assistive tech, and the quiet text when nothing waits', async () => {
+  it('shows the idle Ghost with "All clear, boss.", the title, the line and WHAT LANDS HERE when nothing waits', async () => {
     const rig = await makeRig(true);
     show(rig);
     const empty = await screen.findByTestId('requests-empty');
-    expect(approvalsUi.empty).toBe("No requests waiting. It's quiet\u2026 like a haunted house.");
-    expect(within(empty).getByText(approvalsUi.empty)).toBeTruthy();
+    expect(within(empty).getByText('All clear, boss.').classList.contains('speech-bubble--waiting')).toBe(true);
+    expect(within(empty).getByRole('heading', { name: 'Nothing to approve' })).toBeTruthy();
+    expect(within(empty).getByText('When your agent needs a yes, it lands here and buzzes this phone.')).toBeTruthy();
     const ghost = empty.querySelector('.ghost');
     expect(ghost?.classList.contains('ghost--idle')).toBe(true);
     expect(ghost?.getAttribute('aria-hidden')).toBe('true');
+    const what = within(empty).getByText(text.requests.whatTitle).closest('.card-v2');
+    expect(what?.querySelectorAll('li').length).toBe(3);
+  });
+
+  it('hides RECENTLY when there is no decision yet', async () => {
+    const rig = await makeRig(true);
+    show(rig);
+    await screen.findByTestId('requests-empty');
+    expect(screen.queryByText(text.requests.recentTitle)).toBeNull();
+  });
+
+  it('shows RECENTLY with the decision just made, once the card is closed', async () => {
+    const rig = await makeRig(true);
+    addIncomingChallenge({ challenge: challengeAt(rig, 60_000) });
+    show(rig);
+    fireEvent.click(await screen.findByRole('button', { name: labels.deny }));
+    await screen.findByText(text.challenge.denied);
+    fireEvent.click(screen.getByRole('button', { name: labels.close }));
+    const empty = await screen.findByTestId('requests-empty');
+    const recent = await within(empty).findByText(text.requests.recentTitle);
+    const card = recent.closest('.card-v2');
+    expect(card?.textContent).toContain(`${text.requests.recentDenied} Book a visit`);
+    expect(card?.querySelector('.requests-recent-mark')?.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('shows the orange count pill and the "One for you, boss." bubble for one request, and the first card has the orange border', async () => {
+    const rig = await makeRig(true);
+    addIncomingChallenge({ challenge: challengeAt(rig, 60_000) });
+    show(rig);
+    expect((await screen.findByTestId('requests-count')).textContent).toBe('1 waiting');
+    expect(screen.getByText(text.requests.bubbleOne)).toBeTruthy();
+    expect((await screen.findByTestId('challenge-card')).classList.contains('request-card--first')).toBe(true);
+    expect(screen.queryByTestId('requests-banner')).toBeNull();
+  });
+
+  it('gives a payment request the x402 PAYMENT tag and the time bar, and a command request the COMMAND tag', async () => {
+    const rig = await makeRig(true);
+    const agentDid = await newAgentDid();
+    addIncomingChallenge({
+      challenge: challengeAt(rig, 60_000),
+      agentDid,
+      action: 'Pay the shop',
+      mandate: { counterparty: 'https://shop.example', maxDurationMinutes: 60 },
+    });
+    show(rig);
+    await screen.findByTestId('challenge-card');
+    expect(screen.getByText(text.requests.paymentTag).classList.contains('request-tag')).toBe(true);
+    expect(screen.getByTestId('approve-time-bar')).toBeTruthy();
+    cleanup();
+    clearIncomingChallenges();
+    addIncomingChallenge({ challenge: challengeAt(rig, 60_000, 'nonce-2'), action: 'git push' });
+    show(rig);
+    expect((await screen.findByText(text.requests.commandTag)).classList.contains('request-tag')).toBe(true);
+  });
+
+  it('shows a banner for a request that arrives while the screen is open, and the banner opens it', async () => {
+    const rig = await makeRig(true);
+    show(rig);
+    await screen.findByTestId('requests-empty');
+    addIncomingChallenge({ challenge: challengeAt(rig, 60_000) });
+    const banner = await screen.findByTestId('requests-banner');
+    expect(within(banner).getByText(text.requests.newBubble)).toBeTruthy();
+    await screen.findByTestId('challenge-card');
+    fireEvent.click(within(banner).getByRole('button', { name: text.requests.newBubble }));
+    expect(screen.queryByTestId('requests-banner')).toBeNull();
+    expect(document.activeElement).toBe(screen.getByTestId('challenge-card'));
   });
 
   it('shows a pending card with the short agent fingerprint, the time left and the Open action', async () => {

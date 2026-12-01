@@ -26,7 +26,10 @@ import { publishDepsFrom } from '../../flows/revocation-triggers.js';
 import { approvalsUi, bindScreen, connectUi, guardUi, labels, paymentUi, text } from '../messages.js';
 import { clearPendingConnect, peekPendingConnect } from '../pending-connect.js';
 import { ProgressButton } from '../ProgressButton.js';
+import { routeHash } from '../router.js';
+import { GhostSpeech } from '../SpeechBubble.js';
 import { useFlow, type FlowOutcome } from '../useFlow.js';
+import { shortFingerprint } from './home-tiles.js';
 import { ScreenFrame } from './ScreenFrame.js';
 import { Sheet } from './Sheet.js';
 import { VALUE_KEY, amountForms, toMandateInput } from './MandateForm.js';
@@ -65,6 +68,9 @@ function invalidNames(limits: PaymentMandateForm, daysText: string, now: number)
 }
 
 const amountOrEmpty = (units: number): string => formatUsdc(units);
+
+/** The calendar day of a stored time, in UTC, as YYYY-MM-DD. */
+const dayOf = (ms: number): string => (Number.isFinite(ms) ? new Date(ms).toISOString().slice(0, 10) : NO_AMOUNT);
 
 function draftFrom(limits: PaymentMandateForm): MandateFormValues {
   return {
@@ -136,6 +142,26 @@ export function Connect({ payload, alerts }: { payload?: string; alerts?: AlertP
   const [draftInvalid, setDraftInvalid] = useState<string[]>([]);
   const [partial, setPartial] = useState(false);
   const [done, setDone] = useState<string | undefined>(undefined);
+  /** The Owner pressed "All set" on the Last check screen. Only the screen changes; nothing is sent. */
+  const [confirmed, setConfirmed] = useState(false);
+  const [ownerFp, setOwnerFp] = useState<string | undefined>(undefined);
+
+  // The Owner's own fingerprint, from the local store, for the Last check comparison.
+  useEffect(() => {
+    if (done === undefined) return undefined;
+    let live = true;
+    void services.store
+      .getOwner()
+      .then(async (owner) => {
+        if (owner === undefined) return;
+        const fp = await ownerFingerprint(owner.did as Did);
+        if (live && fp.ok) setOwnerFp(fp.value);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [services, done]);
 
   useEffect(() => {
     let live = true;
@@ -288,8 +314,13 @@ export function Connect({ payload, alerts }: { payload?: string; alerts?: AlertP
   const retryFailure = retryFlow.status.state === 'failed' ? retryFlow.status.reason : undefined;
   const bindingDays = parseDays(daysText);
 
+  /** Ask: the offer. Check: sent, waiting for the Owner's look at the PC. Connected: the Owner pressed All set. */
+  const stage = done === undefined ? 'ask' : confirmed ? 'connected' : 'check';
+  const title =
+    stage === 'check' ? connectUi.lastCheckTitle : stage === 'connected' ? connectUi.connectedTitle : connectUi.whosKnocking;
+
   return (
-    <ScreenFrame id="connect" title={connectUi.whosKnocking}>
+    <ScreenFrame id="connect" title={title} className={stage === 'connected' ? 'connect-screen connect-screen--connected' : 'connect-screen'}>
       {view.kind === 'checking' ? <p role="status">{text.progress.working}</p> : null}
 
       {view.kind === 'blocked' ? (
@@ -455,10 +486,75 @@ export function Connect({ payload, alerts }: { payload?: string; alerts?: AlertP
         </div>
       ) : null}
 
-      {done !== undefined ? (
-        <p role="status" data-testid="connect-done">
-          {done}
-        </p>
+      {done !== undefined && !confirmed ? (
+        <div className="connect-check">
+          <p role="status" data-testid="connect-done">
+            {done}
+          </p>
+          <GhostSpeech state="waiting" bubble={connectUi.lastCheckBubble} />
+          <ol className="card-v2 connect-steps">
+            <li className="connect-step connect-step--done">
+              <span className="connect-step-mark" aria-hidden="true">
+                {'\u2713'}
+              </span>
+              <span>{connectUi.stepSent}</span>
+            </li>
+            <li className="connect-step connect-step--active">
+              <span className="connect-step-mark connect-ring" aria-hidden="true" />
+              <div className="connect-step-body">
+                <p>{connectUi.stepCompare}</p>
+                <div className="connect-compare-box">
+                  <p className="connect-compare-label">{connectUi.ownerFingerprint}</p>
+                  <p className="connect-compare-value" data-testid="connect-owner-fingerprint">
+                    <code>{ownerFp ?? NO_AMOUNT}</code>
+                  </p>
+                </div>
+                <p className="connect-label">{connectUi.compareHelp}</p>
+              </div>
+            </li>
+            <li className="connect-step connect-step--pending">
+              <span className="connect-step-mark" aria-hidden="true" />
+              <div className="connect-step-body">
+                <p>{connectUi.stepConnected}</p>
+                <p className="connect-label">{connectUi.stepConnectedHelp}</p>
+              </div>
+            </li>
+          </ol>
+          <p className="connect-label">{connectUi.whyStep}</p>
+          <ProgressButton label={connectUi.allSet} className="card-button" onClick={() => setConfirmed(true)} />
+          <p className="connect-label connect-confirmed-line">{connectUi.confirmedLine}</p>
+        </div>
+      ) : null}
+
+      {done !== undefined && confirmed && view.kind === 'ready' && limits !== undefined ? (
+        <div className="connect-connected">
+          <GhostSpeech state="approved" bubble={connectUi.connectedBubble} />
+          <section className="card-v2 card-positive connect-summary" data-testid="connect-summary">
+            <dl className="connect-summary-grid">
+              <dt>{connectUi.summaryAgent}</dt>
+              <dd data-testid="summary-agent">{shortFingerprint(view.fingerprint)}</dd>
+              <dt>{connectUi.summaryPerPayment}</dt>
+              <dd data-testid="summary-per-payment">{`${formatUsdc(limits.maxAmountPerPayment)} USDC`}</dd>
+              <dt>{connectUi.summaryPerDay}</dt>
+              <dd data-testid="summary-per-day">{maxPerDayText(limits)}</dd>
+              <dt>{connectUi.summaryShop}</dt>
+              <dd data-testid="summary-shop">{limits.counterparty}</dd>
+              <dt>{connectUi.summaryUntil}</dt>
+              <dd data-testid="summary-until">{dayOf(limits.notAfter)}</dd>
+            </dl>
+          </section>
+          <p>{connectUi.summaryLimitsNote}</p>
+          <ProgressButton
+            label={connectUi.goHome}
+            className="card-button"
+            onClick={() => {
+              window.location.hash = routeHash('identity');
+            }}
+          />
+          <a className="connect-see-agents" href={routeHash('agents')}>
+            {connectUi.seeAgents}
+          </a>
+        </div>
       ) : null}
 
       {failure !== undefined ? <p role="alert">{failure}</p> : null}

@@ -31,7 +31,7 @@ export function TimeBar({ remainingMs, totalMs }: TimeBarProps): JSX.Element {
   const classes = low ? 'time-bar time-bar--low' : 'time-bar';
   return (
     <div className={classes} aria-hidden="true" data-testid="approve-time-bar">
-      <svg className="time-bar-svg" viewBox="0 0 100 1" preserveAspectRatio="none" focusable="false">
+      <svg className="time-bar-svg" viewBox="0 0 100 1" preserveAspectRatio="none" focusable="false" aria-hidden="true">
         <rect className="time-bar-fill" x="0" y="0" width={width} height="1" />
       </svg>
     </div>

@@ -220,6 +220,19 @@ describe('OfferReview screen', () => {
     expect(peekPendingOffer()).toBeUndefined();
   });
 
+  it('keeps the success message when the screen opens again after the offer was issued, and never says the offer is not valid', async () => {
+    setPendingOffer(printOffer(offer));
+    runIssuance.mockResolvedValue({ ok: true, credentialId: 'c1' });
+    const services = await makeServices();
+    renderScreen(<OfferReview />, services);
+    fireEvent.click(await screen.findByRole('button', { name: labels.getCredential }));
+    await screen.findByText(text.offer.done);
+    cleanup();
+    renderScreen(<OfferReview />, services);
+    await screen.findByText(text.offer.done);
+    expect(screen.queryByText(errors.offer.invalidOffer)).toBeNull();
+  });
+
   it('shows a mapped message when the issuance fails', async () => {
     setPendingOffer(printOffer(offer));
     runIssuance.mockResolvedValue({ ok: false, stage: 'unlock', code: 'denied', retryable: false });

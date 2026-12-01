@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState, type JSX } from 'react';
 import { useApp } from '../../app-context.js';
+import { builtInHosts } from '../../config.js';
 import { parseHostOrigin } from '../../hosts.js';
 import type { UnlockMode } from '../../store/types.js';
 import type { UnlockDenial } from '../../unlock/gate.js';
 import { errors, explanations, hostErrorMessage, labels, text } from '../messages.js';
+import { Ghost } from '../Ghost.js';
 import { OWNER_CHANGED_EVENT, routeHash } from '../router.js';
 import { PrfLossNotice } from '../PrfLossNotice.js';
 import { ProgressButton } from '../ProgressButton.js';
@@ -25,6 +27,9 @@ function denialMessage(reason: UnlockDenial): string {
   }
 }
 
+/** The host without its scheme, as a friendly name for a host the Owner added. */
+const hostName = (origin: string): string => origin.replace(/^https?:\/\//, '');
+
 /** Settings: unlock mode, Counterparty_Hosts and delete-all (Requirements 2.10, 2.14, 2.15, 3.6 to 3.9). */
 export function Settings(): JSX.Element {
   const { services } = useApp();
@@ -40,6 +45,12 @@ export function Settings(): JSX.Element {
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [resetMessage, setResetMessage] = useState<{ ok: boolean; text: string } | undefined>(undefined);
+
+  // The built-in hosts: the Registry and the Relay of this deployment. They are allowed without being stored.
+  const config = services.config;
+  const builtIn = config.ok ? builtInHosts(config.value) : [];
+  const registryOrigin = config.ok ? config.value.registryOrigin : undefined;
+  const stored = hosts.filter((h) => !builtIn.includes(h));
 
   useEffect(() => {
     let live = true;
@@ -146,12 +157,15 @@ export function Settings(): JSX.Element {
   };
 
   return (
-    <ScreenFrame id="settings" title={text.settings.title}>
+    <ScreenFrame id="settings" title={text.settings.title} lead={<Ghost state="idle" size="small" />}>
+      <p>{text.settings.subtitle}</p>
       <div className="settings-stack">
+        <p className="section-label">{text.settings.groupSecurity}</p>
         <section className="card-v2" aria-labelledby="settings-security-title" data-testid="settings-security">
           <h2 id="settings-security-title" className="agent-title">
-            {text.settings.security}
+            {text.settings.lockedTitle}
           </h2>
+          <p>{text.settings.lockedBody}</p>
           <p className="settings-label">{text.settings.unlockMode}</p>
           <p data-testid="unlock-mode" className="settings-mode">
             {mode === 'prf' ? labels.unlockMode.prf : mode === 'policy' ? labels.unlockMode.policy : ''}
@@ -159,6 +173,9 @@ export function Settings(): JSX.Element {
           {mode === 'prf' ? <p>{explanations.unlockModePrf}</p> : null}
           {mode === 'policy' ? <p>{explanations.unlockModePolicy}</p> : null}
           {mode === 'prf' ? <PrfLossNotice /> : null}
+          <p className="settings-warning" role="note">
+            {text.settings.lossWarning}
+          </p>
           {mode !== undefined ? (
             <ProgressButton
               label={labels.testUnlock}
@@ -175,16 +192,33 @@ export function Settings(): JSX.Element {
           ) : null}
         </section>
 
+        <p className="section-label">{text.settings.groupPlaces}</p>
         <section className="card-v2" aria-labelledby="settings-hosts-title" data-testid="settings-hosts">
           <h2 id="settings-hosts-title" className="agent-title">
             {text.settings.hosts}
           </h2>
-          <p>{explanations.hostsHelp}</p>
-          {hosts.length === 0 ? <p>{text.settings.hostsEmpty}</p> : null}
+          <p>{text.settings.placesHelp}</p>
+          {builtIn.length === 0 && stored.length === 0 ? <p>{text.settings.hostsEmpty}</p> : null}
           <ul data-testid="host-list" className="host-list">
-            {hosts.map((host) => (
+            {builtIn.map((origin) => (
+              <li key={origin} className="host-row" data-testid="host-builtin">
+                <span className="host-check" aria-hidden="true">
+                  {'\u2713'}
+                </span>
+                <span className="host-name">
+                  {origin === registryOrigin ? text.settings.registryName : text.settings.relayName}
+                </span>
+                <code className="host-text">{origin}</code>
+                <span className="pill pill-muted">{text.settings.builtIn}</span>
+              </li>
+            ))}
+            {stored.map((host) => (
               <li key={host} className="host-row">
-                <span className="host-text">{host}</span>
+                <span className="host-check" aria-hidden="true">
+                  {'\u2713'}
+                </span>
+                <span className="host-name">{hostName(host)}</span>
+                <code className="host-text">{host}</code>
                 <button
                   type="button"
                   className="host-remove"
@@ -207,7 +241,7 @@ export function Settings(): JSX.Element {
               onChange={(e) => setHostInput(e.target.value)}
             />
           </label>
-          <ProgressButton label={labels.addHost} className="card-button" onClick={() => void addHost()} />
+          <ProgressButton label={labels.addHost} className="card-button button-dashed" onClick={() => void addHost()} />
           {hostError !== undefined ? (
             <p role="alert" data-testid="host-error">
               {hostError}
@@ -217,11 +251,12 @@ export function Settings(): JSX.Element {
 
         {cannotUnlock ? <p role="alert">{errors.unlock.cannotUnlock}</p> : null}
 
-        <section className="card-v2" aria-labelledby="settings-delete-title" data-testid="settings-delete">
+        <p className="section-label">{text.settings.groupDanger}</p>
+        <section className="card-v2 settings-danger" aria-labelledby="settings-delete-title" data-testid="settings-delete">
           <h2 id="settings-delete-title" className="agent-title">
             {text.settings.resetTitle}
           </h2>
-          {confirming ? null : <p>{text.settings.resetConfirm}</p>}
+          {confirming ? null : <p>{text.settings.resetBody}</p>}
           {confirming ? null : (
             <ProgressButton
               label={labels.reset}

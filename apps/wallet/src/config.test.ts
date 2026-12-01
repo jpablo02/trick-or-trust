@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { jwkToDid } from '@trick-or-trust/seal';
-import { loadWalletConfig } from './config.js';
+import { jwkToDid, type Did } from '@trick-or-trust/seal';
+import { builtInHosts, loadWalletConfig } from './config.js';
 
 const jwk = { kty: 'EC', crv: 'P-256', x: 'f83OJ3D2xF1Bg8vub9tLe1gHMzV76e8Tus9uPHvRVEU', y: 'x_FEzRu9m36HLN_tue659LNpXW6pCyStikYjKIWI5a0' } as const;
 
@@ -14,7 +14,32 @@ describe('loadWalletConfig', () => {
   it('accepts a valid https origin and did:jwk', () => {
     const did = validDid();
     const r = loadWalletConfig({ VITE_REGISTRY_ORIGIN: 'https://registry.example.com', VITE_REGISTRY_DID: did });
-    expect(r).toEqual({ ok: true, value: { registryOrigin: 'https://registry.example.com', registryDid: did } });
+    expect(r).toEqual({
+      ok: true,
+      value: { registryOrigin: 'https://registry.example.com', registryDid: did, demoHosts: [] },
+    });
+  });
+
+  it('reads VITE_DEMO_HOSTS as built-in hosts, skips invalid entries and the Registry itself', () => {
+    const did = validDid();
+    const r = loadWalletConfig({
+      VITE_REGISTRY_ORIGIN: 'https://registry.example.com',
+      VITE_REGISTRY_DID: did,
+      VITE_DEMO_HOSTS: 'https://relay.example.com, http://evil.example.com, https://registry.example.com/path, https://relay.example.com',
+    });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.value.demoHosts).toEqual(['https://relay.example.com']);
+    expect(builtInHosts(r.value)).toEqual(['https://registry.example.com', 'https://relay.example.com']);
+  });
+
+  it('lists only the Registry when the config has no demo host', () => {
+    const r = loadWalletConfig({});
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(builtInHosts({ registryOrigin: 'https://x.example', registryDid: validDid() as Did, demoHosts: [] })).toEqual([
+      'https://x.example',
+    ]);
   });
 
   it('accepts http on localhost', () => {

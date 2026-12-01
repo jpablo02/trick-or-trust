@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, type JSX, type ReactNode } from 'react';
-import { loadWalletConfig, type ConfigResult } from './config.js';
+import { builtInHosts, loadWalletConfig, type ConfigResult } from './config.js';
 import { createHostGuardedFetch } from './hosts.js';
 import { IdbKeyStore } from './store/idb-store.js';
 import type { KeyStore } from './store/types.js';
@@ -43,9 +43,12 @@ export async function createServices(env: Record<string, unknown>): Promise<AppS
   const store = await IdbKeyStore.open();
   const config = loadWalletConfig(env);
   const hosts = new Set<string>();
+  // The Registry and the demo hosts of this deployment are always allowed, from the first run (no store write).
+  const builtIn = config.ok ? builtInHosts(config.value) : [];
   const refreshHosts = async (): Promise<void> => {
     const list = await store.getHosts();
     hosts.clear();
+    for (const h of builtIn) hosts.add(h);
     for (const h of list) hosts.add(h);
   };
   await refreshHosts();

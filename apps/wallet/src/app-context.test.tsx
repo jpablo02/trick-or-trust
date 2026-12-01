@@ -1,7 +1,8 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import type { JSX } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AppProvider } from './app-context.js';
+import { AppProvider, createServices } from './app-context.js';
+import { generateTestKey } from './testing/keys.js';
 import { IdbKeyStore } from './store/idb-store.js';
 
 afterEach(() => {
@@ -36,5 +37,18 @@ describe('AppProvider builds its services once', () => {
     for (let i = 0; i < 5; i += 1) rerender(<Parent />);
     await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
     expect(open).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('createServices: built-in hosts', () => {
+  it('allows the Registry and the demo hosts of this deployment from the first run, and stores nothing', async () => {
+    const did = (await generateTestKey()).did;
+    const services = await createServices({
+      VITE_REGISTRY_ORIGIN: 'https://registry.example',
+      VITE_REGISTRY_DID: did,
+      VITE_DEMO_HOSTS: 'https://relay.example',
+    });
+    expect([...(services.hostList?.() ?? [])].sort()).toEqual(['https://registry.example', 'https://relay.example']);
+    expect(await services.store.getHosts()).toEqual([]);
   });
 });

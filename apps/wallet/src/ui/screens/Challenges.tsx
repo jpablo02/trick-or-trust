@@ -7,7 +7,7 @@ import { approveChallengeWithMandate, mandateFieldsFor } from '../../flows/manda
 import { postRelayResponse } from '../../flows/relay.js';
 import type { ChallengeResponse } from '@trick-or-trust/seal';
 import type { MandateField, MandateFlowError } from '../../flows/mandate.js';
-import type { UnlockMode } from '../../store/types.js';
+import type { ActivityEntry, UnlockMode } from '../../store/types.js';
 import {
   removeIncomingChallenge,
   useIncomingChallenges,
@@ -19,6 +19,8 @@ import { Ghost } from '../Ghost.js';
 import { PolicyNotice } from '../PolicyNotice.js';
 import { ProgressButton } from '../ProgressButton.js';
 import { reviewHash } from '../review-target.js';
+import { GhostSpeech } from '../SpeechBubble.js';
+import { TimeBar } from '../TimeBar.js';
 import { useFlow, type FlowOutcome } from '../useFlow.js';
 import {
   MandateFields,
@@ -67,18 +69,38 @@ function timeLeftLabel(expiresAt: number, now: number): string {
   return approvalsUi.timeLeftMinutes(String(Math.floor(ms / 60_000)));
 }
 
+/** "just now", "5 min ago", "2 h ago" or "3 d ago" for a recent decision. */
+function agoLabel(at: number, now: number): string {
+  const minutes = Math.floor(Math.max(0, now - at) / 60_000);
+  if (minutes < 1) return approvalsUi.agoJustNow;
+  if (minutes < 60) return approvalsUi.agoMinutes(String(minutes));
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return approvalsUi.agoHours(String(hours));
+  return approvalsUi.agoDays(String(Math.floor(hours / 24)));
+}
+
+/** "One", "Two", "Three", or the number itself, for the bubble line. */
+function countWord(n: number): string {
+  return ['', 'One', 'Two', 'Three'][n] ?? String(n);
+}
+
 function DecisionCard({
   item,
   now,
   onClose,
+  first = false,
 }: {
   item: IncomingChallenge;
   now: number;
   onClose: (nonce: string) => void;
+  /** The first card of the list gets the orange border. */
+  first?: boolean;
 }): JSX.Element {
   const { services } = useApp();
   const { challenge, agentDid } = item;
   const requestsMandate = item.mandate !== undefined && agentDid !== undefined;
+  // The lifetime of the request is counted from when its card mounts, as on the approval sheet.
+  const [mountedAt] = useState(() => services.clock());
 
   const [decision, setDecision] = useState<Decision | undefined>(undefined);
   const [response, setResponse] = useState<string | undefined>(undefined);
@@ -219,8 +241,17 @@ function DecisionCard({
   };
 
   const title = `${approvalsUi.audience}: ${challenge.audience}`;
+  const tag = requestsMandate ? text.requests.paymentTag : item.action !== undefined ? text.requests.commandTag : undefined;
+  const cardClass = ['card-v2', 'request-card', first ? 'request-card--first' : ''].filter((c) => c !== '').join(' ');
   return (
-    <article data-testid="challenge-card" aria-label={title} className="card-v2 request-card">
+    <article
+      id={`request-${challenge.nonce}`}
+      tabIndex={-1}
+      data-testid="challenge-card"
+      aria-label={title}
+      className={cardClass}
+    >
+      {tag !== undefined ? <p className="request-tag">{tag}</p> : null}
       <div className="request-card-head">
         <p className="request-card-agent" data-testid="request-agent">
           {`${text.agents.agentWord} ${agentFingerprint ?? text.agents.unknownFingerprint}`}
@@ -231,6 +262,16 @@ function DecisionCard({
           </span>
         )}
       </div>
+      {expired || decision !== undefined ? null : (
+        <TimeBar remainingMs={challenge.expiresAt - now} totalMs={challenge.expiresAt - mountedAt} />
+      )}
+      {requestsMandate && decision === undefined ? (
+        <p className="request-amount">
+          <span className="request-amount-value">{values.maxPerPayment.trim() === '' ? '0' : values.maxPerPayment.trim()}</span>{' '}
+          <span className="request-amount-unit">USDC</span>{' '}
+          <span className="request-amount-label">{text.requests.perPayment}</span>
+        </p>
+      ) : null}
       <h2 ref={headingRef} tabIndex={-1}>
         {text.challenge.title}
       </h2>
@@ -341,7 +382,7 @@ function DecisionCard({
           label={labels.deny}
           variant="secondary"
           disabled={flow.running || decision !== undefined}
-          className="card-button"
+          className="card-button button-danger-outline"
           onClick={deny}
         />
         {flow.running ? (
@@ -410,25 +451,120 @@ export function Challenges(): JSX.Element {
   }, [incoming, services]);
 
   const shown = incoming.filter((i) => ready.has(i.challenge.nonce));
+  const shownKey = shown.map((i) => i.challenge.nonce).join('|');
+
+  // The most recent decisions from the activity log, for the empty state. Reloaded when the list changes.
+  const [recent, setRecent] = useState<readonly ActivityEntry[]>([]);
+  useEffect(() => {
+    let live = true;
+    services.store.listActivity().then(
+      (list) => {
+        if (live) setRecent([...list].sort((a, b) => b.at - a.at).slice(0, 3));
+      },
+      () => {
+        if (live) setRecent([]);
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [services, shownKey]);
+
+  // Requests that were already waiting when the screen opened are not announced. A request that arrives
+  // while it is open shows the banner, which opens it.
+  const [baseline] = useState(() => new Set(incoming.map((i) => i.challenge.nonce)));
+  const announced = useRef(new Set<string>());
+  const [arrived, setArrived] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    const nonces = shownKey === '' ? [] : shownKey.split('|');
+    const fresh = nonces.filter((n) => !baseline.has(n) && !announced.current.has(n));
+    for (const n of fresh) announced.current.add(n);
+    if (fresh.length > 0) setArrived(fresh[fresh.length - 1]);
+    setArrived((current) => (current !== undefined && !nonces.includes(current) ? undefined : current));
+  }, [shownKey, baseline]);
+
+  const openArrived = (): void => {
+    if (arrived === undefined) return;
+    setArrived(undefined);
+    const card = document.getElementById(`request-${arrived}`);
+    card?.scrollIntoView?.({ block: 'center' });
+    card?.focus();
+  };
+
+  const count = shown.length;
+  const bubble = count === 1 ? text.requests.bubbleOne : approvalsUi.bubbleFor(countWord(count));
 
   return (
     <ScreenFrame id="challenges" title={text.requests.title}>
+      {arrived !== undefined ? (
+        <div className="requests-banner" data-testid="requests-banner">
+          <Ghost state="waiting" size="small" />
+          <button type="button" className="speech-bubble speech-bubble--waiting requests-banner-open" onClick={openArrived}>
+            {text.requests.newBubble}
+          </button>
+        </div>
+      ) : null}
       <p>{text.requests.subtitle}</p>
+      {count > 0 ? (
+        <p className="pill pill-positive requests-count" data-testid="requests-count">
+          {approvalsUi.pillCount(String(count))}
+        </p>
+      ) : null}
       {mode === 'policy' ? <PolicyNotice /> : null}
       {rejected.map((m, i) => (
         <p key={i} role="alert">
           {m}
         </p>
       ))}
-      {shown.length === 0 ? (
+      {count > 0 ? <GhostSpeech state="waiting" size="small" bubble={bubble} /> : null}
+      {count === 0 ? (
         <section className="requests-empty" data-testid="requests-empty">
-          <Ghost state="idle" />
-          <p>{approvalsUi.empty}</p>
+          <GhostSpeech state="idle" bubble={text.requests.allClear} />
+          <h2>{text.requests.emptyTitle}</h2>
+          <p>{text.requests.emptyBody}</p>
+          <div className="card-v2 requests-what">
+            <h3 className="section-label">{text.requests.whatTitle}</h3>
+            <ul>
+              <li>{text.requests.whatPayments}</li>
+              <li>{text.requests.whatCommands}</li>
+              <li>{text.requests.whatShops}</li>
+            </ul>
+          </div>
+          {recent.length > 0 ? (
+            <div className="card-v2 requests-recent">
+              <h3 className="section-label">{text.requests.recentTitle}</h3>
+              <ul>
+                {recent.map((entry, i) => (
+                  <li key={i} className={entry.kind === 'approved' ? 'requests-recent--approved' : 'requests-recent--denied'}>
+                    <span className="requests-recent-mark" aria-hidden="true">
+                      {entry.kind === 'approved' ? '\u2713' : '\u2715'}
+                    </span>
+                    <span className="requests-recent-text">
+                      {`${recentLabel(entry.kind)} ${entry.purpose}`}
+                    </span>
+                    <span className="requests-recent-time">{agoLabel(entry.at, now)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
         </section>
       ) : null}
-      {shown.map((item) => (
-        <DecisionCard key={item.challenge.nonce} item={item} now={now} onClose={removeIncomingChallenge} />
+      {shown.map((item, index) => (
+        <DecisionCard
+          key={item.challenge.nonce}
+          item={item}
+          now={now}
+          onClose={removeIncomingChallenge}
+          first={index === 0}
+        />
       ))}
     </ScreenFrame>
   );
+}
+
+function recentLabel(kind: ActivityEntry['kind']): string {
+  if (kind === 'approved') return text.requests.recentApproved;
+  if (kind === 'denied') return text.requests.recentDenied;
+  return text.requests.recentExpired;
 }
