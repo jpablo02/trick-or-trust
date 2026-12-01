@@ -13,6 +13,7 @@ export const ROUTES = [
   'connect',
   'agents',
   'settings',
+  'explain',
 ] as const;
 
 export type Route = (typeof ROUTES)[number];

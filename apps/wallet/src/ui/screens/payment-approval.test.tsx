@@ -258,3 +258,14 @@ describe('GuardApproval with a ttt-pay/2 purpose', () => {
     }
   });
 });
+
+describe('GuardApproval moments on a payment request (wallet-ghost-polish)', () => {
+  it('shows the small waiting Ghost beside the sheet and the Time_Bar, with no Seal_Stamp while open', async () => {
+    await approvalRig(purposeOf(facts()));
+    expect(document.querySelector('.sheet-adornments .ghost--waiting.ghost--small')).not.toBeNull();
+    expect(document.querySelector('.sheet .ghost')).toBeNull();
+    expect(document.querySelector('.sheet-shield')).toBeNull();
+    expect(document.querySelector('rect.time-bar-fill')?.getAttribute('width')).toBe('100');
+    expect(document.querySelector('.seal-stamp')).toBeNull();
+  });
+});

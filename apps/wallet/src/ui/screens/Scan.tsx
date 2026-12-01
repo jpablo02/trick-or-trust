@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type JSX } from 'react';
 import { parseOffer } from '../../flows/offer.js';
 import { openCamera, scanQr } from '../../qr/scan.js';
 import { errors, guardUi, labels, text } from '../messages.js';
+import { Ghost } from '../Ghost.js';
 import { setPendingBind } from '../pending-bind.js';
 import { setPendingConnect } from '../pending-connect.js';
 import { setPendingMandate } from '../pending-mandate.js';
@@ -78,17 +79,27 @@ export function Scan(): JSX.Element {
   const submit = (): void => setError(openScanned(pasted));
 
   return (
-    <ScreenFrame id="scan" title={labels.scanQr}>
+    <ScreenFrame
+      id="scan"
+      title={labels.scanQr}
+      lead={
+        <div className="scan-ghost">
+          <Ghost state="idle" />
+        </div>
+      }
+    >
+      <p>{text.scan.intro}</p>
       <video ref={videoRef} data-testid="scan-video" playsInline muted hidden={!cameraOn} />
       {cameraOn ? <p>{text.scan.hint}</p> : null}
       {cameraDenied ? <p role="status" data-testid="camera-denied">{text.scan.cameraDenied}</p> : null}
       <form
+        className="card-v2 scan-form"
         onSubmit={(e) => {
           e.preventDefault();
           submit();
         }}
       >
-        <label>
+        <label className="field">
           {labels.linkField}
           <input
             type="text"
@@ -99,7 +110,7 @@ export function Scan(): JSX.Element {
           />
         </label>
         <p id="scan-paste-help">{text.scan.pasteHelp}</p>
-        <ProgressButton type="submit" label={labels.openOffer} disabled={pasted.trim() === ''} />
+        <ProgressButton type="submit" label={labels.openOffer} className="card-button" disabled={pasted.trim() === ''} />
       </form>
       {error !== undefined ? <p role="alert">{error}</p> : null}
     </ScreenFrame>

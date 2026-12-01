@@ -12,6 +12,8 @@ export interface ProgressButtonProps {
   onClick?: MouseEventHandler<HTMLButtonElement>;
   /** Id of the element that describes this button. */
   describedBy?: string | undefined;
+  /** Extra class names added after the button's own classes. */
+  className?: string;
 }
 
 /**
@@ -26,11 +28,12 @@ export function ProgressButton({
   type = 'button',
   onClick,
   describedBy,
+  className,
 }: ProgressButtonProps): JSX.Element {
   return (
     <button
       type={type}
-      className={`btn btn-${variant}`}
+      className={className === undefined ? `btn btn-${variant}` : `btn btn-${variant} ${className}`}
       disabled={busy || disabled}
       aria-busy={busy}
       aria-describedby={describedBy}

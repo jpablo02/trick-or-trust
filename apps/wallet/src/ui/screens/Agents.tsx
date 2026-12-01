@@ -30,6 +30,7 @@ import { ProgressButton } from '../ProgressButton.js';
 import { routeHash } from '../router.js';
 import { useFlow, type FlowOutcome } from '../useFlow.js';
 import { groupBindingsByAgent } from './agents-grouping.js';
+import { shortFingerprint } from './home-tiles.js';
 import { ScreenFrame } from './ScreenFrame.js';
 
 interface Item {
@@ -324,6 +325,7 @@ export function Agents(): JSX.Element {
       {policy ? <PolicyNotice /> : null}
       <ProgressButton
         label={labels.bindNewAgent}
+        className="card-button"
         onClick={() => {
           window.location.hash = routeHash('scan');
         }}
@@ -359,7 +361,7 @@ export function Agents(): JSX.Element {
                   <h2 className="agent-title">
                     {text.agents.agentWord}{' '}
                     <code data-testid="agent-fingerprint" className="agent-fingerprint">
-                      {fp ?? text.agents.unknownFingerprint}
+                      {fp !== undefined ? shortFingerprint(fp) : text.agents.unknownFingerprint}
                     </code>
                   </h2>
                   {card.state !== 'unknown' ? (
@@ -382,10 +384,12 @@ export function Agents(): JSX.Element {
                       <time dateTime={new Date(card.newest.expiresAt).toISOString()}>{dateOf(card.newest.expiresAt)}</time>
                     </p>
                     <div className="agent-limits" data-testid="agent-limits">
-                      <p className="agent-limits-title">
-                        {text.agents.limitsTitle}
-                        {payment !== undefined ? ` · ${payment.counterparty}` : ''}
-                      </p>
+                      <p className="agent-limits-title">{text.agents.limitsTitle}</p>
+                      {payment !== undefined ? (
+                        <p className="agent-origin" data-testid="agent-origin">
+                          {payment.counterparty}
+                        </p>
+                      ) : null}
                       {payment !== undefined ? (
                         <dl className="agent-limits-grid">
                           <div>
@@ -407,6 +411,7 @@ export function Agents(): JSX.Element {
                         <ProgressButton
                           label={labels.revoke}
                           variant="secondary"
+                          className="card-button"
                           onClick={() => openDialog(card.newest as Item)}
                         />
                       ) : null}
@@ -414,6 +419,7 @@ export function Agents(): JSX.Element {
                         <ProgressButton
                           label={paymentUi.copyMandate}
                           variant="secondary"
+                          className="card-button"
                           onClick={() => void copyMandate(card.mandate?.credential as string)}
                         />
                       ) : null}
@@ -429,7 +435,12 @@ export function Agents(): JSX.Element {
                                 <time dateTime={new Date(b.expiresAt).toISOString()}>{dateOf(b.expiresAt)}</time>
                               </p>
                               {card.state === 'connected' ? (
-                                <ProgressButton label={labels.revoke} variant="secondary" onClick={() => openDialog(b)} />
+                                <ProgressButton
+                                  label={labels.revoke}
+                                  variant="secondary"
+                                  className="card-button"
+                                  onClick={() => openDialog(b)}
+                                />
                               ) : null}
                             </li>
                           ))}
@@ -442,7 +453,12 @@ export function Agents(): JSX.Element {
                                 {text.agents.connectedUntil}{' '}
                                 <time dateTime={new Date(m.expiresAt).toISOString()}>{dateOf(m.expiresAt)}</time>
                               </p>
-                              <ProgressButton label={labels.revoke} variant="secondary" onClick={() => openDialog(m)} />
+                              <ProgressButton
+                                label={labels.revoke}
+                                variant="secondary"
+                                className="card-button"
+                                onClick={() => openDialog(m)}
+                              />
                             </li>
                           ))}
                         </ul>
@@ -461,17 +477,29 @@ export function Agents(): JSX.Element {
       ) : null}
 
       {loaded.state === 'ready' ? (
-        <section aria-labelledby="revocation-list-title" className="card-v2">
-          <h2 id="revocation-list-title">{text.agents.listHeading}</h2>
+        <section aria-labelledby="revocation-list-title" className="card-v2 taken-back-list">
+          <h2 id="revocation-list-title" className="agent-title">{text.agents.listHeading}</h2>
           <PublishStatus state={pub} version={pubVersion} busy={pubBusy} failed={pubFailed} onRetry={() => void retry()} />
           <details data-testid="technical-details" className="agent-details">
             <summary>{text.agents.technicalDetails}</summary>
-            <h3>{text.revocation.listTitle}</h3>
+            <p className="muted-label">{text.revocation.listTitle}</p>
             <pre data-testid="revocation-list-text" className="list-text">
               {loaded.listText}
             </pre>
-            <ProgressButton label={labels.copyList} variant="secondary" onClick={() => void copyList(loaded.listText)} />
-            <ProgressButton label={labels.exportList} variant="secondary" onClick={() => exportList(loaded.listText)} />
+            <div className="list-actions">
+              <ProgressButton
+                label={labels.copyList}
+                variant="secondary"
+                className="card-button"
+                onClick={() => void copyList(loaded.listText)}
+              />
+              <ProgressButton
+                label={labels.exportList}
+                variant="secondary"
+                className="card-button"
+                onClick={() => exportList(loaded.listText)}
+              />
+            </div>
           </details>
         </section>
       ) : null}

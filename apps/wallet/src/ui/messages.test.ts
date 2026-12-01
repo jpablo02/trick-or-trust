@@ -4,6 +4,7 @@ import {
   MAX_CHARS_GUARD,
   MAX_WORDS_LONG,
   bindScreen,
+  ghostBubble,
   guardApproval,
   guardUi,
   MAX_WORDS_TEXT,
@@ -18,6 +19,9 @@ import {
 
 const words = (s: string): string[] => s.trim().split(/\s+/).filter(Boolean);
 
+/** Word limit for the "What I do" card bodies (wallet-ghost-polish 8.5). Their copy is fixed by HOME.md. */
+const MAX_WORDS_EXPLAIN_CARD = 40;
+
 const short = [...flatten(labels, 'labels'), ...flatten(text, 'text')];
 const long = [...flatten(explanations, 'explanations'), ...flatten(errors, 'errors')];
 const all = [...short, ...long];
@@ -28,7 +32,12 @@ describe('messages', () => {
   });
 
   it(`keeps labels and text within ${MAX_WORDS_TEXT} words`, () => {
-    for (const [path, s] of short) expect(words(s).length, path).toBeLessThanOrEqual(MAX_WORDS_TEXT);
+    // The "What I do" card bodies are copied word for word from HOME.md, so they get their own limit.
+    const isCardBody = (path: string): boolean => /^text\.explain\.card\d+Body$/.test(path);
+    for (const [path, s] of short) {
+      const limit = isCardBody(path) ? MAX_WORDS_EXPLAIN_CARD : MAX_WORDS_TEXT;
+      expect(words(s).length, path).toBeLessThanOrEqual(limit);
+    }
   });
 
   it(`keeps errors and explanations within ${MAX_WORDS_LONG} words`, () => {
@@ -163,5 +172,51 @@ describe('paymentUi (agent-payments copy)', () => {
     expect(paymentUi.oneOnly).toBe('This approves this one payment. It does not raise any limit.');
     expect(paymentUi.notTestNetwork).toMatch(/not on the test network/i);
     expect(paymentUi.copyMandate).toBe('Copy mandate');
+  });
+});
+
+describe('ghostBubble (speech bubble on the approval sheet, wallet-ghost-polish 7.4)', () => {
+  const entries = Object.entries(ghostBubble).flatMap(([kind, lines]) =>
+    lines.map((s) => [`ghostBubble.${kind}`, s] as const),
+  );
+  const re = new RegExp(`\\b(${BANNED_WORDS.join('|')})(s|ed|ing)?\\b`, 'i');
+
+  it('has the exact denied and delivered lines', () => {
+    expect([...ghostBubble.denied]).toEqual([
+      "Blocked. That's what you pay me for, boss.",
+      "Blocked. Didn't even ruffle my hair… oh wait, I'm bald.",
+    ]);
+    expect([...ghostBubble.delivered]).toEqual([
+      "Express service. I'm a machine.",
+      'Approved in style. As always, boss.',
+      'Approved. About that raise, boss…',
+    ]);
+  });
+
+  it('has a non-empty line for every kind', () => {
+    expect(ghostBubble.denied.length).toBeGreaterThan(0);
+    expect(ghostBubble.delivered.length).toBeGreaterThan(0);
+    for (const [path, s] of entries) expect(s.trim().length, path).toBeGreaterThan(0);
+  });
+
+  it(`keeps every line within the ${MAX_CHARS_GUARD}-character guard`, () => {
+    for (const [path, s] of entries) expect(s.length, path).toBeLessThanOrEqual(MAX_CHARS_GUARD);
+  });
+
+  it('uses the single ellipsis character U+2026 and never three dots', () => {
+    for (const [path, s] of entries) {
+      expect(s, path).not.toContain('...');
+      expect([...s].filter((c) => c === '\u2026').length, path).toBeLessThanOrEqual(1);
+    }
+    // The two lines that trail off: "hair… oh wait" and "boss…".
+    const withEllipsis = entries.filter(([, s]) => s.includes('\u2026')).map(([, s]) => s);
+    expect(withEllipsis).toEqual([
+      "Blocked. Didn't even ruffle my hair… oh wait, I'm bald.",
+      'Approved. About that raise, boss…',
+    ]);
+  });
+
+  it('contains no banned word', () => {
+    for (const [path, s] of entries) expect(re.test(s), `${path}: ${s}`).toBe(false);
   });
 });

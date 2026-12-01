@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { jwkToDid } from '@trick-or-trust/seal';
+import { jwkToDid, ownerFingerprint } from '@trick-or-trust/seal';
 import type { PublicJwk } from '@trick-or-trust/seal';
 import { AppProvider, type AppServices } from '../../app-context.js';
 import { loadWalletConfig } from '../../config.js';
@@ -11,6 +11,7 @@ import { createUnlockGate } from '../../unlock/gate.js';
 import { GrantLedger } from '../../unlock/grant-ledger.js';
 import { addIncomingChallenge, clearIncomingChallenges } from '../challenge-inbox.js';
 import { approvalsUi, guardUi, labels, text } from '../messages.js';
+import { parseRoute } from '../router.js';
 import { Challenges } from './Challenges.js';
 
 vi.mock('@simplewebauthn/browser', () => ({
@@ -473,5 +474,90 @@ describe('Posting the signed response to the Relay', () => {
     await waitFor(() => expect(approveBtn().disabled).toBe(true), { timeout: 1000 });
     expect(f).not.toHaveBeenCalled();
     expect(rig.double.getCalls.length).toBe(before);
+  });
+});
+
+describe('Requests screen (wallet-ghost-polish 10.4)', () => {
+  const relay = { origin: 'https://relay.example', id: 'A'.repeat(43) };
+
+  afterEach(() => {
+    window.location.hash = '';
+  });
+
+  it('shows the title Requests and the subtitle above the list', async () => {
+    const rig = await makeRig(true);
+    show(rig);
+    const title = await screen.findByRole('heading', { level: 1 });
+    expect(title.textContent).toBe(text.requests.title);
+    expect(text.requests.title).toBe('Requests');
+    expect(screen.getByText('Approvals your agent is waiting for.')).toBeTruthy();
+  });
+
+  it('shows the idle Ghost, hidden from assistive tech, and the quiet text when nothing waits', async () => {
+    const rig = await makeRig(true);
+    show(rig);
+    const empty = await screen.findByTestId('requests-empty');
+    expect(approvalsUi.empty).toBe("No requests waiting. It's quiet\u2026 like a haunted house.");
+    expect(within(empty).getByText(approvalsUi.empty)).toBeTruthy();
+    const ghost = empty.querySelector('.ghost');
+    expect(ghost?.classList.contains('ghost--idle')).toBe(true);
+    expect(ghost?.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('shows a pending card with the short agent fingerprint, the time left and the Open action', async () => {
+    const rig = await makeRig(true);
+    const agentDid = await newAgentDid();
+    const fp = await ownerFingerprint(agentDid);
+    if (!fp.ok) throw new Error('fingerprint');
+    const short = fp.value.split('-').slice(0, 2).join('-');
+    addIncomingChallenge({ challenge: challengeAt(rig, 270_000), agentDid });
+    show(rig);
+    const card = await screen.findByTestId('challenge-card');
+    expect(screen.queryByTestId('requests-empty')).toBeNull();
+
+    await waitFor(() => expect(screen.getByTestId('request-agent').textContent).toBe(`Agent ${short}`));
+    expect(card.textContent).not.toContain(fp.value);
+    expect(screen.getByTestId('request-time-left').textContent).toBe('4 min left');
+    expect(within(card).getByRole('button', { name: labels.openRequest })).toBeTruthy();
+  });
+
+  it('counts the time left down with the clock', async () => {
+    const rig = await makeRig(true);
+    addIncomingChallenge({ challenge: challengeAt(rig, 270_000) });
+    show(rig);
+    await screen.findByTestId('request-time-left');
+    rig.advance(60_000);
+    await waitFor(() => expect(screen.getByTestId('request-time-left').textContent).toBe('3 min left'), {
+      timeout: 1000,
+    });
+  });
+
+  it('Open navigates to the approval route for a request that came through a Relay', async () => {
+    const rig = await makeRig(true);
+    addIncomingChallenge({ challenge: challengeAt(rig, 60_000), relay });
+    show(rig);
+    fireEvent.click(await screen.findByRole('button', { name: labels.openRequest }));
+    expect(window.location.hash.startsWith('#/approve?')).toBe(true);
+    expect(parseRoute(window.location.hash)).toBe('approve');
+  });
+
+  it('Open moves focus to the request when it has no approval link, and does not leave the screen', async () => {
+    const rig = await makeRig(true);
+    addIncomingChallenge({ challenge: challengeAt(rig, 60_000) });
+    show(rig);
+    fireEvent.click(await screen.findByRole('button', { name: labels.openRequest }));
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: text.challenge.title }));
+    expect(window.location.hash).toBe('');
+  });
+
+  it('keeps every action on the card and gives each one the card-button class', async () => {
+    const rig = await makeRig(true);
+    addIncomingChallenge({ challenge: challengeAt(rig, 60_000) });
+    show(rig);
+    const card = await screen.findByTestId('challenge-card');
+    const buttons = within(card).getAllByRole('button');
+    const names = buttons.map((b) => b.textContent);
+    expect(names).toEqual(expect.arrayContaining([labels.openRequest, labels.approve, labels.deny]));
+    for (const b of buttons) expect(b.classList.contains('card-button'), b.textContent ?? '').toBe(true);
   });
 });

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+  <!-- Shield raised when the Owner denies. -->
+  <path d="M48 8 80 20v26c0 21-14 35-32 42C30 81 16 67 16 46V20z" fill="#241F2B" stroke="#FF9A4D" stroke-width="4" stroke-linejoin="round"/>
+  <circle cx="48" cy="42" r="8" fill="#FF9A4D"/>
+  <path d="M44 46h8l3 18H41z" fill="#FF9A4D"/>
+</svg>

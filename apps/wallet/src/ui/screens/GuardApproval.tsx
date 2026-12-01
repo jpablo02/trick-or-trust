@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type JSX } from 'react';
-import { ownerFingerprint, type ChallengeResponse } from '@trick-or-trust/seal';
+import { ownerFingerprint, type ChallengeResponse, type Did } from '@trick-or-trust/seal';
 import { displayPurpose, inspectPurpose } from '@trick-or-trust/guard/wire';
 import { useApp } from '../../app-context.js';
 import { approveChallenge, denyChallenge, expireChallenge } from '../../flows/challenge.js';
@@ -8,9 +8,12 @@ import { postRelayResponse } from '../../flows/relay.js';
 import { canApprove, canDeny, deliveryView, needsAcknowledgement } from '../approval-gate.js';
 import { challengeErrorMessage, relayFailureMessage } from '../challenge-errors.js';
 import { removeIncomingChallenge } from '../challenge-inbox.js';
+import { pickBubbleLine, type RandomSource } from '../ghost-bubble.js';
 import { approvalsUi, errors, guardApproval, guardUi, labels, paymentUi, text } from '../messages.js';
 import { ProgressButton } from '../ProgressButton.js';
 import { useRoute } from '../router.js';
+import { Ghost, type GhostState, SealStamp, Shield } from '../Ghost.js';
+import { TimeBar } from '../TimeBar.js';
 import { TICK_MS } from './Challenges.js';
 import { PaymentSummary, isTestnetPayment, parseSummaryPurpose } from './PaymentSummary.js';
 import { Sheet } from './Sheet.js';
@@ -27,27 +30,54 @@ type After =
 const secondsRemaining = (expiresAt: number, now: number): number =>
   Math.max(0, Math.ceil((expiresAt - now) / 1000));
 
+/** The seal shows the first two groups of an Owner fingerprint, for example C616-3C8C. */
+const sealGroups = (fingerprint: string): string => fingerprint.split('-').slice(0, 2).join('-');
+
+/**
+ * The Ghost state for the approval sheet, in this order. The approved state needs the delivered
+ * response, so a decision alone never gives it. A terminal delivery failure, or expiry with no
+ * decision, gives the expired state. Everything else that is still open gives waiting.
+ */
+function approvalGhostState(
+  decision: Decision | undefined,
+  afterKind: After['kind'] | undefined,
+  expired: boolean,
+): GhostState {
+  if (decision === 'approved' && afterKind === 'final') return 'approved';
+  if (decision === 'denied') return 'denied';
+  if (afterKind === 'terminal' || (expired && decision === undefined)) return 'expired';
+  return 'waiting';
+}
+
 export interface GuardApprovalProps {
   challenge: PendingChallenge;
   relay: { origin: string; id: string };
+  /** Random source for the speech bubble line. Defaults to Math.random. Called only when a decision is reached. */
+  random?: RandomSource;
 }
 
 /**
  * The approval screen for one Challenge. Mount it with `key={nonce}` so the checkbox and all
  * state start fresh for each Challenge. The signed response is never rendered.
  */
-export function GuardApproval({ challenge, relay }: GuardApprovalProps): JSX.Element {
+export function GuardApproval({ challenge, relay, random }: GuardApprovalProps): JSX.Element {
   const { services } = useApp();
   const [, navigate] = useRoute();
 
   const [now, setNow] = useState(() => services.clock());
+  // The start of the lifetime the owner sees. A Challenge has no issue time, so the mount time is used.
+  const [mountedAt] = useState(() => services.clock());
   const [fingerprint, setFingerprint] = useState<string | undefined>(undefined);
   const [fingerprintDone, setFingerprintDone] = useState(false);
+  // The Owner's fingerprint for the seal. Undefined when the Owner cannot be loaded, so no seal shows.
+  const [sealFingerprint, setSealFingerprint] = useState<string | undefined>(undefined);
   const [acknowledged, setAcknowledged] = useState(false);
   const [busy, setBusy] = useState(false);
   const [decision, setDecision] = useState<Decision | undefined>(undefined);
   const [after, setAfter] = useState<After | undefined>(undefined);
   const [error, setError] = useState<string | undefined>(undefined);
+  // The speech bubble line. It is picked once, when the decision outcome is reached, and kept in state.
+  const [bubble, setBubble] = useState<string | undefined>(undefined);
 
   const signed = useRef<ChallengeResponse | undefined>(undefined);
   const decisionRef = useRef<Decision | undefined>(undefined);
@@ -79,6 +109,22 @@ export function GuardApproval({ challenge, relay }: GuardApprovalProps): JSX.Ele
       live = false;
     };
   }, [challenge.audience]);
+
+  // Loads the Owner the same way the Identity screen does. Any failure leaves no seal (fail closed).
+  useEffect(() => {
+    let live = true;
+    const loadSealFingerprint = async (): Promise<void> => {
+      const owner = await services.store.getOwner();
+      const fp = owner === undefined ? undefined : await ownerFingerprint(owner.did as Did).catch(() => undefined);
+      if (live) setSealFingerprint(fp !== undefined && fp.ok ? sealGroups(fp.value) : undefined);
+    };
+    void loadSealFingerprint().catch(() => {
+      if (live) setSealFingerprint(undefined);
+    });
+    return () => {
+      live = false;
+    };
+  }, [services]);
 
   // The countdown runs until a decision or the end of the Challenge.
   useEffect(() => {
@@ -119,6 +165,8 @@ export function GuardApproval({ challenge, relay }: GuardApprovalProps): JSX.Ele
     const r = await postRelayResponse(services.fetch, relay.origin, relay.id, res);
     sending.current = false;
     if (r.ok) {
+      // Delivered: an approval gets its line here. A denial already got its line when the Owner denied.
+      if (kind === 'approved') setBubble(pickBubbleLine('delivered', random ?? Math.random));
       setAfter({
         kind: 'final',
         message: kind === 'approved' ? guardApproval.approvedFinal : guardApproval.declinedFinal,
@@ -182,6 +230,7 @@ export function GuardApproval({ challenge, relay }: GuardApprovalProps): JSX.Ele
       }
       decisionRef.current = 'denied';
       setDecision('denied');
+      setBubble(pickBubbleLine('denied', random ?? Math.random));
       if (result.decline === undefined) {
         setAfter({ kind: 'final', message: guardApproval.declinedNotTold });
         return;
@@ -216,9 +265,34 @@ export function GuardApproval({ challenge, relay }: GuardApprovalProps): JSX.Ele
   const denyLineId = 'deny-passkey-line';
   const live = !decided && !expired;
 
+  // Delivered means the approved response was accepted. The Seal_Stamp and the approved Ghost follow it.
+  const delivered = decision === 'approved' && afterKind === 'final';
+  const ghostState = approvalGhostState(decision, afterKind, expired);
+  const remainingMs = challenge.expiresAt - now;
+  const totalMs = challenge.expiresAt - mountedAt;
+
   return (
     <section data-testid="screen-approve" aria-labelledby="screen-approve-title">
-      <Sheet>
+      <Sheet
+        adornments={
+          <>
+            <div className="sheet-ghost">
+              <Ghost state={ghostState} size="small" lantern={inspection.hiddenFound} />
+              {bubble === undefined ? null : (
+                <p className="ghost-bubble" aria-hidden="true">
+                  {bubble}
+                </p>
+              )}
+            </div>
+            {decision === 'denied' ? (
+              <div className="sheet-shield">
+                <Shield />
+              </div>
+            ) : null}
+          </>
+        }
+        sheetClassName={delivered ? 'sheet--thud' : ''}
+      >
       <h1 id="screen-approve-title" className="sheet-title">
         {payment === undefined ? guardApproval.heading : paymentUi.approvalHeading}
       </h1>
@@ -242,6 +316,7 @@ export function GuardApproval({ challenge, relay }: GuardApprovalProps): JSX.Ele
           </p>
         ) : null}
       </div>
+      {decided ? null : <TimeBar remainingMs={remainingMs} totalMs={totalMs} />}
       <details className="agent-details">
         <summary>{guardApproval.details}</summary>
         <code data-testid="approve-audience" className="audience-code mono">
@@ -266,7 +341,10 @@ export function GuardApproval({ challenge, relay }: GuardApprovalProps): JSX.Ele
       ) : null}
       {payment === undefined ? (
         <div className="card-v2 mono">
-          <pre className="purpose-text" data-testid="approve-purpose">
+          <pre
+            className={inspection.hiddenFound ? 'purpose-text purpose-sweep' : 'purpose-text'}
+            data-testid="approve-purpose"
+          >
             {displayPurpose(challenge.purpose)}
           </pre>
         </div>
@@ -333,6 +411,11 @@ export function GuardApproval({ challenge, relay }: GuardApprovalProps): JSX.Ele
             <ProgressButton label={labels.close} variant="secondary" onClick={close} />
           </div>
         </>
+      ) : null}
+      {delivered && sealFingerprint !== undefined ? (
+        <div className="seal-slot">
+          <SealStamp fingerprint={sealFingerprint} />
+        </div>
       ) : null}
       {showFinal ? (
         <>

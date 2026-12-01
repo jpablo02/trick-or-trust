@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 42" width="30" height="42">
+  <!-- Lantern the ghost holds when a command had hidden characters (optional). Hangs from its top, swings ±8°. -->
+  <defs>
+    <radialGradient id="gLamp" cx=".5" cy=".55" r=".6">
+      <stop offset="0" stop-color="#FFF6D6"/>
+      <stop offset=".6" stop-color="#FFC46B"/>
+      <stop offset="1" stop-color="#FF9A4D"/>
+    </radialGradient>
+  </defs>
+  <path d="M9 8q6-9 12 0" fill="none" stroke="#B9B2C4" stroke-width="2"/>
+  <rect x="7" y="8" width="16" height="4" rx="1.5" fill="#3A3344"/>
+  <rect x="8" y="12" width="14" height="20" rx="3" fill="url(#gLamp)"/>
+  <path d="M15 12v20" stroke="#3A3344" stroke-width="1.2"/>
+  <rect x="7" y="32" width="16" height="4" rx="1.5" fill="#3A3344"/>
+</svg>

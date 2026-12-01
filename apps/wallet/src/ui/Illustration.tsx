@@ -1,4 +1,5 @@
 import type { JSX } from 'react';
+import { GhostArt } from './Ghost.js';
 
 export type IllustrationKind = 'ghost' | 'pumpkin' | 'mask';
 
@@ -15,17 +16,7 @@ export interface IllustrationProps {
 function Art({ kind }: { kind: IllustrationKind }): JSX.Element {
   switch (kind) {
     case 'ghost':
-      return (
-        <>
-          <path
-            d="M16 84V44a32 32 0 0 1 64 0v40l-10.7-8-10.7 8-10.6-8-10.7 8-10.6-8z"
-            fill="#ece7f7"
-          />
-          <circle cx="38" cy="46" r="5" fill="#1b1026" />
-          <circle cx="58" cy="46" r="5" fill="#1b1026" />
-          <path d="M40 60q8 8 16 0" fill="none" stroke="#1b1026" strokeWidth="3" strokeLinecap="round" />
-        </>
-      );
+      return <GhostArt state="idle" />;
     case 'pumpkin':
       return (
         <>

@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 120" width="480" height="120">
+  <!-- Face parts only, drawn over the ghost.svg body (same 96x96 coordinates, one face per 96px column).
+       Columns: idle, waiting, approved, denied, expired. -->
+  <g font-family="sans-serif" font-size="9" fill="#B9B2C4" text-anchor="middle">
+    <text x="48" y="112">idle</text>
+    <text x="144" y="112">waiting</text>
+    <text x="240" y="112">approved</text>
+    <text x="336" y="112">denied</text>
+    <text x="432" y="112">expired</text>
+  </g>
+
+  <!-- idle: round eyes with highlight, small smile, cheeks 22% -->
+  <g>
+    <ellipse fill="#FF9A4D" opacity=".22" cx="29" cy="55" rx="5.5" ry="3.2"/>
+    <ellipse fill="#FF9A4D" opacity=".22" cx="67" cy="55" rx="5.5" ry="3.2"/>
+    <ellipse fill="#1B1026" cx="38" cy="45" rx="4.6" ry="5.8"/><circle fill="#FFF" cx="36.4" cy="42.6" r="1.7"/>
+    <ellipse fill="#1B1026" cx="58" cy="45" rx="4.6" ry="5.8"/><circle fill="#FFF" cx="56.4" cy="42.6" r="1.7"/>
+    <path d="M43 57q5 5 10 0" fill="none" stroke="#1B1026" stroke-width="2.6" stroke-linecap="round"/>
+  </g>
+
+  <!-- waiting: round eyes, small "o" mouth -->
+  <g transform="translate(96 0)">
+    <ellipse fill="#FF9A4D" opacity=".22" cx="29" cy="55" rx="5.5" ry="3.2"/>
+    <ellipse fill="#FF9A4D" opacity=".22" cx="67" cy="55" rx="5.5" ry="3.2"/>
+    <ellipse fill="#1B1026" cx="38" cy="45" rx="4.6" ry="5.8"/><circle fill="#FFF" cx="36.4" cy="42.6" r="1.7"/>
+    <ellipse fill="#1B1026" cx="58" cy="45" rx="4.6" ry="5.8"/><circle fill="#FFF" cx="56.4" cy="42.6" r="1.7"/>
+    <ellipse fill="#1B1026" cx="48" cy="59" rx="3" ry="3.8"/>
+  </g>
+
+  <!-- approved: closed happy eyes ^ ^, smile, cheeks 55% -->
+  <g transform="translate(192 0)">
+    <ellipse fill="#FF9A4D" opacity=".55" cx="29" cy="55" rx="5.5" ry="3.2"/>
+    <ellipse fill="#FF9A4D" opacity=".55" cx="67" cy="55" rx="5.5" ry="3.2"/>
+    <path d="M33.5 47q4.5-7 9 0M53.5 47q4.5-7 9 0" fill="none" stroke="#1B1026" stroke-width="3" stroke-linecap="round"/>
+    <path d="M42 55q6 7 12 0" fill="none" stroke="#1B1026" stroke-width="2.6" stroke-linecap="round"/>
+  </g>
+
+  <!-- denied: round eyes, flat mouth -->
+  <g transform="translate(288 0)">
+    <ellipse fill="#FF9A4D" opacity=".22" cx="29" cy="55" rx="5.5" ry="3.2"/>
+    <ellipse fill="#FF9A4D" opacity=".22" cx="67" cy="55" rx="5.5" ry="3.2"/>
+    <ellipse fill="#1B1026" cx="38" cy="45" rx="4.6" ry="5.8"/><circle fill="#FFF" cx="36.4" cy="42.6" r="1.7"/>
+    <ellipse fill="#1B1026" cx="58" cy="45" rx="4.6" ry="5.8"/><circle fill="#FFF" cx="56.4" cy="42.6" r="1.7"/>
+    <path d="M43 59h10" fill="none" stroke="#1B1026" stroke-width="2.6" stroke-linecap="round"/>
+  </g>
+
+  <!-- expired: nearly closed eyes, flat mouth; the whole ghost at 55% opacity -->
+  <g transform="translate(384 0)">
+    <ellipse fill="#1B1026" cx="38" cy="45" rx="4.6" ry="1.5"/>
+    <ellipse fill="#1B1026" cx="58" cy="45" rx="4.6" ry="1.5"/>
+    <path d="M43 59h10" fill="none" stroke="#1B1026" stroke-width="2.6" stroke-linecap="round"/>
+  </g>
+</svg>

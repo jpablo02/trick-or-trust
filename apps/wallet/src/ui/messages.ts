@@ -43,12 +43,13 @@ export const labels = {
   pasteLink: 'Paste a link',
   signMandate: 'Sign the mandate',
   addHost: 'Add host',
-  removeHost: 'Remove host',
+  removeHost: 'Remove',
   hostField: 'Host address',
   startSetup: 'Create my key',
   testUnlock: 'Test unlock',
   linkField: 'Link or code',
-  openOffer: 'Open the offer',
+  openOffer: 'Open',
+  openRequest: 'Open',
   deleteCredential: 'Delete',
   confirmDelete: 'Yes, delete it',
   replaceCredential: 'Replace it',
@@ -61,7 +62,7 @@ export const labels = {
   retryPublish: 'Send the list again',
   confirmResetList: 'Yes, reset the list',
   nav: {
-    identity: 'Identity',
+    home: 'Home',
     scan: 'Scan',
     approvals: 'Requests',
     agents: 'Agents',
@@ -86,13 +87,75 @@ export const text = {
     saving: 'Tucking your key away safely...',
     done: 'All set! Your key is ready.',
   },
+  /** Home screen header (wallet-ghost-polish 8.1). The wordmark is split so "or" can take the accent color. */
+  home: {
+    bubble: 'Want to know more?',
+    bubbleAction: 'Tap me',
+    wordmarkStart: 'Trick',
+    wordmarkAccent: 'or',
+    wordmarkEnd: 'Trust',
+    slogan: 'Give your Kiro agent superpowers.',
+    /** Status card (wallet-ghost-polish 8.2). "N" is replaced by the real count. */
+    quietTitle: 'All quiet',
+    quietLine: 'Nothing is waiting for your signature.',
+    waitingOne: '1 request waiting',
+    waitingMany: 'N requests waiting',
+    waitingLine: 'Your agent wants to run a command.',
+    review: 'Review',
+    /** Two tiles under the status card (wallet-ghost-polish 8.3). */
+    agentsLabel: 'Agents connected',
+    connectAgent: 'Connect an agent',
+    paymentsLabel: 'Agent can pay',
+    x402: 'x402',
+    perDayUnit: 'USDC/day',
+    aboveLimit: 'Above that, it asks you',
+    noPayments: 'No payments yet',
+    /** Shown in both tiles when the revocation list is damaged or unreadable, so no status can be derived. */
+    unknownCount: '?',
+    checkAgents: 'Open Agents to check.',
+    /** Owner row and install strip (wallet-ghost-polish 8.4). */
+    ownerLabel: 'Your fingerprint',
+    credentialPill: 'Person credential',
+    installStrip: 'Get alerts on this phone',
+    installAction: 'Install',
+  },
+  /**
+   * "What I do" page (wallet-ghost-polish 8.5). Copied from docs/design/home/HOME.md. Text inside `**` is
+   * emphasis. The card bodies are longer than the usual 20-word limit, so messages.test.ts allows them more.
+   */
+  explain: {
+    title: 'What I do',
+    back: '\u2190 Home',
+    headline: 'Superpowers for your Kiro agent',
+    intro: 'An identity, x402 payments and your fingerprint on every risky move.',
+    howTitle: 'How it works',
+    step1Title: 'You sign a permission slip.',
+    step1Body: '"This agent is mine. It may spend up to 0.20 USDC a day."',
+    step2Title: 'Your agent shows it to the shop.',
+    step2Body: 'Like an ID card, every time it buys.',
+    step3Title: 'The shop checks your signature.',
+    step3Body: 'Valid slip: it serves the agent. Fake or taken back: it says no.',
+    card1Title: 'I stop risky commands.',
+    card1Body:
+      'When your Kiro agent wants to run something sensitive, like **git push**, I alert this phone. Nothing runs until you approve with your fingerprint.',
+    card2Title: 'I let it pay for you, within your limits.',
+    card2Body:
+      'Your agent buys from shops that speak **x402**, the web\'s "payment required" protocol, in USDC. You set the limits once: per payment, per day and which shops. Anything above that comes to you first.',
+    card3Title: "I prove it's really your agent.",
+    card3Body: "Shops don't take its word for it. They verify that **you** signed for this agent and its limits.",
+    card4Title: 'You can take it all back.',
+    card4Body: 'One tap in Agents and the access is gone. Shops see it on their next check.',
+    card5Title: 'Even if they steal your chat.',
+    card5Body:
+      "Someone with your Telegram can talk to your agent, but they don't have your fingerprint. I still ask you.",
+    footer: 'Demo uses test USDC on Base Sepolia.',
+  },
   identity: {
     title: 'Your identity',
     didLabel: 'Your DID (owner)',
     fingerprintLabel: 'Owner fingerprint',
     copied: 'Copied to the clipboard.',
     noCredential: 'No credential yet. Get one from the Registry.',
-    hasCredential: 'Your person credential is ready.',
   },
   offer: {
     title: 'A credential is waiting',
@@ -112,6 +175,11 @@ export const text = {
     done: 'Binding done! The agent now works for you.',
     list: 'Your agents',
     listEmpty: 'No binding yet. Scan an agent QR code to start.',
+  },
+  /** Requests screen header (wallet-ghost-polish 10.4). */
+  requests: {
+    title: 'Requests',
+    subtitle: 'Approvals your agent is waiting for.',
   },
   challenge: {
     title: 'Is this really you?',
@@ -188,6 +256,7 @@ export const text = {
   },
   settings: {
     title: 'Settings',
+    security: 'Security',
     unlockMode: 'Unlock mode',
     hosts: 'Allowed hosts',
     hostsEmpty: 'No hosts yet. Add the Registry to begin.',
@@ -205,6 +274,7 @@ export const text = {
     back: 'Back online. Everything works again.',
   },
   scan: {
+    intro: 'Point your camera at the QR your agent shows in the terminal.',
     hint: 'Point the camera at the QR code.',
     cameraDenied: 'No camera here. Paste the link below instead.',
     pasteHelp: 'Paste the offer link or the agent binding text.',
@@ -239,8 +309,8 @@ export const explanations = {
   /** Requirement 2.11. At most 30 words. */
   policyModeNotice:
     'This device protects your key with a device check only, not with passkey encryption. Approve only things you recognize.',
-  unlockModePrf: 'Passkey encryption: your fingerprint or face is needed to open the key.',
-  unlockModePolicy: 'Device check only: this device asks for your fingerprint or face before each use.',
+  unlockModePrf: 'Your fingerprint or face is needed to open the key.',
+  unlockModePolicy: 'This device asks for your fingerprint or face before each use.',
   whyBinding: 'A binding tells others which agent works for you. Revoke it any time.',
   whyMandate: 'A mandate limits what an agent may do: who, how long and until when.',
   whyChallenge: 'Only you can approve with your passkey. A stolen chat account cannot.',
@@ -403,12 +473,15 @@ export const bindScreen = {
 
 /** Approvals screen and mandate limits form (task 18.4). Same word limits as `text`. */
 export const approvalsUi = {
-  empty: 'No requests waiting. It is quiet, like a haunted house.',
+  empty: "No requests waiting. It's quiet… like a haunted house.",
   audience: 'From',
   purpose: 'Purpose',
   noAction: 'Not stated',
   timeLeft: 'Time left',
   seconds: 'seconds',
+  /** Short time left on a request card, for example "4 min left" (wallet-ghost-polish 10.4). */
+  timeLeftMinutes: (n: string): string => `${n} min left`,
+  timeLeftSeconds: (n: string): string => `${n} sec left`,
   expiredNote: 'Expired. This request can no longer be approved.',
   confirmField: 'I checked this value',
   fieldInvalid: 'Check this field.',
@@ -565,4 +638,17 @@ export const pwaUi = {
   updateNow: 'Update now',
   updateLater: 'Not now',
   install: 'Install the Wallet',
+} as const;
+
+/**
+ * Speech bubble above the Ghost on the approval sheet (wallet-ghost-polish 7.4). One line is picked per
+ * decision: a denied line after a denial, a delivered line once the approved response is Delivered.
+ * Each line stays well within MAX_CHARS_GUARD.
+ */
+export const ghostBubble = {
+  denied: [
+    "Blocked. That's what you pay me for, boss.",
+    "Blocked. Didn't even ruffle my hair… oh wait, I'm bald.",
+  ],
+  delivered: ["Express service. I'm a machine.", 'Approved in style. As always, boss.', 'Approved. About that raise, boss…'],
 } as const;

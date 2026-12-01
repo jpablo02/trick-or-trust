@@ -348,12 +348,49 @@ describe('no horizontal overflow at 360 px (Requirement 14.1)', () => {
     window.innerWidth = 360;
     mount(rig, <Identity />);
     const did = await screen.findByTestId('owner-did');
-    expect(did.style.overflowWrap).toBe('anywhere');
+    expect(did.getAttribute('style')).toBeNull();
+    expect(did.classList.contains('identity-did')).toBe(true);
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const themeCss = readFileSync(join(process.cwd(), 'src', 'ui', 'theme.css'), 'utf8');
+    expect(themeCss).toMatch(/\.identity-did\s*\{[^}]*overflow-wrap\s*:\s*anywhere/);
     for (const el of document.querySelectorAll<HTMLElement>('[style]')) {
       expect(el.style.whiteSpace).not.toBe('nowrap');
       for (const prop of [el.style.width, el.style.minWidth]) {
         if (prop.endsWith('px')) expect(Number.parseFloat(prop)).toBeLessThanOrEqual(360);
       }
     }
+  });
+
+  it('keeps the Home speech cloud above the Ghost at 360 px: both sit in the header row, and the cloud is absolute and inside the screen', async () => {
+    const rig = makeUiRig(true);
+    await setUpOwner(rig);
+    window.innerWidth = 360;
+    mount(rig, <Identity />);
+    const bubble = await screen.findByRole('button', { name: 'Want to know more? Tap me' });
+    const row = bubble.parentElement;
+    expect(row?.classList.contains('home-ghost')).toBe(true);
+    expect(row?.getAttribute('style')).toBeNull();
+    expect(bubble.getAttribute('style')).toBeNull();
+    expect(row?.firstElementChild?.classList.contains('ghost')).toBe(true);
+    expect(row?.lastElementChild).toBe(bubble);
+
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const css = readFileSync(join(process.cwd(), 'src', 'ui', 'theme.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const rowRule = /(?:^|[{}])\s*\.home-ghost\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
+    expect(rowRule).toMatch(/display\s*:\s*flex/);
+    expect(rowRule).toMatch(/justify-content\s*:\s*center/);
+    expect(rowRule).toMatch(/position\s*:\s*relative/);
+    const bubbleRule = /(?:^|[{}])\s*\.home-ghost-bubble\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
+    expect(bubbleRule).toMatch(/position\s*:\s*absolute/);
+    const left = Number(/left\s*:\s*calc\(50%\s*\+\s*(\d+)px\)/.exec(bubbleRule)?.[1]);
+    const maxWidth = Number(/max-width\s*:\s*(\d+)px/.exec(bubbleRule)?.[1]);
+    expect(maxWidth).toBeLessThanOrEqual(120);
+    expect(bubbleRule).toMatch(/font-size\s*:\s*0\.75rem/);
+    // The screen content is 360 px minus the 16 px shell padding on each side. The cloud's right edge sits at
+    // 50% + the px offset + max-width, so the offset plus the max-width must fit in half the content width.
+    const contentWidth = 360 - 2 * 16;
+    expect(left + maxWidth).toBeLessThanOrEqual(contentWidth / 2);
   });
 });

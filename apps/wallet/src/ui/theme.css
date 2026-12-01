@@ -30,16 +30,25 @@
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
+  /* Room above the Home Ghost for the speech cloud (wallet-ghost-polish 10.1). */
+  --space-5: 56px;
+  /* One gap between cards in a list, and one gap between buttons stacked inside a card (wallet-ghost-polish 10.2). */
+  --gap-card: var(--space-3);
+  --gap-button: var(--space-2);
+  /* Space between a section's action (such as "Connect an agent") and the first card (wallet-ghost-polish 10.5). */
+  --gap-section: var(--space-4);
   --radius: 14px;
 
   /* Video design tokens */
   --color-card: #241f2b;
   --radius-card: 22px;
   --color-accent: #ff9a4d;
+  --color-accent-soft: rgba(255, 154, 77, 0.16);
   --color-on-accent: #24140a;
   --color-positive: #7df29b;
   --color-on-positive: #0e2214;
   --button-height: 54px;
+  --tab-bar-height: 64px;
   --radius-button: 18px;
   --content-max-width: 480px;
   --font-body-video: 'Plus Jakarta Sans', system-ui, sans-serif;
@@ -227,6 +236,63 @@ textarea {
   border: 1px solid var(--color-positive);
 }
 
+/* A button inside a card spans the full card width (wallet-ghost-polish 10.2). */
+.card-button {
+  width: 100%;
+}
+
+/* Requests cards (wallet-ghost-polish 10.4): the header row holds the agent and the time left. The actions
+   stack, each full width, with one gap between them. */
+.request-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.request-card-agent {
+  margin: 0;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.request-card .actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-button);
+}
+
+/* The empty Requests list: the idle Ghost centered above the quiet text. */
+.requests-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  text-align: center;
+}
+
+/* The Scan header: the idle Ghost is a centered block above the title (wallet-ghost-polish 10.3). */
+.scan-ghost {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  padding-top: var(--space-4);
+}
+
+.scan-ghost > .ghost {
+  flex: 0 0 auto;
+}
+
+/* Form fields: the label sits above its input, never beside it (wallet-ghost-polish 10.2). */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
 .card-dimmed {
   opacity: 0.6;
 }
@@ -237,13 +303,19 @@ textarea {
   background: rgba(0, 0, 0, 0.55);
 }
 
-.sheet {
+/* The frame is fixed and does not scroll. It holds the adornments and the scrolling sheet. */
+.sheet-frame {
   position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
   max-width: var(--content-max-width);
   margin-inline: auto;
+  animation: sheet-in 0.55s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+.sheet {
+  position: relative;
   max-height: 90vh;
   overflow-y: auto;
   padding: var(--space-3) var(--space-4) var(--space-4);
@@ -259,6 +331,59 @@ textarea {
   }
 }
 
+/* Adornments sit at the top edge of the frame, outside the sheet, so its scroll never clips them. */
+.sheet-adornments {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 32;
+}
+
+/* The Ghost peeks over the top edge, centered on the frame, after the frame has landed. This wrapper
+   owns the centering (left 50% with translateX(-50%)). The float animation stays on the inner .ghost. */
+.sheet-ghost {
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  transform: translateX(-50%);
+  animation-name: sheet-ghost-peek;
+  animation-duration: 0.5s;
+  animation-timing-function: ease-out;
+  animation-delay: 0.55s;
+  animation-fill-mode: backwards;
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+/* The keyframes repeat translateX(-50%) so the centering holds while the peek animates. */
+@keyframes sheet-ghost-peek {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet-frame,
+  .sheet-ghost {
+    animation: none;
+  }
+}
+
 .sheet-handle {
   width: 40px;
   height: 5px;
@@ -267,7 +392,9 @@ textarea {
   background: var(--color-text-muted);
 }
 
+/* A pill never shrinks, so its text never wraps inside a row (wallet-ghost-polish 10.2). */
 .pill {
+  flex: none;
   display: inline-flex;
   align-items: center;
   align-self: flex-start;
@@ -295,12 +422,18 @@ textarea {
   z-index: 20;
   display: flex;
   justify-content: space-around;
+  min-height: var(--tab-bar-height);
   background: var(--color-card);
   border-top: 1px solid var(--color-surface-raised);
 }
 
 .tab {
   flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
   border: 0;
   background: transparent;
   color: var(--color-text-muted);
@@ -308,8 +441,37 @@ textarea {
   cursor: pointer;
 }
 
-.tab[aria-current='page'] {
+/* The pill sits behind the icon and label of the current tab. It is a column: icon on top, label below. */
+.tab-pill {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  max-width: 100%;
+  padding: var(--space-1);
+  border-radius: 999px;
+}
+
+.tab-icon {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+}
+
+.tab-label {
+  min-width: 0;
+  font-size: 0.75rem;
+  line-height: 1.2;
+}
+
+.tab.active {
   color: var(--color-accent);
+}
+
+.tab.active .tab-pill {
+  background: var(--color-accent-soft);
 }
 
 .btn-video-primary,
@@ -376,7 +538,7 @@ textarea {
   z-index: 30;
 }
 
-.sheet {
+.sheet-frame {
   z-index: 31;
 }
 
@@ -475,7 +637,7 @@ textarea {
 .connect-stack {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--gap-card);
 }
 
 .connect-stack > .btn-primary {
@@ -581,7 +743,7 @@ textarea {
 .agent-older {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--gap-card);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -593,11 +755,14 @@ textarea {
   gap: var(--space-2);
 }
 
+/* The status pill keeps its width, so "connected" stays on one line beside the fingerprint (wallet-ghost-polish 10.5). */
 .agent-head .pill {
+  flex: none;
   margin-left: auto;
 }
 
 .agent-title {
+  min-width: 0;
   margin: 0;
   font-size: 1rem;
   font-weight: 700;
@@ -628,6 +793,14 @@ textarea {
   overflow-wrap: anywhere;
 }
 
+/* The shop origin sits on its own line under "Spending limits", smaller and muted than the card title (wallet-ghost-polish 10.5). */
+.agent-origin {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
 .agent-limits-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -645,10 +818,22 @@ textarea {
   font-weight: 700;
 }
 
+/* The card's action buttons stack, each full width, with one gap between them. */
 .agent-actions {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+  flex-direction: column;
+  gap: var(--gap-button);
+}
+
+/* The first card sits one section gap below "Connect an agent" (wallet-ghost-polish 10.5). */
+.agent-list {
+  margin-top: var(--gap-section);
+}
+
+/* The taken-back list is tighter than a card: a card gap above it and a small gap between its parts (wallet-ghost-polish 10.5). */
+.taken-back-list {
+  gap: var(--space-1);
+  margin-top: var(--gap-card);
 }
 
 .agent-details {
@@ -661,6 +846,20 @@ textarea {
   display: flex;
   align-items: center;
   cursor: pointer;
+}
+
+/* A small muted label, such as "Revocation list" inside Technical details. It is smaller than the card title (wallet-ghost-polish 11.1). */
+.muted-label {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
+/* The two list buttons under the list text stack in one column with the standard button gap (wallet-ghost-polish 11.1). */
+.list-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-button);
 }
 
 .list-text {
@@ -712,4 +911,959 @@ textarea {
 .sheet .field > span {
   font-size: 0.85rem;
   color: var(--color-text-muted);
+}
+
+/* ---- Ghost mascot (wallet-ghost-polish). The art is inline SVG; all motion lives here. ---- */
+.ghost {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  margin-inline: auto;
+}
+
+.ghost--small {
+  width: 60px;
+  height: 60px;
+}
+
+.ghost-motion {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.ghost-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Aura: a soft radial glow about 1.4 times the Ghost size, behind the body. */
+.ghost-aura {
+  position: absolute;
+  left: -20%;
+  top: -20%;
+  width: 140%;
+  height: 140%;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.ghost--idle .ghost-aura {
+  background: radial-gradient(closest-side, rgba(203, 191, 230, 0.16), rgba(203, 191, 230, 0));
+}
+
+.ghost--waiting .ghost-aura {
+  background: radial-gradient(closest-side, rgba(255, 154, 77, 0.42), rgba(255, 154, 77, 0));
+  animation: ghost-aura-pulse 1.6s ease-in-out infinite;
+}
+
+.ghost--approved .ghost-aura {
+  background: radial-gradient(closest-side, rgba(125, 242, 155, 0.4), rgba(125, 242, 155, 0));
+}
+
+.ghost--denied .ghost-aura {
+  background: radial-gradient(closest-side, rgba(255, 122, 122, 0.3), rgba(255, 122, 122, 0));
+}
+
+/* Body motion: float while idle or waiting, one hop when approved, one head shake when denied. */
+.ghost--idle .ghost-motion {
+  animation: ghost-float 3.2s ease-in-out infinite;
+}
+
+.ghost--waiting .ghost-motion {
+  animation: ghost-float 1.8s ease-in-out infinite;
+}
+
+.ghost--approved .ghost-motion {
+  animation: ghost-hop 0.7s ease-out 1;
+}
+
+.ghost--denied .ghost-motion {
+  animation: ghost-shake 0.5s ease-in-out 1;
+}
+
+/* Expired: no aura, no motion, the whole Ghost at 55% opacity. */
+.ghost--expired {
+  opacity: 0.55;
+}
+
+/* Blink: the eyes group squashes once every 4.5 s while idle. */
+.ghost-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.ghost--idle .ghost-eyes {
+  animation: ghost-blink 4.5s ease-in-out infinite;
+}
+
+@keyframes ghost-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes ghost-blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.1);
+  }
+}
+
+@keyframes ghost-aura-pulse {
+  0%,
+  100% {
+    opacity: 0.7;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes ghost-hop {
+  0% {
+    transform: translateY(0);
+  }
+  35% {
+    transform: translateY(-16px);
+  }
+  60% {
+    transform: translateY(0);
+  }
+  80% {
+    transform: translateY(-3px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes ghost-shake {
+  0%,
+  100% {
+    transform: translateX(0) rotate(0);
+  }
+  20% {
+    transform: translateX(-4px) rotate(-6deg);
+  }
+  40% {
+    transform: translateX(4px) rotate(6deg);
+  }
+  60% {
+    transform: translateX(-3px) rotate(-4deg);
+  }
+  80% {
+    transform: translateX(2px) rotate(3deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ghost .ghost-motion,
+  .ghost .ghost-eyes,
+  .ghost .ghost-aura {
+    animation: none;
+  }
+}
+
+/* ---- Approval moments (wallet-ghost-polish). Classes only; the values come from the Ghost design. ---- */
+
+/* Time_Bar: a thin track under the meta line. The fill is an SVG rect whose width attribute is set
+   from the remaining share of the lifetime on each tick, so there are no width classes and no
+   width transition. The track clips the rect to its rounded corners. */
+.time-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--color-surface-raised);
+  overflow: hidden;
+}
+
+.time-bar-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.time-bar-fill {
+  fill: var(--color-accent);
+}
+
+/* Low: 20% or less of the lifetime is left, so the fill turns red. */
+.time-bar--low .time-bar-fill {
+  fill: var(--color-error);
+}
+
+/* Seal_Stamp: drops from 2.3 times size and -28 deg to 1 time size and -12 deg in about 0.55 s. */
+.seal-slot {
+  display: flex;
+  justify-content: center;
+}
+
+.seal-stamp {
+  width: 88px;
+  height: 88px;
+  transform: rotate(-12deg);
+  animation: seal-drop 0.55s cubic-bezier(0.3, 1.3, 0.5, 1) both;
+}
+
+@keyframes seal-drop {
+  from {
+    opacity: 0;
+    transform: scale(2.3) rotate(-28deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(-12deg);
+  }
+}
+
+/* sheet--thud: once the Seal_Stamp has landed, the sheet moves 3 px down and back. */
+.sheet--thud {
+  animation: sheet-thud 0.25s ease-out 0.55s both;
+}
+
+@keyframes sheet-thud {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(3px);
+  }
+}
+
+/* Shield: rises just left of the centered Ghost when the Owner denies, in about 0.45 s. The small Ghost is
+   60 px wide, so its left edge sits 30 px left of the center. The Shield's right edge is 8 px (--space-2)
+   further left, which leaves a small gap. */
+.sheet-shield {
+  position: absolute;
+  right: calc(50% + 30px + var(--space-2));
+  bottom: -8px;
+  animation: shield-rise 0.45s ease-out both;
+}
+
+.sheet-shield .shield {
+  display: block;
+  width: 56px;
+  height: 56px;
+}
+
+@keyframes shield-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Reduced motion: each piece shows its final look with no movement. The Time_Bar has no animation. */
+@media (prefers-reduced-motion: reduce) {
+  .seal-stamp,
+  .sheet--thud,
+  .sheet-shield {
+    animation: none;
+  }
+}
+
+/* ---- Speech bubble (wallet-ghost-polish 7.4). One line above the Ghost on the approval sheet after a decision.
+   It sits in the peeking Ghost's wrapper, so it is centered on the Ghost and anchored above its top edge.
+   Pointer events stay off through .sheet-adornments. The bubble is decorative (aria-hidden in the markup). ---- */
+.ghost-bubble {
+  position: absolute;
+  bottom: calc(100% + var(--space-2));
+  left: 50%;
+  width: min(18rem, 80vw);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font-size: 0.9rem;
+  line-height: 1.35;
+  text-align: center;
+  transform: translateX(-50%);
+  animation: ghost-bubble-in 0.3s ease-out both;
+}
+
+/* The small tail that points down at the Ghost. */
+.ghost-bubble::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 7px solid transparent;
+  border-top-color: var(--color-accent);
+}
+
+/* The keyframes repeat translateX(-50%) so the centering holds while the bubble fades in. */
+@keyframes ghost-bubble-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
+/* Reduced motion: the bubble shows at once, with no fade. */
+@media (prefers-reduced-motion: reduce) {
+  .ghost-bubble {
+    animation: none;
+  }
+}
+
+/* ---- Lantern (wallet-ghost-polish, optional). One warm light sweep across a command with hidden characters. ---- */
+
+/* The sweep is a soft band on the background of the purpose block. The band is 40% of the block wide.
+   It moves once from left of the block to right of it, then rests out of view (fill mode both). */
+.purpose-sweep {
+  background-image: linear-gradient(
+    90deg,
+    rgba(255, 196, 107, 0) 0%,
+    rgba(255, 196, 107, 0.26) 50%,
+    rgba(255, 196, 107, 0) 100%
+  );
+  background-size: 40% 100%;
+  background-repeat: no-repeat;
+  background-position: -70% 0;
+  animation: purpose-sweep 1.4s ease-in-out 0.7s 1 both;
+}
+
+@keyframes purpose-sweep {
+  from {
+    background-position: -70% 0;
+  }
+  to {
+    background-position: 170% 0;
+  }
+}
+
+/* Reduced motion: no sweep and no band. The command shows as plain text. */
+@media (prefers-reduced-motion: reduce) {
+  .purpose-sweep {
+    background-image: none;
+    animation: none;
+  }
+}
+
+/* ---- Identity (wallet-ghost-polish 7.5, 8.4, 9.3). The Owner row sits under the tiles. Its top line holds the
+   "Your fingerprint" label on the left and the "Person credential" pill on the right. The full fingerprint is
+   on its own line below, in one piece: 19 characters of monospace at 1.25rem fit the 296 px content width at
+   360 px. The DID is in the Technical details section, which uses the .agent-details pattern from the Agents
+   screen. ---- */
+.identity-fingerprint-card {
+  margin-top: var(--space-3);
+  text-align: left;
+}
+
+.owner-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.identity-fingerprint-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
+.identity-fingerprint-card .fingerprint-display {
+  display: block;
+  min-width: 0;
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--color-text);
+  overflow-wrap: normal;
+}
+
+.owner-row-pill {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-min);
+  padding: 0 var(--space-3);
+  border: 1px solid rgba(185, 178, 196, 0.25);
+  border-radius: 999px;
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.owner-row-check {
+  margin-right: var(--space-1);
+  color: var(--color-positive);
+}
+
+/* ---- Install strip (wallet-ghost-polish 8.4). A dashed row at the foot of Home. It shows only when the browser
+   can install the Wallet, and it replaces the large Install button on Home. ---- */
+.home-install-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--target-min);
+  margin-top: var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  border: 1px dashed rgba(185, 178, 196, 0.4);
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+}
+
+.home-install-text {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--color-text-muted);
+}
+
+.home-install-action {
+  min-height: var(--target-min);
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.home-install-action:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* The full DID sits in a small muted mono box on a card-like surface. It wraps anywhere, so a long DID never
+   pushes the row wider than the screen. Copy sits under the box at full width. */
+.identity-did {
+  display: block;
+  min-width: 0;
+  margin: var(--space-2) 0;
+  padding: var(--space-3);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-family: var(--font-mono-video);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.identity-copy {
+  width: 100%;
+}
+
+/* ---- Home header (wallet-ghost-polish 8.1, 9.1, 10.1). The Ghost is centered in the header row, with room above
+   it. The speech cloud is absolutely positioned, so it takes no layout space and the Ghost stays centered.
+   The cloud starts 40 px right of the Ghost's center. The Ghost body reaches about 34 px right of center, so the
+   cloud never covers the face. The cloud sits above the Ghost's top edge. It is a real button with no motion. ---- */
+.home-ghost {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  margin-inline: auto;
+  padding-top: var(--space-5);
+}
+
+.home-ghost > .ghost {
+  flex: 0 0 auto;
+}
+
+/* The speech cloud: a rounded card with an accent border. Its text wraps inside the 120 px width. */
+.home-ghost-bubble {
+  position: absolute;
+  top: 0;
+  left: calc(50% + 40px);
+  width: max-content;
+  max-width: 120px;
+  min-height: var(--target-min);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius);
+  background: var(--color-card);
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: 0.75rem;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* The tail: a small triangle under the cloud, turned to point down-left at the Ghost. */
+.home-ghost-bubble::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: var(--space-3);
+  border: 7px solid transparent;
+  border-top-color: var(--color-accent);
+  transform: rotate(25deg);
+  transform-origin: 50% 0;
+}
+
+.home-ghost-bubble-accent {
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
+.home-wordmark {
+  margin: var(--space-3) 0 0;
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: center;
+  color: var(--color-text);
+}
+
+.home-wordmark-accent {
+  color: var(--color-accent);
+}
+
+.home-slogan {
+  margin: var(--space-2) 0 0;
+  font-size: 1rem;
+  font-weight: 700;
+  text-align: center;
+  color: var(--color-text);
+}
+
+/* ---- Home status card (wallet-ghost-polish 8.2). A gray dot when nothing waits. An orange pulsing dot and an
+   orange border when a request waits. The pulse is off under reduced motion. ---- */
+.home-status {
+  margin-top: var(--space-4);
+  border: 1px solid rgba(185, 178, 196, 0.25);
+}
+
+.home-status--waiting {
+  border-color: var(--color-accent);
+}
+
+.home-status-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.home-status-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.home-status-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.home-status-line {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+}
+
+.home-status-dot {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+
+.home-status-dot--quiet {
+  background: var(--color-text-muted);
+}
+
+.home-status-dot--waiting {
+  background: var(--color-accent);
+  animation: home-status-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes home-status-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 154, 77, 0.55);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(255, 154, 77, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-status-dot--waiting {
+    animation: none;
+  }
+}
+
+/* ---- Home tiles (wallet-ghost-polish 8.3). Two cards side by side under the status card. The whole tile opens
+   Agents; the Connect link inside the Agents tile opens Scan. The tile button is a plain text button. ---- */
+.home-tiles {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--gap-card);
+  margin-top: var(--space-3);
+}
+
+.home-tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  border: 1px solid rgba(185, 178, 196, 0.25);
+  cursor: pointer;
+}
+
+.home-tile-open {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.home-tile-open:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
+  border-radius: var(--radius);
+}
+
+.home-tile-label,
+.home-tile-note,
+.home-tile-empty {
+  display: block;
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.3;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.home-tile-count {
+  display: block;
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--color-text);
+}
+
+/* The payments amount is a column: the number on the first line, the unit ("USDC/day") below it at a smaller
+   size. Each part is a block, so the unit is never inline with the number, and no word is split. */
+.home-tile-amount {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.home-tile-amount-value {
+  display: block;
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--color-text);
+  overflow-wrap: normal;
+}
+
+.home-tile-amount-unit {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--color-text-muted);
+  overflow-wrap: normal;
+}
+
+/* The Agents tile note ("Agent DCF9-8ADD"). It may wrap only at the space and the hyphen between groups, never
+   inside a group, so it does not use the anywhere rule of the shared note above. */
+.home-tile-newest {
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.home-tile-empty {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.home-tile-tag {
+  flex: none;
+  display: inline-block;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-accent);
+  border-radius: 999px;
+  font-family: var(--font-mono-video);
+  font-size: 0.75rem;
+  line-height: 1.6;
+  color: var(--color-accent);
+}
+
+.home-tile-link {
+  display: inline-block;
+  min-height: var(--target-min);
+  padding-top: var(--space-1);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---- "What I do" page (wallet-ghost-polish 8.5). Static copy, no motion. ---- */
+.explain-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  /* Clears the fixed tab bar, so the footer note is never hidden behind it. */
+  padding-bottom: calc(var(--tab-bar-height) + var(--space-4));
+}
+
+.explain-back {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: var(--target-min);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.explain-back:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.explain-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  text-align: center;
+}
+
+.explain-title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.explain-intro {
+  margin: var(--space-2) 0 0;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  color: var(--color-text-muted);
+}
+
+.explain-label {
+  margin: 0;
+  font-family: var(--font-mono-video);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.explain-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.explain-step {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.explain-step-number {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: 800;
+}
+
+.explain-step-title {
+  margin: 0;
+  font-weight: 700;
+}
+
+.explain-step-body {
+  margin: var(--space-1) 0 0;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  color: var(--color-text-muted);
+}
+
+.explain-card {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  column-gap: var(--space-3);
+  align-items: start;
+}
+
+.explain-card-icon {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: rgba(255, 154, 77, 0.14);
+  color: var(--color-accent);
+}
+
+.explain-icon {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.explain-card-title {
+  grid-column: 2;
+  grid-row: 1;
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.explain-card-body {
+  grid-column: 2;
+  grid-row: 2;
+  margin: var(--space-1) 0 0;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  color: var(--color-text-muted);
+}
+
+.explain-card-body strong {
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.explain-footer {
+  margin: var(--space-2) 0 0;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
+/* ---- Settings screen (wallet-ghost-polish 10.6) ---- */
+/* The Security and Allowed hosts cards sit one card gap apart. */
+.settings-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-card);
+}
+
+.settings-label {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
+.settings-mode {
+  margin: 0;
+  font-weight: 700;
+}
+
+/* Each host is a row: the host text on the left, the small Remove text action on the right. */
+.host-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-button);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.host-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.host-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Remove is a text action, not a card button: no fill or border, accent text, and it keeps its own width. */
+.host-remove {
+  flex: none;
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* "Reset the Wallet": a full-width card button with a red outline and red text on a transparent background (wallet-ghost-polish 11.2).
+   Declared after .btn-primary and .btn-secondary so it wins over their fill. */
+.button-danger-outline {
+  width: 100%;
+  background: transparent;
+  border: 2px solid var(--color-error);
+  color: var(--color-error);
+}
+
+/* The confirm and cancel buttons of "Delete all Wallet data" stack in one column with the standard button gap (wallet-ghost-polish 11.2). */
+.confirm-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-button);
 }

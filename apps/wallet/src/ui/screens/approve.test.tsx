@@ -12,10 +12,12 @@ import { createWebAuthnDouble, deterministicPrf, type WebAuthnDouble } from '../
 import { createUnlockGate } from '../../unlock/gate.js';
 import { GrantLedger } from '../../unlock/grant-ledger.js';
 import { clearIncomingChallenges, listIncomingChallenges } from '../challenge-inbox.js';
-import { approvalsUi, guardApproval, guardUi, labels, text } from '../messages.js';
+import { approvalsUi, ghostBubble, guardApproval, guardUi, labels, text } from '../messages.js';
 import type { ReactElement } from 'react';
 import { useRoute } from '../router.js';
+import { receiveChallenge } from '../../flows/challenge.js';
 import { Approve, relayFetchMessage, secondsLeft } from './Approve.js';
+import { GuardApproval } from './GuardApproval.js';
 
 vi.mock('@simplewebauthn/browser', () => ({
   browserSupportsWebAuthn: () => true,
@@ -548,5 +550,323 @@ describe('helpers', () => {
     expect(secondsLeft(10_001, 0)).toBe(11);
     expect(secondsLeft(10_000, 0)).toBe(10);
     expect(secondsLeft(0, 5_000)).toBe(0);
+  });
+});
+
+describe('Approval sheet moments (wallet-ghost-polish)', () => {
+  /** The width attribute of the Time_Bar fill rect, on a 0 to 100 viewBox. */
+  const barWidth = (): number => Number(document.querySelector('rect.time-bar-fill')?.getAttribute('width'));
+
+  it('shows the small waiting Ghost in the frame, outside the scrolling sheet, while the request is open', async () => {
+    const rig = await makeRig();
+    await ready(rig);
+    const ghost = document.querySelector('.sheet-frame .sheet-adornments .ghost');
+    expect(ghost?.classList.contains('ghost--waiting')).toBe(true);
+    expect(ghost?.classList.contains('ghost--small')).toBe(true);
+    expect(document.querySelector('.sheet .ghost')).toBeNull();
+    expect(document.querySelector('.seal-stamp')).toBeNull();
+    expect(document.querySelector('.sheet-shield')).toBeNull();
+    expect(document.querySelector('.time-bar')).not.toBeNull();
+  });
+
+  it('stays waiting while the approved response is sending and while a failed delivery can be retried', async () => {
+    const rig = await makeRig();
+    let release: (n: number) => void = () => {};
+    rig.answers.push(new Promise<number>((r) => (release = r)));
+    await ready(rig);
+    fireEvent.click(approveBtn());
+    await screen.findByText(guardApproval.sending);
+    expect(document.querySelector('.sheet-adornments .ghost--waiting')).not.toBeNull();
+    expect(document.querySelector('.ghost--approved')).toBeNull();
+    expect(document.querySelector('.seal-stamp')).toBeNull();
+    expect(document.querySelector('.sheet--thud')).toBeNull();
+
+    await act(async () => release(500));
+    await screen.findByTestId('relay-delivery');
+    expect(document.querySelector('.sheet-adornments .ghost--waiting')).not.toBeNull();
+    expect(document.querySelector('.ghost--approved')).toBeNull();
+    expect(document.querySelector('.seal-stamp')).toBeNull();
+    expect(document.querySelector('.sheet--thud')).toBeNull();
+  });
+
+  it('shows the Seal_Stamp with the Owner fingerprint (first two groups) and the approved Ghost only once the response is delivered', async () => {
+    const rig = await makeRig();
+    await ready(rig);
+    const owner = await rig.store.getOwner();
+    if (owner === undefined) throw new Error('owner');
+    const ownerFp = await ownerFingerprint(owner.did);
+    if (!ownerFp.ok) throw new Error('owner fp');
+    const ownerTwoGroups = ownerFp.value.split('-').slice(0, 2).join('-');
+    const audienceFp = await ownerFingerprint(rig.audience);
+    if (!audienceFp.ok) throw new Error('audience fp');
+    fireEvent.click(approveBtn());
+    await screen.findByTestId('approve-final');
+    await waitFor(() => expect(document.querySelector('.seal-slot .seal-stamp')).not.toBeNull());
+    const seal = document.querySelector('.seal-slot .seal-stamp') as SVGElement;
+    // The seal's second text node is the fingerprint; the first is the fixed word SEALED.
+    const sealFingerprint = seal.querySelectorAll('text')[1]?.textContent ?? '';
+    expect(sealFingerprint).toBe(ownerTwoGroups);
+    expect(sealFingerprint.split('-')).toHaveLength(2);
+    expect(seal.textContent).not.toContain(audienceFp.value);
+    expect(document.querySelector('.sheet-adornments .ghost--approved')).not.toBeNull();
+    expect(document.querySelector('.ghost--waiting')).toBeNull();
+    expect(document.querySelector('.sheet.sheet--thud')).not.toBeNull();
+    expect(document.querySelector('.sheet-shield')).toBeNull();
+  });
+
+  it('shows no Seal_Stamp when the Owner cannot be loaded, and the approval still completes', async () => {
+    const rig = await makeRig();
+    // The approval screen reads the Owner once on mount. Signing reads it again later and must still work.
+    vi.spyOn(rig.store, 'getOwner').mockResolvedValueOnce(undefined);
+    await ready(rig);
+    fireEvent.click(approveBtn());
+    expect((await screen.findByTestId('approve-final')).textContent).toBe(guardApproval.approvedFinal);
+    expect(document.querySelector('.sheet-adornments .ghost--approved')).not.toBeNull();
+    expect(document.querySelector('.seal-stamp')).toBeNull();
+  });
+
+  it('shows no Seal_Stamp and no approved Ghost when the signature does not succeed', async () => {
+    const rig = await makeRig();
+    await ready(rig);
+    rig.double.settings.outcome = 'cancel';
+    fireEvent.click(approveBtn());
+    await screen.findByTestId('approve-error');
+    expect(document.querySelector('.seal-stamp')).toBeNull();
+    expect(document.querySelector('.ghost--approved')).toBeNull();
+    expect(document.querySelector('.sheet-adornments .ghost--waiting')).not.toBeNull();
+  });
+
+  it.each([
+    [404, guardUi.notFound],
+    [403, guardUi.approvalNotDelivered],
+  ])('shows the expired Ghost and no Seal_Stamp after a terminal delivery failure (%i)', async (status, message) => {
+    const rig = await makeRig();
+    rig.answers.push(status);
+    await ready(rig);
+    fireEvent.click(approveBtn());
+    expect((await screen.findByTestId('approve-final')).textContent).toBe(message);
+    expect(document.querySelector('.sheet-adornments .ghost--expired')).not.toBeNull();
+    expect(document.querySelector('.seal-stamp')).toBeNull();
+    expect(document.querySelector('.ghost--approved')).toBeNull();
+  });
+
+  it('shows the expired Ghost when a retryable failure runs past the expiry', async () => {
+    const rig = await makeRig({ ttlMs: 30_000 });
+    rig.answers.push(503);
+    rig.onPost.fn = () => rig.advance(31_000);
+    await ready(rig);
+    fireEvent.click(approveBtn());
+    await screen.findByTestId('approve-final');
+    expect(document.querySelector('.sheet-adornments .ghost--expired')).not.toBeNull();
+    expect(document.querySelector('.seal-stamp')).toBeNull();
+  });
+
+  it('raises the Shield and shows the denied Ghost after the Owner denies', async () => {
+    const rig = await makeRig();
+    await ready(rig);
+    fireEvent.click(denyBtn());
+    await screen.findByTestId('approve-final');
+    expect(document.querySelector('.sheet-adornments .ghost--denied')).not.toBeNull();
+    expect(document.querySelector('.sheet-adornments .sheet-shield .shield')).not.toBeNull();
+    expect(document.querySelector('.seal-stamp')).toBeNull();
+    expect(document.querySelector('.ghost--approved')).toBeNull();
+  });
+
+  it('places the Shield beside the Ghost in the same adornments, outside the sheet, after a denial', async () => {
+    const rig = await makeRig();
+    await ready(rig);
+    fireEvent.click(denyBtn());
+    await screen.findByTestId('approve-final');
+    const ghostPeek = document.querySelector('.sheet-adornments > .sheet-ghost');
+    const shield = document.querySelector('.sheet-adornments > .sheet-shield');
+    expect(ghostPeek?.querySelector('.ghost--denied')).not.toBeNull();
+    expect(shield?.querySelector('.shield')).not.toBeNull();
+    expect(document.querySelector('.sheet .sheet-shield')).toBeNull();
+    expect(document.querySelector('.sheet .sheet-ghost')).toBeNull();
+  });
+
+  it('shows the expired Ghost, an empty Time_Bar and no Seal_Stamp after the request expires', async () => {
+    const rig = await makeRig({ ttlMs: 60_000 });
+    await ready(rig);
+    rig.advance(60_000);
+    await waitFor(() => expect(document.querySelector('.sheet-adornments .ghost--expired')).not.toBeNull());
+    expect(document.querySelector('.ghost--expired .ghost-aura')).toBeNull();
+    expect(document.querySelector('rect.time-bar-fill')?.getAttribute('width')).toBe('0');
+    expect(document.querySelector('.time-bar--low')).not.toBeNull();
+    expect(document.querySelector('.seal-stamp')).toBeNull();
+  });
+
+  it('turns the Time_Bar red at 20% or less of the lifetime left, and shrinks it as time runs down', async () => {
+    const rig = await makeRig({ ttlMs: 60_000 });
+    await ready(rig);
+    expect(barWidth()).toBe(100);
+    expect(document.querySelector('.time-bar--low')).toBeNull();
+
+    rig.advance(40_000);
+    await waitFor(() => expect(screen.getByTestId('approve-countdown').textContent).toContain('20'));
+    expect(barWidth()).toBeCloseTo((20_000 / 60_000) * 100, 6);
+    expect(document.querySelector('.time-bar--low')).toBeNull();
+
+    rig.advance(8_000);
+    await waitFor(() => expect(screen.getByTestId('approve-countdown').textContent).toContain('12'));
+    expect(barWidth()).toBeCloseTo(20, 6);
+    expect(document.querySelector('.time-bar--low')).not.toBeNull();
+  });
+
+  it('hides the Time_Bar once the Owner approves', async () => {
+    const rig = await makeRig();
+    await ready(rig);
+    expect(document.querySelector('.time-bar')).not.toBeNull();
+    fireEvent.click(approveBtn());
+    await screen.findByTestId('approve-final');
+    expect(document.querySelector('.time-bar')).toBeNull();
+    expect(document.querySelector('rect.time-bar-fill')).toBeNull();
+  });
+
+  it('hides the Time_Bar once the Owner denies', async () => {
+    const rig = await makeRig();
+    await ready(rig);
+    fireEvent.click(denyBtn());
+    await screen.findByTestId('approve-final');
+    expect(document.querySelector('.time-bar')).toBeNull();
+    expect(document.querySelector('rect.time-bar-fill')).toBeNull();
+  });
+});
+describe('Lantern and purpose sweep (wallet-ghost-polish 6.2)', () => {
+  it('shows the Lantern in the sheet Ghost and the sweep on the command when hidden characters are flagged', async () => {
+    const rig = await makeRig({ purpose: HIDDEN });
+    await ready(rig);
+    expect(document.querySelector('.sheet-frame .sheet-adornments .ghost--lantern')).not.toBeNull();
+    expect(document.querySelector('.sheet-adornments .ghost-lantern')).not.toBeNull();
+    expect(document.querySelector('.sheet .ghost-lantern')).toBeNull();
+    expect(screen.getByTestId('approve-purpose').classList.contains('purpose-sweep')).toBe(true);
+  });
+
+  it('shows neither the Lantern nor the sweep for a plain purpose', async () => {
+    const rig = await makeRig();
+    await ready(rig);
+    expect(document.querySelector('.ghost--lantern')).toBeNull();
+    expect(document.querySelector('.ghost-lantern')).toBeNull();
+    expect(document.querySelector('[data-slot="lantern"]')).toBeNull();
+    expect(screen.getByTestId('approve-purpose').classList.contains('purpose-sweep')).toBe(false);
+  });
+
+  it.each([
+    ['shortened', SHORT],
+    ['redacted', 'ttt-pay --max-amount [redacted]0000'],
+  ])('shows neither the Lantern nor the sweep for a %s purpose, which has no hidden characters', async (_kind, purpose) => {
+    const rig = await makeRig({ purpose });
+    await ready(rig);
+    expect(document.querySelector('.ghost-lantern')).toBeNull();
+    expect(screen.getByTestId('approve-purpose').classList.contains('purpose-sweep')).toBe(false);
+  });
+});
+
+describe('Speech bubble above the Ghost (wallet-ghost-polish 7.4)', () => {
+  const bubble = (): HTMLElement | null => document.querySelector<HTMLElement>('.sheet-adornments .ghost-bubble');
+
+  /**
+   * Mounts GuardApproval directly with the random source injected, using the same Challenge the route
+   * would receive. Returns a function that re-renders the same props.
+   */
+  async function mountDirect(rig: Rig, random: () => number): Promise<() => void> {
+    const received = await receiveChallenge(
+      { nonce: 'nonce-approve-1', audience: rig.audience, purpose: 'Book a visit', expiresAt: rig.services.clock() + 90_500 },
+      rig.services,
+    );
+    if (!received.ok) throw new Error('receive');
+    const challenge = received.value;
+    const tree = (): ReactElement => (
+      <AppProvider services={rig.services}>
+        <GuardApproval challenge={challenge} relay={{ origin: RELAY, id: ID }} random={random} />
+      </AppProvider>
+    );
+    const view = render(tree());
+    await screen.findByTestId('approve-purpose');
+    await waitFor(() => expect(screen.getByTestId('approve-from').textContent).toMatch(/ · .+/));
+    return () => view.rerender(tree());
+  }
+
+  it('shows one denied line after a denial, as a decorative aria-hidden element with no style attribute', async () => {
+    const rig = await makeRig();
+    await ready(rig);
+    fireEvent.click(denyBtn());
+    await screen.findByTestId('approve-final');
+    expect(document.querySelectorAll('.ghost-bubble')).toHaveLength(1);
+    expect(ghostBubble.denied).toContain(bubble()?.textContent as (typeof ghostBubble.denied)[number]);
+    expect(bubble()?.getAttribute('aria-hidden')).toBe('true');
+    expect(bubble()?.hasAttribute('style')).toBe(false);
+    expect(document.querySelector('.sheet .ghost-bubble')).toBeNull();
+    expect(screen.getByTestId('approve-final').textContent).toBe(guardApproval.declinedFinal);
+  });
+
+  it('shows no bubble while the approved response is sending or when the delivery can still be retried', async () => {
+    const rig = await makeRig();
+    let release: (n: number) => void = () => {};
+    rig.answers.push(new Promise<number>((r) => (release = r)));
+    await ready(rig);
+    fireEvent.click(approveBtn());
+    await screen.findByText(guardApproval.sending);
+    expect(bubble()).toBeNull();
+    await act(async () => release(500));
+    await screen.findByTestId('relay-delivery');
+    expect(bubble()).toBeNull();
+  });
+
+  it('shows one delivered line only once the approved response is Delivered', async () => {
+    const rig = await makeRig();
+    await ready(rig);
+    fireEvent.click(approveBtn());
+    await screen.findByTestId('approve-final');
+    expect(document.querySelectorAll('.ghost-bubble')).toHaveLength(1);
+    expect(ghostBubble.delivered).toContain(bubble()?.textContent as (typeof ghostBubble.delivered)[number]);
+    expect(bubble()?.getAttribute('aria-hidden')).toBe('true');
+    expect(bubble()?.hasAttribute('style')).toBe(false);
+    expect(screen.getByTestId('approve-final').textContent).toBe(guardApproval.approvedFinal);
+  });
+
+  it('shows no bubble while the request is open and none after it expires without a decision', async () => {
+    const rig = await makeRig({ ttlMs: 60_000 });
+    await ready(rig);
+    expect(bubble()).toBeNull();
+    rig.advance(60_000);
+    await waitFor(() => expect(document.querySelector('.sheet-adornments .ghost--expired')).not.toBeNull());
+    expect(bubble()).toBeNull();
+  });
+
+  it('picks the denied line from the injected random source, once, and does not call it during render', async () => {
+    const rig = await makeRig();
+    const random = vi.fn(() => 0.99);
+    await mountDirect(rig, random);
+    expect(random).not.toHaveBeenCalled();
+    expect(bubble()).toBeNull();
+    fireEvent.click(denyBtn());
+    await screen.findByTestId('approve-final');
+    expect(random).toHaveBeenCalledTimes(1);
+    expect(bubble()?.textContent).toBe(ghostBubble.denied[ghostBubble.denied.length - 1]);
+  });
+
+  it('picks the delivered line from the injected random source', async () => {
+    const rig = await makeRig();
+    const random = vi.fn(() => 0);
+    await mountDirect(rig, random);
+    fireEvent.click(approveBtn());
+    await screen.findByTestId('approve-final');
+    expect(random).toHaveBeenCalledTimes(1);
+    expect(bubble()?.textContent).toBe(ghostBubble.delivered[0]);
+  });
+
+  it('keeps the picked line across a re-render instead of picking again', async () => {
+    const rig = await makeRig();
+    // A second pick would return the other denied line, so a stable line proves no re-pick happened.
+    const random = vi.fn().mockReturnValueOnce(0).mockReturnValue(0.99);
+    const rerender = await mountDirect(rig, random);
+    fireEvent.click(denyBtn());
+    await screen.findByTestId('approve-final');
+    const first = bubble()?.textContent;
+    expect(first).toBe(ghostBubble.denied[0]);
+    rerender();
+    expect(bubble()?.textContent).toBe(first);
+    expect(random).toHaveBeenCalledTimes(1);
   });
 });
