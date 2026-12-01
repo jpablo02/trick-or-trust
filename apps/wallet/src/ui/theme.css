@@ -2666,3 +2666,103 @@ textarea {
   margin: 0;
   color: var(--color-text-muted);
 }
+
+/* ---- Pairing: "Last check, on your PC" and "Connected!" (wallet polish). ---- */
+.connect-check,
+.connect-connected {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--gap-card);
+}
+.connect-steps {
+  margin: 0;
+  padding: var(--space-4);
+  list-style: none;
+  gap: var(--space-3);
+}
+.connect-step {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.connect-step-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.connect-step-body > p {
+  margin: 0;
+}
+.connect-step-mark {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  font-weight: 700;
+}
+.connect-step--done .connect-step-mark {
+  background: var(--color-positive);
+  color: var(--color-on-positive);
+}
+.connect-step--pending .connect-step-mark {
+  border: 2px solid var(--color-text-muted);
+}
+/* The orange ring of the step the Owner is on. */
+.connect-ring {
+  border: 3px solid var(--color-accent);
+}
+.connect-compare-box {
+  padding: var(--space-3);
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+}
+.connect-compare-label {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}
+.connect-compare-value {
+  margin: 0;
+  font-family: var(--font-mono-video);
+  font-size: 1.4rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.connect-why,
+.connect-confirmed-line {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  text-align: center;
+}
+.connect-summary-grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+}
+.connect-summary-grid dt {
+  color: var(--color-text-muted);
+}
+.connect-summary-grid dd {
+  margin: 0;
+  font-family: var(--font-mono-video);
+  font-weight: 700;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.connect-see-agents {
+  align-self: center;
+  color: var(--color-accent);
+  font-weight: 600;
+}
+/* The title of the Connected screen is green. */
+.connect-screen--connected > h1 {
+  color: var(--color-positive);
+}

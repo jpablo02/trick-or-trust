@@ -447,3 +447,62 @@ describe('Turn on alerts', () => {
     expect(p.sub).not.toHaveBeenCalled();
   });
 });
+
+describe('Connect screen: Last check and Connected (pairing polish)', () => {
+  it('after sending, shows the Last check layout with the three steps and the Owner fingerprint, and an All set button', async () => {
+    const { rig, text } = await ready();
+    const owner = await rig.store.getOwner();
+    if (owner === undefined) throw new Error('owner');
+    const ownerFp = await ownerFingerprint(owner.did);
+    if (!ownerFp.ok) throw new Error('owner fingerprint');
+    fireEvent.click(connectButton());
+    await screen.findByTestId('connect-done');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(connectUi.lastCheckTitle);
+    expect(screen.getByText(connectUi.lastCheckBubble).classList.contains('speech-bubble--waiting')).toBe(true);
+    const steps = Array.from(document.querySelectorAll('.connect-steps > li'));
+    expect(steps.map((s) => s.textContent?.includes(connectUi.stepSent) || s.textContent?.includes(connectUi.stepCompare) || s.textContent?.includes(connectUi.stepConnected))).toEqual([true, true, true]);
+    await waitFor(() => expect(screen.getByTestId('connect-owner-fingerprint').textContent).toBe(ownerFp.value));
+    expect(screen.getByText(connectUi.stepConnectedHelp).textContent).toBe('Tap All set when your PC says Connected.');
+    expect(screen.getByText(connectUi.whyStep)).toBeTruthy();
+    expect(screen.getByText(connectUi.confirmedLine).classList.contains('connect-label')).toBe(true);
+    expect(screen.getByRole('button', { name: 'All set' })).toBeTruthy();
+    expect(text).toBeTruthy();
+  });
+
+  it('pressing All set shows the Connected screen and sends nothing', async () => {
+    const { rig } = await ready();
+    const shop = screen.getByTestId('connect-counterparty').textContent;
+    fireEvent.click(connectButton());
+    await screen.findByTestId('connect-done');
+    const sent = [...rig.posted];
+    const requests = rig.request.mock.calls.length;
+    fireEvent.click(screen.getByRole('button', { name: connectUi.allSet }));
+    expect(await screen.findByTestId('connect-summary')).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(connectUi.connectedTitle);
+    expect(screen.getByRole('heading', { level: 1 }).closest('section')?.classList.contains('connect-screen--connected')).toBe(true);
+    expect(screen.queryByTestId('connect-done')).toBeNull();
+    expect(screen.queryByRole('button', { name: connectUi.allSet })).toBeNull();
+    expect(screen.getByTestId('summary-per-day').textContent).toBe(PER_DAY);
+    expect(screen.getByTestId('summary-shop').textContent).toBe(shop);
+    expect(screen.getByTestId('summary-per-payment').textContent).toMatch(/ USDC$/);
+    expect(screen.getByTestId('summary-until').textContent).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(screen.getByText(connectUi.summaryLimitsNote)).toBeTruthy();
+    expect(rig.posted).toEqual(sent);
+    expect(rig.request.mock.calls.length).toBe(requests);
+  });
+
+  it('shows the Go to Home button and the See my agents link on the Connected screen, and both only navigate', async () => {
+    const { rig } = await ready();
+    fireEvent.click(connectButton());
+    await screen.findByTestId('connect-done');
+    const sent = [...rig.posted];
+    const requests = rig.request.mock.calls.length;
+    fireEvent.click(screen.getByRole('button', { name: connectUi.allSet }));
+    const link = await screen.findByRole('link', { name: connectUi.seeAgents });
+    expect(link.getAttribute('href')).toBe('#/agents');
+    fireEvent.click(screen.getByRole('button', { name: connectUi.goHome }));
+    expect(window.location.hash).toBe('#/identity');
+    expect(rig.posted).toEqual(sent);
+    expect(rig.request.mock.calls.length).toBe(requests);
+  });
+});
