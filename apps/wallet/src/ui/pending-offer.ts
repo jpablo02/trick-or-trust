@@ -15,6 +15,17 @@ export function clearPendingOffer(): void {
   pending = undefined;
 }
 
+/** Set when an issuance succeeds. The review screen then shows the result, even after the offer was consumed. */
+let issued = false;
+
+export function markOfferIssued(): void {
+  issued = true;
+}
+
+export function offerWasIssued(): boolean {
+  return issued;
+}
+
 /**
  * Call once at startup. When the app was launched by an `openid-credential-offer://` link,
  * stores the offer, removes it from the visible URL and points the router at the offer screen.

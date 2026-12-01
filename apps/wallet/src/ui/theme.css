@@ -23,6 +23,8 @@
   --color-warning-bg: #3d2a0e;
   --color-warning-text: #ffd9a0;
   --color-focus: #ffd24d;
+  /* The very dark viewfinder behind the camera on the Scan screen. */
+  --color-viewfinder: #0e0b12;
 
   /* Sizing */
   --target-min: 48px;
@@ -2248,4 +2250,419 @@ textarea {
   .demo-approved--fade {
     animation: none;
   }
+}
+
+/* ---- Shared speech bubble (wallet polish). Above the Ghost, centered, tail pointing down. ---- */
+.ghost-speech {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding-top: var(--space-2);
+}
+.speech-bubble {
+  position: relative;
+  width: min(18rem, 80vw);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+  color: var(--color-text);
+  font-size: 0.95rem;
+  line-height: 1.35;
+  text-align: center;
+  animation: speech-bubble-in 0.3s ease-out both;
+}
+.speech-bubble::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 8px solid transparent;
+}
+.speech-bubble--waiting {
+  border-color: var(--color-accent);
+}
+.speech-bubble--waiting::after {
+  border-top-color: var(--color-accent);
+}
+.speech-bubble--approved {
+  border-color: var(--color-positive);
+}
+.speech-bubble--approved::after {
+  border-top-color: var(--color-positive);
+}
+.speech-bubble--denied {
+  border-color: var(--color-error);
+}
+.speech-bubble--denied::after {
+  border-top-color: var(--color-error);
+}
+@keyframes speech-bubble-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+/* Reduced motion: the bubble appears at once, with no fade. */
+@media (prefers-reduced-motion: reduce) {
+  .speech-bubble {
+    animation: none;
+  }
+}
+
+/* ---- Scan screen (wallet polish): viewfinder with corner brackets and a scan line; a waiting Ghost peeks over it. ---- */
+.viewfinder {
+  position: relative;
+  width: 310px;
+  max-width: 100%;
+  height: 310px;
+  margin: var(--space-5) auto var(--space-3);
+}
+.viewfinder-frame {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 28px;
+  background: var(--color-viewfinder);
+}
+.viewfinder-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* Four corner brackets: 6 px strokes with rounded outer corners. */
+.vf-corner {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  border: 0 solid var(--color-accent);
+}
+.vf-tl {
+  top: 18px;
+  left: 18px;
+  border-top-width: 6px;
+  border-left-width: 6px;
+  border-top-left-radius: 14px;
+}
+.vf-tr {
+  top: 18px;
+  right: 18px;
+  border-top-width: 6px;
+  border-right-width: 6px;
+  border-top-right-radius: 14px;
+}
+.vf-bl {
+  bottom: 18px;
+  left: 18px;
+  border-bottom-width: 6px;
+  border-left-width: 6px;
+  border-bottom-left-radius: 14px;
+}
+.vf-br {
+  bottom: 18px;
+  right: 18px;
+  border-bottom-width: 6px;
+  border-right-width: 6px;
+  border-bottom-right-radius: 14px;
+}
+/* The thin scan line with a soft glow, sweeping up and down inside the brackets. */
+.vf-scanline {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  top: 50%;
+  height: 2px;
+  background: var(--color-accent);
+  box-shadow: 0 0 10px var(--color-accent);
+  animation: vf-scan 2.4s ease-in-out infinite;
+}
+@keyframes vf-scan {
+  0% {
+    top: 18%;
+  }
+  50% {
+    top: 82%;
+  }
+  100% {
+    top: 18%;
+  }
+}
+/* The waiting Ghost peeks over the top edge of the viewfinder, on the right. */
+.viewfinder-peek {
+  position: absolute;
+  top: -34px;
+  right: -14px;
+  width: 64px;
+  height: 64px;
+  margin: 0;
+}
+.scan-status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--color-text-muted);
+}
+.scan-dot {
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+.scan-where h2,
+.scan-blocked h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+.scan-where,
+.scan-blocked {
+  gap: var(--space-2);
+}
+.scan-where > p,
+.scan-blocked > p {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+.scan-form textarea {
+  width: 100%;
+  min-height: 96px;
+  padding: var(--space-2);
+  border: 1px solid var(--color-surface-raised);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  resize: vertical;
+}
+/* Reduced motion: the scan line rests in the middle of the viewfinder. */
+@media (prefers-reduced-motion: reduce) {
+  .vf-scanline {
+    animation: none;
+    top: 50%;
+  }
+}
+
+/* ---- Requests screen (wallet polish): header pill, arrival banner, payment and command cards, recent list. ---- */
+.requests-count {
+  margin: 0;
+  align-self: flex-start;
+}
+.requests-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.requests-banner .ghost {
+  flex: 0 0 auto;
+}
+/* The banner bubble is a button, so it looks like a speech bubble and opens the new request. */
+.requests-banner-open {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.request-card--first {
+  border: 2px solid var(--color-accent);
+}
+.request-tag {
+  margin: 0;
+  color: var(--color-accent);
+  font-family: var(--font-mono-video);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+/* The payment card amount: 34 px, with the unit and a short label beside it. */
+.request-amount {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1);
+  margin: 0;
+}
+.request-amount-value {
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1;
+}
+.request-amount-unit {
+  font-weight: 700;
+}
+.request-amount-label {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+.requests-empty > .card-v2,
+.requests-empty > h2,
+.requests-empty > p {
+  align-self: stretch;
+}
+.requests-empty h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+.requests-empty > p {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+/* Small letter-spaced section labels, such as WHAT LANDS HERE and RECENTLY. */
+.section-label {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.requests-what ul,
+.requests-recent ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+.requests-recent li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.requests-recent-mark {
+  font-weight: 700;
+}
+.requests-recent--approved .requests-recent-mark {
+  color: var(--color-positive);
+}
+.requests-recent--denied .requests-recent-mark {
+  color: var(--color-error);
+}
+.requests-recent-time {
+  margin-left: auto;
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}
+
+/* ---- Agents screen (wallet polish): icon tile, daily maximum, two tiles, "Nothing taken back" card. ---- */
+.agent-icon-tile {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+.agent-section-label {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+/* The daily maximum, large. */
+.agent-spend {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.agent-spend-unit {
+  color: var(--color-text-muted);
+  font-size: 1rem;
+  font-weight: 600;
+}
+.agent-tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  margin: 0;
+}
+.agent-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  background: var(--color-surface-raised);
+}
+.agent-tile dt {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}
+.agent-tile dd {
+  margin: 0;
+  font-family: var(--font-mono-video);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.agents-nothing-taken {
+  gap: var(--space-2);
+}
+.agents-nothing-taken > .agent-title {
+  margin: 0;
+}
+
+/* ---- Settings screen (wallet polish): groups, warning box, built-in hosts, dashed add button, danger card. ---- */
+.settings-warning {
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius);
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
+}
+.settings-danger {
+  border: 2px solid var(--color-error);
+}
+.button-dashed {
+  border-style: dashed;
+  background: transparent;
+}
+.host-check {
+  flex: 0 0 auto;
+  color: var(--color-positive);
+  font-weight: 700;
+}
+.host-name {
+  flex: 0 0 auto;
+  font-weight: 600;
+}
+
+/* ---- Credential screen (wallet polish): "You are verified" card. ---- */
+.verified-card {
+  gap: var(--space-2);
+}
+.verified-card > .agent-title {
+  margin: 0;
+}
+.verified-mark {
+  margin: 0;
+  color: var(--color-positive);
+  font-weight: 700;
+}
+.verified-issuer {
+  margin: 0;
+  color: var(--color-text-muted);
 }

@@ -3,9 +3,10 @@ import { useApp } from '../../app-context.js';
 import { checkOfferIssuer, parseOffer, type CredentialOffer } from '../../flows/offer.js';
 import { runIssuance, type IssuanceResult } from '../../flows/issuance.js';
 import { errors, labels, text } from '../messages.js';
-import { clearPendingOffer, peekPendingOffer, readLaunchOffer } from '../pending-offer.js';
+import { clearPendingOffer, markOfferIssued, offerWasIssued, peekPendingOffer, readLaunchOffer } from '../pending-offer.js';
 import { ProgressButton } from '../ProgressButton.js';
 import { routeHash } from '../router.js';
+import { GhostSpeech } from '../SpeechBubble.js';
 import { useFlow, type FlowOutcome } from '../useFlow.js';
 import { ScreenFrame } from './ScreenFrame.js';
 
@@ -45,12 +46,15 @@ export function issuanceMessage(result: Extract<IssuanceResult, { ok: false }>):
 
 type Loaded =
   | { state: 'checking' }
+  | { state: 'none' }
+  /** The offer was consumed by a successful issuance. The result is shown, not the invalid-offer message. */
+  | { state: 'issued' }
   | { state: 'invalid'; message: string }
   | { state: 'ready'; offer: CredentialOffer; issuer: string };
 
-function loadOffer(hosts: ReadonlySet<string>): Loaded | { state: 'none' } {
+function loadOffer(hosts: ReadonlySet<string>): Loaded {
   const raw = peekPendingOffer() ?? readLaunchOffer(window.location.search);
-  if (raw === undefined) return { state: 'none' };
+  if (raw === undefined) return offerWasIssued() ? { state: 'issued' } : { state: 'none' };
   const parsed = parseOffer(raw);
   if (!parsed.ok) return { state: 'invalid', message: errors.offer.invalidOffer };
   const allowed = checkOfferIssuer(parsed.value, hosts);
@@ -63,7 +67,7 @@ function loadOffer(hosts: ReadonlySet<string>): Loaded | { state: 'none' } {
 /** Offer review: shows the issuer and runs the issuance on confirm (Requirements 5.3 to 5.9, 8.6). */
 export function OfferReview(): JSX.Element {
   const { services, issuance } = useApp();
-  const [loaded, setLoaded] = useState<Loaded | { state: 'none' }>({ state: 'checking' });
+  const [loaded, setLoaded] = useState<Loaded>({ state: 'checking' });
   const [confirming, setConfirming] = useState(false);
   const resolver = useRef<((replace: boolean) => void) | undefined>(undefined);
 
@@ -112,6 +116,7 @@ export function OfferReview(): JSX.Element {
     );
     resolver.current?.(false);
     if (result.ok) {
+      markOfferIssued();
       clearPendingOffer();
       return { ok: true };
     }
@@ -124,12 +129,25 @@ export function OfferReview(): JSX.Element {
     if (loaded.state === 'checking') return <p role="status">{text.offer.fetching}</p>;
     if (loaded.state === 'none') return <p role="alert">{errors.offer.invalidOffer}</p>;
     if (loaded.state === 'invalid') return <p role="alert">{loaded.message}</p>;
-    if (flow.status.state === 'done') {
+    if (loaded.state === 'issued' || flow.status.state === 'done') {
       return (
         <>
+          <GhostSpeech state="approved" bubble={text.offer.verifiedBubble} />
           <p role="status">{text.offer.done}</p>
-          <button type="button" className="btn btn-primary" onClick={() => (window.location.hash = routeHash('credentials'))}>
-            {labels.continue}
+          <section className="card-v2 card-positive verified-card" data-testid="verified-card">
+            <h2 className="agent-title">{text.offer.cardTitle}</h2>
+            <p className="verified-mark">{text.offer.verifiedMark}</p>
+            <p className="verified-issuer">
+              {text.offer.issuedBy} {text.offer.registryName}
+            </p>
+          </section>
+          <p>{text.offer.nextStep}</p>
+          <button
+            type="button"
+            className="btn btn-primary card-button"
+            onClick={() => (window.location.hash = routeHash('scan'))}
+          >
+            {text.offer.connectAgent}
           </button>
         </>
       );

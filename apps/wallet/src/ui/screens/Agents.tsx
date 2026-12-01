@@ -23,11 +23,12 @@ import {
   syncOnOpen,
 } from '../../flows/revocation-triggers.js';
 import type { UnlockDenial } from '../../unlock/gate.js';
-import { errors, labels, paymentUi, text } from '../messages.js';
+import { agentsUi, errors, labels, paymentUi, text } from '../messages.js';
 import { PolicyNotice } from '../PolicyNotice.js';
 import { PublishStatus, stateFromOutcome, stateFromSync, type PublishState } from '../PublishStatus.js';
 import { ProgressButton } from '../ProgressButton.js';
 import { routeHash } from '../router.js';
+import { TabIcon } from '../TabIcons.js';
 import { useFlow, type FlowOutcome } from '../useFlow.js';
 import { groupBindingsByAgent } from './agents-grouping.js';
 import { shortFingerprint } from './home-tiles.js';
@@ -358,8 +359,11 @@ export function Agents(): JSX.Element {
                 className={dimmed ? 'card-v2 card-dimmed' : 'card-v2'}
               >
                 <div className="agent-head">
+                  <span className="agent-icon-tile" aria-hidden="true">
+                    <TabIcon name="agents" />
+                  </span>
                   <h2 className="agent-title">
-                    {text.agents.agentWord}{' '}
+                    {text.agents.agentName}{' '}
                     <code data-testid="agent-fingerprint" className="agent-fingerprint">
                       {fp !== undefined ? shortFingerprint(fp) : text.agents.unknownFingerprint}
                     </code>
@@ -379,31 +383,35 @@ export function Agents(): JSX.Element {
                 </div>
                 {card.newest !== undefined ? (
                   <>
-                    <p className="agent-note" data-testid="agent-until">
-                      {text.agents.connectedUntil}{' '}
-                      <time dateTime={new Date(card.newest.expiresAt).toISOString()}>{dateOf(card.newest.expiresAt)}</time>
-                    </p>
+                    <p className="agent-section-label">{text.agents.itCanSpend}</p>
                     <div className="agent-limits" data-testid="agent-limits">
-                      <p className="agent-limits-title">{text.agents.limitsTitle}</p>
                       {payment !== undefined ? (
-                        <p className="agent-origin" data-testid="agent-origin">
-                          {payment.counterparty}
+                        <p className="agent-spend">
+                          <span data-testid="limit-per-day">{formatUsdc(payment.maxAmountPerDay)}</span>{' '}
+                          <span className="agent-spend-unit">{text.agents.aDay}</span>
                         </p>
-                      ) : null}
-                      {payment !== undefined ? (
-                        <dl className="agent-limits-grid">
-                          <div>
-                            <dt>{text.agents.perPayment}</dt>
-                            <dd data-testid="limit-per-payment">{formatUsdc(payment.maxAmountPerPayment)}</dd>
-                          </div>
-                          <div>
-                            <dt>{text.agents.perDay}</dt>
-                            <dd data-testid="limit-per-day">{formatUsdc(payment.maxAmountPerDay)}</dd>
-                          </div>
-                        </dl>
                       ) : (
                         <p className="agent-note">{text.agents.noLimits}</p>
                       )}
+                      {payment !== undefined ? (
+                        <p className="agent-origin" data-testid="agent-origin">
+                          {agentsUi.onlyAt(payment.counterparty)}
+                        </p>
+                      ) : null}
+                      <dl className="agent-tiles">
+                        {payment !== undefined ? (
+                          <div className="agent-tile">
+                            <dt>{text.agents.perPayment}</dt>
+                            <dd data-testid="limit-per-payment">{formatUsdc(payment.maxAmountPerPayment)}</dd>
+                          </div>
+                        ) : null}
+                        <div className="agent-tile">
+                          <dt>{text.agents.validUntil}</dt>
+                          <dd data-testid="agent-until">
+                            <time dateTime={new Date(card.newest.expiresAt).toISOString()}>{dateOf(card.newest.expiresAt)}</time>
+                          </dd>
+                        </div>
+                      </dl>
                     </div>
                     <p className="agent-note">{text.agents.replaceNote}</p>
                     <div className="agent-actions">
@@ -411,19 +419,22 @@ export function Agents(): JSX.Element {
                         <ProgressButton
                           label={labels.revoke}
                           variant="secondary"
-                          className="card-button"
+                          className="card-button button-danger-outline"
                           onClick={() => openDialog(card.newest as Item)}
                         />
                       ) : null}
-                      {card.state === 'connected' && card.mandateActive && card.mandate?.credential !== undefined ? (
+                    </div>
+                    {card.state === 'connected' && card.mandateActive && card.mandate?.credential !== undefined ? (
+                      <details className="agent-details" data-testid="card-advanced">
+                        <summary>{text.agents.advanced}</summary>
                         <ProgressButton
                           label={paymentUi.copyMandate}
                           variant="secondary"
                           className="card-button"
                           onClick={() => void copyMandate(card.mandate?.credential as string)}
                         />
-                      ) : null}
-                    </div>
+                      </details>
+                    ) : null}
                     {card.older.length > 0 || card.olderMandates.length > 0 ? (
                       <details data-testid="older-connections" className="agent-details">
                         <summary>{text.agents.olderTitle}</summary>
@@ -476,7 +487,16 @@ export function Agents(): JSX.Element {
         </ul>
       ) : null}
 
+      {ready && !cards.some((c) => c.state === 'taken_back') ? (
+        <section className="card-v2 agents-nothing-taken" data-testid="nothing-taken-back">
+          <h2 className="agent-title">{text.agents.nothingTitle}</h2>
+          <p className="agent-note">{text.agents.nothingBody}</p>
+        </section>
+      ) : null}
+
       {loaded.state === 'ready' ? (
+        <details className="agent-details" data-testid="advanced-list">
+          <summary>{text.agents.advanced}</summary>
         <section aria-labelledby="revocation-list-title" className="card-v2 taken-back-list">
           <h2 id="revocation-list-title" className="agent-title">{text.agents.listHeading}</h2>
           <PublishStatus state={pub} version={pubVersion} busy={pubBusy} failed={pubFailed} onRetry={() => void retry()} />
@@ -502,6 +522,7 @@ export function Agents(): JSX.Element {
             </div>
           </details>
         </section>
+        </details>
       ) : null}
 
       {target !== undefined ? (

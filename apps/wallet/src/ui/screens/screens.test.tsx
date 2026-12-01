@@ -487,7 +487,7 @@ describe('Settings layout (wallet-ghost-polish 10.6)', () => {
     for (const [i, host] of [HOST_A, HOST_B].entries()) {
       const row = rows[i] as HTMLElement;
       expect(row.classList.contains('host-row')).toBe(true);
-      expect(row.firstElementChild?.textContent).toBe(host);
+      expect(row.querySelector('.host-text')?.textContent).toBe(host);
       const remove = row.lastElementChild as HTMLElement;
       expect(remove.tagName).toBe('BUTTON');
       expect(remove.textContent).toBe('Remove');
@@ -529,7 +529,7 @@ describe('Settings layout (wallet-ghost-polish 10.6)', () => {
     expect(hostsCard.classList.contains('card-v2')).toBe(true);
     expect(security.parentElement).toBe(hostsCard.parentElement);
     expect(security.parentElement?.classList.contains('settings-stack')).toBe(true);
-    expect(security.querySelector('.agent-title')?.textContent).toBe(text.settings.security);
+    expect(security.querySelector('.agent-title')?.textContent).toBe(text.settings.lockedTitle);
     expect(hostsCard.querySelector('.agent-title')?.textContent).toBe(text.settings.hosts);
   });
 });
@@ -551,7 +551,7 @@ describe('Delete all Wallet data card (wallet-ghost-polish 11.2)', () => {
     const rig = makeRig(false);
     renderScreen(rig, <Settings />);
     const securityTitle = within(screen.getByTestId('settings-security')).getByRole('heading', {
-      name: text.settings.security,
+      name: text.settings.lockedTitle,
     });
     const deleteTitle = within(screen.getByTestId('settings-delete')).getByRole('heading', {
       name: text.settings.resetTitle,
@@ -569,7 +569,7 @@ describe('Delete all Wallet data card (wallet-ghost-polish 11.2)', () => {
     expect(reset.classList.contains('card-button')).toBe(true);
     expect(reset.classList.contains('button-danger-outline')).toBe(true);
     const card = screen.getByTestId('settings-delete');
-    const body = within(card).getByText(text.settings.resetConfirm);
+    const body = within(card).getByText(text.settings.resetBody);
     expect(reset.parentElement).toBe(card);
     expect(card.children[0]?.tagName).toBe('H2');
     expect(card.children[1]).toBe(body);
@@ -586,7 +586,7 @@ describe('Delete all Wallet data card (wallet-ghost-polish 11.2)', () => {
     expect(within(card).getAllByText(text.settings.resetConfirm)).toHaveLength(1);
     fireEvent.click(within(card).getByRole('button', { name: labels.cancel }));
     expect((await within(card).findByTestId('reset-message')).textContent).toBe(errors.reset.nothingDeleted);
-    expect(within(card).getByText(text.settings.resetConfirm)).toBeTruthy();
+    expect(within(card).getByText(text.settings.resetBody)).toBeTruthy();
     expect(await rig.store.getOwner()).toBeDefined();
   });
 
@@ -783,4 +783,50 @@ describe('Home status card (wallet-ghost-polish 8.2)', () => {
       expect(document.querySelector('.ghost--waiting')).toBeNull();
     },
   );
+});
+
+describe('Settings screen: wallet polish (groups, built-in places)', () => {
+  it('shows the subtitle, the three groups in order, and the loss warning in the Security card', async () => {
+    const rig = makeRig(true);
+    await setUpOwner(rig);
+    renderScreen(rig, <Settings />);
+    expect(await screen.findByText(text.settings.subtitle)).toBeTruthy();
+    const groups = Array.from(document.querySelectorAll('.section-label')).map((p) => p.textContent);
+    expect(groups).toEqual([text.settings.groupSecurity, text.settings.groupPlaces, text.settings.groupDanger]);
+    const warning = screen.getByText(text.settings.lossWarning);
+    expect(warning.classList.contains('settings-warning')).toBe(true);
+    expect(screen.getByTestId('settings-security').contains(warning)).toBe(true);
+  });
+
+  it('lists the Registry and the Relay of this deployment as built in, with no Remove action', async () => {
+    const rig = makeRig(false);
+    const registryDid = (await generateTestKey()).did;
+    rig.services.config = loadWalletConfig({
+      VITE_REGISTRY_ORIGIN: 'https://registry.example',
+      VITE_REGISTRY_DID: registryDid,
+      VITE_DEMO_HOSTS: 'https://relay.example',
+    });
+    renderScreen(rig, <Settings />);
+    const rows = await screen.findAllByTestId('host-builtin');
+    expect(rows.map((r) => r.querySelector('.host-name')?.textContent)).toEqual([
+      text.settings.registryName,
+      text.settings.relayName,
+    ]);
+    expect(rows.map((r) => r.querySelector('.host-text')?.textContent)).toEqual([
+      'https://registry.example',
+      'https://relay.example',
+    ]);
+    for (const row of rows) {
+      expect(within(row).getByText(text.settings.builtIn).classList.contains('pill')).toBe(true);
+      expect(row.querySelector('button')).toBeNull();
+    }
+  });
+
+  it('gives the add button the dashed class, with the "Add another place" label', async () => {
+    const rig = makeRig(false);
+    renderScreen(rig, <Settings />);
+    const add = within(screen.getByTestId('settings-hosts')).getByRole('button', { name: 'Add another place' });
+    expect(add.classList.contains('button-dashed')).toBe(true);
+    expect(add.classList.contains('card-button')).toBe(true);
+  });
 });
