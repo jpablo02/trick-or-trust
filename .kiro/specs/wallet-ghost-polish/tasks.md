@@ -185,6 +185,69 @@ Rules for every task:
     - Add or update 360 px checks for each point above, following the existing 360 px test in ui.requirements.test.tsx
     - Run the Wallet test and typecheck scripts, confirm inline-style.property.test.ts passes unchanged and no test was deleted
     - _Requirements: 4.1, 4.2, 4.3, 4.4_
+- [x] 10. Remaining screens polish
+  - [x] 10.1 Move the Home speech bubble to an absolute cloud above the Ghost
+    - Keep the Ghost centered horizontally, as on the "What I do" page
+    - The bubble takes no space in the layout. Position it absolutely as a small speech cloud above and to the right of the Ghost, starting near the Ghost's top-right edge, with a small tail pointing at the Ghost
+    - Use 12 px text and a width of at most 120 px
+    - The bubble never covers the Ghost's face and stays inside the screen at 360 px. Add top padding so it fits
+    - Keep the bubble as a real button with the text "Want to know more? Tap me" and its navigation to the "What I do" page
+    - This replaces the beside-the-Ghost layout from task 9.1. Update only the assertions that check that layout
+    - _Requirements: 4.1, 4.4_
+
+  - [x] 10.2 Apply the global form, pill, long-text and button rules
+    - Form labels go above their inputs, never beside them
+    - Pills never wrap their text. Do not use white-space: nowrap (Requirement 14.1 forbids it); keep each pill short and set flex: none
+    - Long fingerprints show the short form (first two groups) everywhere except where the full fingerprint is the point (the Owner row keeps the full value)
+    - Buttons inside cards are full width, with consistent spacing between stacked buttons and between cards
+    - _Requirements: 4.1, 4.4_
+
+  - [x] 10.3 Polish the Scan screen
+    - Title "Scan a QR code" and one line below it: "Point your camera at the QR your agent shows in the terminal."
+    - The fallback field has its label above the input, and a full-width "Open" button
+    - Show the idle Ghost at the top so the screen is not empty
+    - _Requirements: 4.1, 4.4_
+
+  - [x] 10.4 Polish the Requests screen
+    - Title "Requests" and the subtitle "Approvals your agent is waiting for."
+    - Empty state: the Ghost and the text "No requests waiting. It's quiet... like a haunted house."
+    - Pending requests show as cards with the short agent fingerprint, the time left, and an "Open" action
+    - _Requirements: 4.1, 4.4_
+
+  - [x] 10.5 Polish the Agents screen
+    - Show the short agent fingerprint in the card header, and keep the "connected" pill on one line
+    - Add space between "Connect an agent" and the first card
+    - Put the shop origin on its own line, small and muted, under "Spending limits"
+    - "Take back access" and "Copy mandate" are full-width buttons
+    - "Taken-back list" uses the same card title size as the other cards, with tighter spacing
+    - _Requirements: 4.1, 4.4_
+
+  - [x] 10.6 Polish the Settings screen
+    - Two cards. "Security" holds the unlock mode (shown once, with no repeated line), the warning box, and a full-width "Test unlock" button
+    - "Allowed hosts" shows each host as a row with a small text "Remove" action on the right. Below the rows, the host field has its label above it, followed by a full-width "Add host" button
+    - _Requirements: 4.1, 4.4_
+
+  - [x] 10.7 Checkpoint - 360 px checks and ensure all tests pass
+    - Add or update 360 px checks for each point above, following the existing 360 px pattern
+    - Run the Wallet test and typecheck scripts, confirm inline-style.property.test.ts passes unchanged and no test was deleted
+    - _Requirements: 4.1, 4.2, 4.3, 4.4_
+- [x] 11. Final touches
+  - [x] 11.1 Polish the Agents buttons and the Technical details label
+    - "Connect an agent" is a full-width button, like the other buttons in cards
+    - Add the standard button gap between "Copy the list" and "Export the list"
+    - Inside Technical details, show "Revocation list" as a small muted label, not a large heading
+    - _Requirements: 4.1, 4.4_
+
+  - [x] 11.2 Move "Delete all Wallet data" into its own card on Settings
+    - Put "Delete all Wallet data" in its own card at the end of the Settings screen, with the same card title style as "Security"
+    - "Reset the Wallet" becomes a full-width button with a red outline (the error color) and red text
+    - Keep the existing confirmation flow unchanged
+    - _Requirements: 4.1, 4.4_
+
+  - [x] 11.3 Checkpoint - 360 px checks and ensure all tests pass
+    - Add or update 360 px checks for each point above, following the existing 360 px pattern
+    - Run the Wallet test and typecheck scripts, confirm inline-style.property.test.ts passes unchanged and no test was deleted
+    - _Requirements: 4.1, 4.2, 4.3, 4.4_
 ## Notes
 
 - Sub-tasks marked with `*` are optional and can be skipped.
@@ -220,7 +283,17 @@ Rules for every task:
     { "id": 21, "tasks": ["9.4"] },
     { "id": 22, "tasks": ["9.5"] },
     { "id": 23, "tasks": ["9.6"] },
-    { "id": 24, "tasks": ["9.7"] }
+    { "id": 24, "tasks": ["9.7"] },
+    { "id": 25, "tasks": ["10.1"] },
+    { "id": 26, "tasks": ["10.2"] },
+    { "id": 27, "tasks": ["10.3"] },
+    { "id": 28, "tasks": ["10.4"] },
+    { "id": 29, "tasks": ["10.5"] },
+    { "id": 30, "tasks": ["10.6"] },
+    { "id": 31, "tasks": ["10.7"] },
+    { "id": 32, "tasks": ["11.1"] },
+    { "id": 33, "tasks": ["11.2"] },
+    { "id": 34, "tasks": ["11.3"] }
   ]
 }
 ```

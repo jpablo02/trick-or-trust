@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { JSX } from 'react';
 import { ownerFingerprint, type Did } from '@trick-or-trust/seal';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -431,6 +431,192 @@ describe('Settings', () => {
 
 
 
+
+describe('Settings layout (wallet-ghost-polish 10.6)', () => {
+  const HOST_A = 'https://clinic.example';
+  const HOST_B = 'https://lab.example';
+  const countOf = (s: string | null | undefined, part: string): number => (s ?? '').split(part).length - 1;
+
+  it('shows the PRF unlock mode once on the screen, inside the Security card', async () => {
+    const rig = makeRig(true);
+    await setUpOwner(rig);
+    renderScreen(rig, <Settings />);
+    await waitFor(() => expect(screen.getByTestId('unlock-mode').textContent).toBe(labels.unlockMode.prf));
+    const security = screen.getByTestId('settings-security');
+    expect(security.contains(screen.getByTestId('unlock-mode'))).toBe(true);
+    const screenText = screen.getByTestId('screen-settings').textContent;
+    expect(countOf(screenText, labels.unlockMode.prf)).toBe(1);
+    expect(countOf(security.textContent, labels.unlockMode.prf)).toBe(1);
+  });
+
+  it('shows the Policy_Mode unlock mode once on the screen, inside the Security card', async () => {
+    const rig = makeRig(false);
+    await setUpOwner(rig);
+    renderScreen(rig, <Settings />);
+    await waitFor(() => expect(screen.getByTestId('unlock-mode').textContent).toBe(labels.unlockMode.policy));
+    const security = screen.getByTestId('settings-security');
+    expect(security.contains(screen.getByTestId('unlock-mode'))).toBe(true);
+    expect(countOf(screen.getByTestId('screen-settings').textContent, labels.unlockMode.policy)).toBe(1);
+  });
+
+  it('puts the warning box inside the Security card', async () => {
+    const rig = makeRig(true);
+    await setUpOwner(rig);
+    renderScreen(rig, <Settings />);
+    const notice = await screen.findByTestId('prf-loss-notice');
+    expect(screen.getByTestId('settings-security').contains(notice)).toBe(true);
+    expect(screen.getByTestId('settings-hosts').contains(notice)).toBe(false);
+  });
+
+  it('makes Test unlock a card button inside the Security card', async () => {
+    const rig = makeRig(true);
+    await setUpOwner(rig);
+    renderScreen(rig, <Settings />);
+    await waitFor(() => expect(screen.getByTestId('unlock-mode').textContent).toBe(labels.unlockMode.prf));
+    const test = within(screen.getByTestId('settings-security')).getByRole('button', { name: labels.testUnlock });
+    expect(test.classList.contains('card-button')).toBe(true);
+  });
+
+  it('shows each host as a row with a Remove text action on the right', async () => {
+    const rig = makeRig(false);
+    await rig.store.setHosts([HOST_A, HOST_B]);
+    renderScreen(rig, <Settings />);
+    const list = await screen.findByTestId('host-list');
+    await waitFor(() => expect(within(list).getAllByRole('listitem').length).toBe(2));
+    const rows = within(list).getAllByRole('listitem');
+    for (const [i, host] of [HOST_A, HOST_B].entries()) {
+      const row = rows[i] as HTMLElement;
+      expect(row.classList.contains('host-row')).toBe(true);
+      expect(row.firstElementChild?.textContent).toBe(host);
+      const remove = row.lastElementChild as HTMLElement;
+      expect(remove.tagName).toBe('BUTTON');
+      expect(remove.textContent).toBe('Remove');
+      expect(remove.classList.contains('host-remove')).toBe(true);
+      expect(remove.classList.contains('card-button')).toBe(false);
+      expect(remove.getAttribute('aria-label')).toBe(`${labels.removeHost}: ${host}`);
+    }
+  });
+
+  it('puts the host label above its input inside the Allowed hosts card', async () => {
+    const rig = makeRig(false);
+    renderScreen(rig, <Settings />);
+    const hostsCard = screen.getByTestId('settings-hosts');
+    const input = await within(hostsCard).findByLabelText(labels.hostField);
+    const label = input.closest('label') as HTMLLabelElement;
+    expect(label.classList.contains('field')).toBe(true);
+    expect(label.firstChild?.textContent).toBe(labels.hostField);
+    expect(label.querySelector('input')).toBe(input);
+  });
+
+  it('puts Add host as a card button below the host rows, inside the Allowed hosts card', async () => {
+    const rig = makeRig(false);
+    await rig.store.setHosts([HOST_A]);
+    renderScreen(rig, <Settings />);
+    const hostsCard = screen.getByTestId('settings-hosts');
+    await waitFor(() => expect(within(hostsCard).getAllByRole('listitem').length).toBe(1));
+    const add = within(hostsCard).getByRole('button', { name: labels.addHost });
+    const list = screen.getByTestId('host-list');
+    expect(add.classList.contains('card-button')).toBe(true);
+    expect(list.compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeGreaterThan(0);
+  });
+
+  it('places the Security and Allowed hosts cards in one stack, each titled with a card title', () => {
+    const rig = makeRig(false);
+    renderScreen(rig, <Settings />);
+    const security = screen.getByTestId('settings-security');
+    const hostsCard = screen.getByTestId('settings-hosts');
+    expect(security.classList.contains('card-v2')).toBe(true);
+    expect(hostsCard.classList.contains('card-v2')).toBe(true);
+    expect(security.parentElement).toBe(hostsCard.parentElement);
+    expect(security.parentElement?.classList.contains('settings-stack')).toBe(true);
+    expect(security.querySelector('.agent-title')?.textContent).toBe(text.settings.security);
+    expect(hostsCard.querySelector('.agent-title')?.textContent).toBe(text.settings.hosts);
+  });
+});
+
+describe('Delete all Wallet data card (wallet-ghost-polish 11.2)', () => {
+  it('puts Delete all Wallet data in its own card after the Allowed hosts card, as the last card on the screen', () => {
+    const rig = makeRig(false);
+    renderScreen(rig, <Settings />);
+    const hostsCard = screen.getByTestId('settings-hosts');
+    const deleteCard = screen.getByTestId('settings-delete');
+    expect(deleteCard.classList.contains('card-v2')).toBe(true);
+    expect(within(deleteCard).getByRole('heading', { name: text.settings.resetTitle })).toBeTruthy();
+    expect(deleteCard.parentElement).toBe(hostsCard.parentElement);
+    expect(hostsCard.compareDocumentPosition(deleteCard) & Node.DOCUMENT_POSITION_FOLLOWING).toBeGreaterThan(0);
+    expect(deleteCard.parentElement?.lastElementChild).toBe(deleteCard);
+  });
+
+  it('gives the Delete card title the same class as the Security title', () => {
+    const rig = makeRig(false);
+    renderScreen(rig, <Settings />);
+    const securityTitle = within(screen.getByTestId('settings-security')).getByRole('heading', {
+      name: text.settings.security,
+    });
+    const deleteTitle = within(screen.getByTestId('settings-delete')).getByRole('heading', {
+      name: text.settings.resetTitle,
+    });
+    expect(deleteTitle.classList.contains('agent-title')).toBe(true);
+    expect(deleteTitle.className).toBe(securityTitle.className);
+  });
+
+  it('makes Reset the Wallet a card button with the danger outline class, inside the Delete card after its text', async () => {
+    const rig = makeRig(false);
+    await setUpOwner(rig);
+    renderScreen(rig, <Settings />);
+    const reset = await screen.findByRole('button', { name: labels.reset });
+    expect(reset.textContent).toBe(labels.reset);
+    expect(reset.classList.contains('card-button')).toBe(true);
+    expect(reset.classList.contains('button-danger-outline')).toBe(true);
+    const card = screen.getByTestId('settings-delete');
+    const body = within(card).getByText(text.settings.resetConfirm);
+    expect(reset.parentElement).toBe(card);
+    expect(card.children[0]?.tagName).toBe('H2');
+    expect(card.children[1]).toBe(body);
+    expect(card.children[2]).toBe(reset);
+  });
+
+  it('opens the confirmation inside the Delete card, shows the card text once, and keeps data on cancel', async () => {
+    const rig = makeRig(false);
+    await setUpOwner(rig);
+    renderScreen(rig, <Settings />);
+    fireEvent.click(await screen.findByRole('button', { name: labels.reset }));
+    const card = screen.getByTestId('settings-delete');
+    expect(within(card).getByTestId('reset-confirm')).toBeTruthy();
+    expect(within(card).getAllByText(text.settings.resetConfirm)).toHaveLength(1);
+    fireEvent.click(within(card).getByRole('button', { name: labels.cancel }));
+    expect((await within(card).findByTestId('reset-message')).textContent).toBe(errors.reset.nothingDeleted);
+    expect(within(card).getByText(text.settings.resetConfirm)).toBeTruthy();
+    expect(await rig.store.getOwner()).toBeDefined();
+  });
+
+  it('shows the confirmation right after the card text and hides Reset while it is open', async () => {
+    const rig = makeRig(false);
+    await setUpOwner(rig);
+    renderScreen(rig, <Settings />);
+    fireEvent.click(await screen.findByRole('button', { name: labels.reset }));
+    const card = screen.getByTestId('settings-delete');
+    const dialog = within(card).getByTestId('reset-confirm');
+    expect(card.children[0]?.tagName).toBe('H2');
+    expect(card.children[1]).toBe(dialog);
+    expect(within(card).queryByRole('button', { name: labels.reset })).toBeNull();
+  });
+
+  it('puts the confirm and cancel buttons full width in one confirm-actions column', async () => {
+    const rig = makeRig(false);
+    await setUpOwner(rig);
+    renderScreen(rig, <Settings />);
+    fireEvent.click(await screen.findByRole('button', { name: labels.reset }));
+    const confirm = screen.getByRole('button', { name: labels.confirmReset });
+    const cancel = screen.getByRole('button', { name: labels.cancel });
+    const column = confirm.parentElement as HTMLElement;
+    expect(column.classList.contains('confirm-actions')).toBe(true);
+    expect(cancel.parentElement).toBe(column);
+    expect(confirm.classList.contains('card-button')).toBe(true);
+    expect(cancel.classList.contains('card-button')).toBe(true);
+    expect(confirm.compareDocumentPosition(cancel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeGreaterThan(0);
+  });
+});
 
 describe('Home header (wallet-ghost-polish 8.1)', () => {
   it('shows the Ghost speech bubble as a button, with "Tap me" in the accent span', async () => {

@@ -234,21 +234,35 @@ describe('Home header layout (wallet-ghost-polish 9.1)', () => {
     expect(Number.parseFloat(token(m?.[1] as string))).toBeGreaterThan(0);
   });
 
-  it('places the Ghost and the speech button in a centered flex row that can wrap', () => {
+  it('centers the Ghost in the Home header and makes the header the positioning context for the speech cloud', () => {
     const row = ruleBody('\\.home-ghost');
     expect(row).toMatch(/display\s*:\s*flex/);
-    expect(row).toMatch(/flex-wrap\s*:\s*wrap/);
     expect(row).toMatch(/align-items\s*:\s*center/);
     expect(row).toMatch(/justify-content\s*:\s*center/);
-    expect(row).toMatch(/gap\s*:\s*var\(--space-\d\)/);
+    expect(row).toMatch(/position\s*:\s*relative/);
     expect(css).toMatch(/\.home-ghost\s*>\s*\.ghost\s*\{[^}]*flex\s*:\s*0\s+0\s+auto/);
   });
 
-  it('does not position the speech button absolutely, so it cannot cover the Ghost', () => {
+  it('places the speech cloud absolutely above and to the right of the Ghost, clear of its body, at 12 px and at most 120 px wide', () => {
     const bubble = ruleBody('\\.home-ghost-bubble');
-    expect(bubble).not.toBe('');
-    expect(bubble).not.toMatch(/position\s*:/);
-    expect(bubble).not.toMatch(/(?:^|;|\s)(?:top|left|right|bottom)\s*:/);
+    expect(bubble).toMatch(/position\s*:\s*absolute/);
+    expect(bubble).toMatch(/(?:^|;|\s)top\s*:\s*0\s*;/);
+    // The Ghost body reaches 34 px right of its center (ghost.svg x 82 of 96), so the cloud starts further right.
+    const left = Number(/left\s*:\s*calc\(50%\s*\+\s*(\d+)px\)/.exec(bubble)?.[1]);
+    expect(left).toBeGreaterThanOrEqual(34);
+    const maxWidth = Number(/max-width\s*:\s*(\d+)px/.exec(bubble)?.[1]);
+    expect(maxWidth).toBeGreaterThan(0);
+    expect(maxWidth).toBeLessThanOrEqual(120);
+    expect(bubble).toMatch(/font-size\s*:\s*0\.75rem\s*;/);
+    expect(bubble).not.toMatch(/white-space\s*:\s*nowrap/);
+  });
+
+  it('gives the speech cloud a small tail under its bottom edge, turned to point down at the Ghost', () => {
+    const tail = ruleBody('\\.home-ghost-bubble::after');
+    expect(tail).toMatch(/content\s*:/);
+    expect(tail).toMatch(/position\s*:\s*absolute/);
+    expect(tail).toMatch(/top\s*:\s*100%/);
+    expect(tail).toMatch(/transform\s*:\s*rotate\(/);
   });
 });
 
@@ -320,5 +334,247 @@ describe('tab labels at 360 px (wallet-ghost-polish 9.6)', () => {
     const stack = iconPx + gapPx + labelRem * 16 * lineHeight + 2 * padPx;
     expect(stack).toBeLessThanOrEqual(Number.parseFloat(token('tab-bar-height')));
     expect(Number.parseFloat(token('target-min'))).toBeGreaterThanOrEqual(44);
+  });
+});
+
+describe('global form, pill, long-text and button rules at 360 px (wallet-ghost-polish 10.2)', () => {
+  /** Declarations of every rule whose selector list includes `selector` exactly, such as `.field` or `.pill`. */
+  function declsOf(selector: string): string {
+    const rule = /([^{}]+)\{([^}]*)\}/g;
+    return [...css.matchAll(rule)]
+      .filter((m) => (m[1] as string).split(',').map((s) => s.trim()).includes(selector))
+      .map((m) => m[2] as string)
+      .join('\n');
+  }
+
+  it('lays each form field out as a column, so the label sits above its input', () => {
+    const field = declsOf('.field');
+    expect(field).toMatch(/display\s*:\s*flex\s*;/);
+    expect(field).toMatch(/flex-direction\s*:\s*column\s*;/);
+    expect(field).toMatch(/gap\s*:\s*var\(--space-\d\)\s*;/);
+    // The width of a 360 px phone minus the shell and card padding on both sides is 296 px, so a column fits.
+    expect(declsOf('.sheet .field')).toMatch(/flex-direction\s*:\s*column/);
+  });
+
+  it.each(['.pill', '.tab-pill', '.home-tile-tag', '.owner-row-pill'])(
+    'keeps the %s pill from shrinking in a row, so its text does not wrap',
+    (selector) => {
+      expect(declsOf(selector)).toMatch(/(?:^|;|\s)flex\s*:\s*none\s*;/);
+      expect(declsOf(selector)).not.toMatch(/white-space\s*:\s*nowrap/);
+    },
+  );
+
+  it('makes a card button span the full card width', () => {
+    expect(declsOf('.card-button')).toMatch(/(?:^|;|\s)width\s*:\s*100%\s*;/);
+  });
+
+  it('stacks a card action column with one button gap token between the buttons', () => {
+    const actions = declsOf('.agent-actions');
+    expect(actions).toMatch(/flex-direction\s*:\s*column/);
+    expect(actions).toMatch(/gap\s*:\s*var\(--gap-button\)\s*;/);
+    expect(token('gap-button')).toBe('var(--space-2)');
+  });
+
+  it('spaces every card list with one gap token, defined once', () => {
+    expect(css.match(/--gap-card\s*:/g)).toHaveLength(1);
+    expect(token('gap-card')).toBe('var(--space-3)');
+    for (const selector of ['.agent-list', '.connect-stack', '.home-tiles']) {
+      expect(declsOf(selector)).toMatch(/(?:^|;|\s)gap\s*:\s*var\(--gap-card\)\s*;/);
+    }
+  });
+});
+
+describe('Scan screen layout at 360 px (wallet-ghost-polish 10.3)', () => {
+  /** Body of every rule whose selector is exactly `selector` (a regex source string). Comments are already stripped. */
+  function bodyOf(selector: string): string {
+    const rule = new RegExp(`(?:^|[{}])\\s*${selector}\\s*\\{([^}]*)\\}`, 'g');
+    return [...css.matchAll(rule)].map((m) => m[1] as string).join('\n');
+  }
+
+  it('centers the idle Ghost as a full-width block above the title', () => {
+    const block = bodyOf('\\.scan-ghost');
+    expect(block).toMatch(/display\s*:\s*flex\s*;/);
+    expect(block).toMatch(/justify-content\s*:\s*center\s*;/);
+    expect(block).toMatch(/width\s*:\s*100%\s*;/);
+    expect(bodyOf('\\.scan-ghost\\s*>\\s*\\.ghost')).toMatch(/flex\s*:\s*0\s+0\s+auto\s*;/);
+  });
+
+  it('keeps the Ghost at its fixed 96 px width', () => {
+    expect(bodyOf('\\.ghost')).toMatch(/width\s*:\s*96px\s*;/);
+  });
+
+  it('makes the Open button span the full width of its card', () => {
+    expect(bodyOf('\\.card-button')).toMatch(/width\s*:\s*100%\s*;/);
+    expect(bodyOf('\\.card-v2')).toMatch(/flex-direction\s*:\s*column\s*;/);
+  });
+});
+
+describe('Requests screen cards at 360 px (wallet-ghost-polish 10.4)', () => {
+  /** Declarations of every rule whose selector list includes `selector` exactly, such as `.card-button`. */
+  function declsOf(selector: string): string {
+    const rule = /([^{}]+)\{([^}]*)\}/g;
+    return [...css.matchAll(rule)]
+      .filter((m) => (m[1] as string).split(',').map((s) => s.trim()).includes(selector))
+      .map((m) => m[2] as string)
+      .join('\n');
+  }
+
+  it('makes every card action button span the card width, so each is 100% wide at 360 px', () => {
+    expect(declsOf('.card-button')).toMatch(/(?:^|;|\s)width\s*:\s*100%\s*;/);
+  });
+
+  it('stacks the Requests card actions in one column with the button gap between them', () => {
+    const actions = declsOf('.request-card .actions');
+    expect(actions).toMatch(/flex-direction\s*:\s*column\s*;/);
+    expect(actions).toMatch(/gap\s*:\s*var\(--gap-button\)\s*;/);
+  });
+});
+
+describe('Agents screen layout at 360 px (wallet-ghost-polish 10.5)', () => {
+  /** Declarations of every rule whose selector list includes `selector` exactly, such as `.card-button`. */
+  function declsOf(selector: string): string {
+    const rule = /([^{}]+)\{([^}]*)\}/g;
+    return [...css.matchAll(rule)]
+      .filter((m) => (m[1] as string).split(',').map((s) => s.trim()).includes(selector))
+      .map((m) => m[2] as string)
+      .join('\n');
+  }
+
+  /** The font size of the rules for `selector`, in rem. NaN when the rules set none. */
+  function remOf(selector: string): number {
+    return Number(/font-size\s*:\s*([\d.]+)rem/.exec(declsOf(selector))?.[1]);
+  }
+
+  it('makes a card button span the full card width, so it is 100% wide at 360 px', () => {
+    expect(declsOf('.card-button')).toMatch(/(?:^|;|\s)width\s*:\s*100%\s*;/);
+  });
+
+  it('sets the shop origin font smaller than the card title font', () => {
+    const origin = remOf('.agent-origin');
+    const title = remOf('.agent-title');
+    expect(origin).toBeGreaterThan(0);
+    expect(title).toBeGreaterThan(0);
+    expect(origin).toBeLessThan(title);
+  });
+
+  it('sets the shop origin in the muted text color', () => {
+    expect(declsOf('.agent-origin')).toMatch(/color\s*:\s*var\(--color-text-muted\)\s*;/);
+  });
+
+  it('puts one section gap between "Connect an agent" and the first card', () => {
+    expect(token('gap-section')).toBe('var(--space-4)');
+    expect(declsOf('.agent-list')).toMatch(/margin-top\s*:\s*var\(--gap-section\)\s*;/);
+  });
+
+  it('keeps the taken-back list tighter: a card gap above it and a small gap between its parts', () => {
+    const list = declsOf('.taken-back-list');
+    expect(list).toMatch(/margin-top\s*:\s*var\(--gap-card\)\s*;/);
+    expect(list).toMatch(/gap\s*:\s*var\(--space-1\)\s*;/);
+  });
+});
+
+describe('Settings screen layout at 360 px (wallet-ghost-polish 10.6)', () => {
+  /** Declarations of every rule whose selector list includes `selector` exactly, such as `.host-row`. */
+  function declsOf(selector: string): string {
+    const rule = /([^{}]+)\{([^}]*)\}/g;
+    return [...css.matchAll(rule)]
+      .filter((m) => (m[1] as string).split(',').map((s) => s.trim()).includes(selector))
+      .map((m) => m[2] as string)
+      .join('\n');
+  }
+
+  it('stacks the Security and Allowed hosts cards in one column with the card gap token', () => {
+    expect(declsOf('.settings-stack')).toMatch(/flex-direction\s*:\s*column\s*;/);
+    expect(declsOf('.settings-stack')).toMatch(/gap\s*:\s*var\(--gap-card\)\s*;/);
+  });
+
+  it('lays each host row out as a flex row with space-between, so Remove sits on the right at 360 px', () => {
+    const row = declsOf('.host-row');
+    expect(row).toMatch(/display\s*:\s*flex\s*;/);
+    expect(row).toMatch(/justify-content\s*:\s*space-between\s*;/);
+  });
+
+  it('keeps the Remove action a small text action: it is not 100% wide and does not shrink', () => {
+    const remove = declsOf('.host-remove');
+    expect(remove).not.toMatch(/(?:^|;|\s)width\s*:\s*100%/);
+    expect(remove).toMatch(/flex\s*:\s*none\s*;/);
+    expect(remove).toMatch(/background\s*:\s*none\s*;/);
+  });
+});
+
+describe('Agents buttons and Technical details label at 360 px (wallet-ghost-polish 11.1)', () => {
+  /** Declarations of every rule whose selector list includes `selector` exactly, such as `.list-actions`. */
+  function declsOf(selector: string): string {
+    const rule = /([^{}]+)\{([^}]*)\}/g;
+    return [...css.matchAll(rule)]
+      .filter((m) => (m[1] as string).split(',').map((s) => s.trim()).includes(selector))
+      .map((m) => m[2] as string)
+      .join('\n');
+  }
+
+  /** The font size of the rules for `selector`, in rem. NaN when the rules set none. */
+  function remOf(selector: string): number {
+    return Number(/font-size\s*:\s*([\d.]+)rem/.exec(declsOf(selector))?.[1]);
+  }
+
+  it('stacks the two list buttons in one column with the button gap token between them', () => {
+    const actions = declsOf('.list-actions');
+    expect(actions).toMatch(/display\s*:\s*flex\s*;/);
+    expect(actions).toMatch(/flex-direction\s*:\s*column\s*;/);
+    expect(actions).toMatch(/gap\s*:\s*var\(--gap-button\)\s*;/);
+    expect(declsOf('.card-button')).toMatch(/(?:^|;|\s)width\s*:\s*100%\s*;/);
+  });
+
+  it('sets the Revocation list label smaller than the card title, in the muted text color', () => {
+    const label = remOf('.muted-label');
+    const title = remOf('.agent-title');
+    expect(label).toBeGreaterThan(0);
+    expect(title).toBeGreaterThan(0);
+    expect(label).toBeLessThan(title);
+    expect(declsOf('.muted-label')).toMatch(/color\s*:\s*var\(--color-text-muted\)\s*;/);
+  });
+});
+
+describe('Reset the Wallet danger outline at 360 px (wallet-ghost-polish 11.2)', () => {
+  /** Declarations of every rule whose selector list includes `selector` exactly, such as `.button-danger-outline`. */
+  function declsOf(selector: string): string {
+    const rule = /([^{}]+)\{([^}]*)\}/g;
+    return [...css.matchAll(rule)]
+      .filter((m) => (m[1] as string).split(',').map((s) => s.trim()).includes(selector))
+      .map((m) => m[2] as string)
+      .join('\n');
+  }
+
+  it('gives the danger outline class a red border and red text, on a transparent background', () => {
+    const danger = declsOf('.button-danger-outline');
+    expect(danger).toMatch(/border\s*:\s*2px solid var\(--color-error\)\s*;/);
+    expect(danger).toMatch(/(?:^|;|\s)color\s*:\s*var\(--color-error\)\s*;/);
+    expect(danger).toMatch(/background\s*:\s*transparent\s*;/);
+  });
+
+  it('makes the danger outline class span the full width, so Reset the Wallet is 100% wide at 360 px', () => {
+    expect(declsOf('.button-danger-outline')).toMatch(/(?:^|;|\s)width\s*:\s*100%\s*;/);
+  });
+});
+
+describe('Delete all Wallet data confirm buttons at 360 px (wallet-ghost-polish 11.2)', () => {
+  /** Declarations of every rule whose selector list includes `selector` exactly, such as `.confirm-actions`. */
+  function declsOf(selector: string): string {
+    const rule = /([^{}]+)\{([^}]*)\}/g;
+    return [...css.matchAll(rule)]
+      .filter((m) => (m[1] as string).split(',').map((s) => s.trim()).includes(selector))
+      .map((m) => m[2] as string)
+      .join('\n');
+  }
+
+  it('stacks the confirm and cancel buttons in one column with the button gap token between them', () => {
+    const actions = declsOf('.confirm-actions');
+    expect(actions).toMatch(/display\s*:\s*flex\s*;/);
+    expect(actions).toMatch(/flex-direction\s*:\s*column\s*;/);
+    expect(actions).toMatch(/gap\s*:\s*var\(--gap-button\)\s*;/);
+  });
+
+  it('makes each confirm and cancel button span the card width, so both are 100% wide at 360 px', () => {
+    expect(declsOf('.card-button')).toMatch(/(?:^|;|\s)width\s*:\s*100%\s*;/);
   });
 });

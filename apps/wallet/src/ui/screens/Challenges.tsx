@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type JSX } from 'react';
+import { ownerFingerprint } from '@trick-or-trust/seal';
 import { useApp } from '../../app-context.js';
 import { approveChallenge, denyChallenge, expireChallenge, receiveChallenge } from '../../flows/challenge.js';
 import type { ChallengeError } from '../../flows/challenge.js';
@@ -14,8 +15,10 @@ import {
 } from '../challenge-inbox.js';
 import { challengeErrorMessage, relayFailureMessage } from '../challenge-errors.js';
 import { approvalsUi, errors, guardApproval, guardUi, labels, text } from '../messages.js';
+import { Ghost } from '../Ghost.js';
 import { PolicyNotice } from '../PolicyNotice.js';
 import { ProgressButton } from '../ProgressButton.js';
+import { reviewHash } from '../review-target.js';
 import { useFlow, type FlowOutcome } from '../useFlow.js';
 import {
   MandateFields,
@@ -26,6 +29,7 @@ import {
   type FieldConfirmations,
   type MandateFormValues,
 } from './MandateForm.js';
+import { shortFingerprint } from './home-tiles.js';
 import { ScreenFrame } from './ScreenFrame.js';
 
 /** The countdown refreshes four times a second, so it changes at least once per second. */
@@ -56,6 +60,13 @@ function remainingSeconds(expiresAt: number, now: number): number {
   return Math.max(0, Math.ceil((expiresAt - now) / 1000));
 }
 
+/** "4 min left" while a minute or more remains, otherwise "45 sec left". Never negative. */
+function timeLeftLabel(expiresAt: number, now: number): string {
+  const ms = Math.max(0, expiresAt - now);
+  if (ms < 60_000) return approvalsUi.timeLeftSeconds(String(Math.ceil(ms / 1000)));
+  return approvalsUi.timeLeftMinutes(String(Math.floor(ms / 60_000)));
+}
+
 function DecisionCard({
   item,
   now,
@@ -80,8 +91,27 @@ function DecisionCard({
   const [deliveryError, setDeliveryError] = useState<string | undefined>(undefined);
   const signed = useRef<ChallengeResponse | undefined>(undefined);
   const sending = useRef(false);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const [agentFingerprint, setAgentFingerprint] = useState<string | undefined>(undefined);
 
   const expired = now >= challenge.expiresAt;
+
+  // The agent's short fingerprint. A request from an agent shows the agent's DID; a Relay request shows its
+  // audience, which is the agent's DID too. A value that is not a DID gives the "unknown" text.
+  useEffect(() => {
+    let live = true;
+    void ownerFingerprint(item.agentDid ?? challenge.audience).then(
+      (r) => {
+        if (live) setAgentFingerprint(r.ok ? shortFingerprint(r.value) : undefined);
+      },
+      () => {
+        if (live) setAgentFingerprint(undefined);
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [item.agentDid, challenge.audience]);
 
   useEffect(() => {
     if (!requestsMandate) return undefined;
@@ -179,10 +209,31 @@ function DecisionCard({
     });
   };
 
+  /** Opens the approval request. A request without an approval link is already on this screen, so focus moves to it. */
+  const openRequest = (): void => {
+    if (item.relay === undefined) {
+      headingRef.current?.focus();
+      return;
+    }
+    window.location.hash = reviewHash(item);
+  };
+
   const title = `${approvalsUi.audience}: ${challenge.audience}`;
   return (
-    <article data-testid="challenge-card" aria-label={title}>
-      <h2>{text.challenge.title}</h2>
+    <article data-testid="challenge-card" aria-label={title} className="card-v2 request-card">
+      <div className="request-card-head">
+        <p className="request-card-agent" data-testid="request-agent">
+          {`${text.agents.agentWord} ${agentFingerprint ?? text.agents.unknownFingerprint}`}
+        </p>
+        {expired ? null : (
+          <span className="pill pill-muted" data-testid="request-time-left">
+            {timeLeftLabel(challenge.expiresAt, now)}
+          </span>
+        )}
+      </div>
+      <h2 ref={headingRef} tabIndex={-1}>
+        {text.challenge.title}
+      </h2>
       <dl>
         <dt>{approvalsUi.audience}</dt>
         <dd data-testid="challenge-audience">{challenge.audience}</dd>
@@ -248,7 +299,12 @@ function DecisionCard({
           {delivery === 'delivered' ? <p>{guardUi.approvalDelivered}</p> : null}
           {delivery === 'failed' ? <p role="alert">{deliveryError}</p> : null}
           {delivery === 'failed' && !expired ? (
-            <ProgressButton label={labels.retry} variant="secondary" onClick={() => void deliver()} />
+            <ProgressButton
+              label={labels.retry}
+              variant="secondary"
+              className="card-button"
+              onClick={() => void deliver()}
+            />
           ) : null}
         </div>
       ) : null}
@@ -259,28 +315,45 @@ function DecisionCard({
           {delivery === 'delivered' ? <p>{text.challenge.denyDelivered}</p> : null}
           {delivery === 'failed' ? <p role="alert">{deliveryError}</p> : null}
           {delivery === 'failed' && !expired ? (
-            <ProgressButton label={labels.retry} variant="secondary" onClick={() => void deliver()} />
+            <ProgressButton
+              label={labels.retry}
+              variant="secondary"
+              className="card-button"
+              onClick={() => void deliver()}
+            />
           ) : null}
         </div>
       ) : null}
       {decision === 'expired' ? <p role="alert">{errors.challenge.expired}</p> : null}
 
       <div className="actions">
+        <button type="button" className="btn-video-primary card-button" onClick={openRequest}>
+          {labels.openRequest}
+        </button>
         <ProgressButton
           label={labels.approve}
           busy={flow.running}
           disabled={approveDisabled}
+          className="card-button"
           onClick={flow.start}
         />
         <ProgressButton
           label={labels.deny}
           variant="secondary"
           disabled={flow.running || decision !== undefined}
+          className="card-button"
           onClick={deny}
         />
-        {flow.running ? <ProgressButton label={labels.cancel} variant="secondary" onClick={flow.cancel} /> : null}
+        {flow.running ? (
+          <ProgressButton label={labels.cancel} variant="secondary" className="card-button" onClick={flow.cancel} />
+        ) : null}
         {decision !== undefined ? (
-          <ProgressButton label={labels.close} variant="secondary" onClick={() => onClose(challenge.nonce)} />
+          <ProgressButton
+            label={labels.close}
+            variant="secondary"
+            className="card-button"
+            onClick={() => onClose(challenge.nonce)}
+          />
         ) : null}
       </div>
     </article>
@@ -339,15 +412,20 @@ export function Challenges(): JSX.Element {
   const shown = incoming.filter((i) => ready.has(i.challenge.nonce));
 
   return (
-    <ScreenFrame id="challenges" title={text.challenge.title}>
+    <ScreenFrame id="challenges" title={text.requests.title}>
+      <p>{text.requests.subtitle}</p>
       {mode === 'policy' ? <PolicyNotice /> : null}
-      <p>{text.challenge.intro}</p>
       {rejected.map((m, i) => (
         <p key={i} role="alert">
           {m}
         </p>
       ))}
-      {shown.length === 0 ? <p>{approvalsUi.empty}</p> : null}
+      {shown.length === 0 ? (
+        <section className="requests-empty" data-testid="requests-empty">
+          <Ghost state="idle" />
+          <p>{approvalsUi.empty}</p>
+        </section>
+      ) : null}
       {shown.map((item) => (
         <DecisionCard key={item.challenge.nonce} item={item} now={now} onClose={removeIncomingChallenge} />
       ))}

@@ -490,6 +490,200 @@
         "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
         "timestamp": 1796083138964
       }
+    ],
+    "10.1 Move the Home speech bubble to an absolute cloud above the Ghost": [
+      {
+        "executionId": "37d53926-0ddb-47de-9249-af245334831e",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796085066135
+      },
+      {
+        "executionId": "37d53926-0ddb-47de-9249-af245334831e",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796085070124
+      },
+      {
+        "executionId": "37d53926-0ddb-47de-9249-af245334831e",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796085292638
+      }
+    ],
+    "10.2 Apply the global form, pill, long-text and button rules": [
+      {
+        "executionId": "37d53926-0ddb-47de-9249-af245334831e",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796085066385
+      },
+      {
+        "executionId": "37d53926-0ddb-47de-9249-af245334831e",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796085293064
+      },
+      {
+        "executionId": "37d53926-0ddb-47de-9249-af245334831e",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796085688465
+      }
+    ],
+    "10.3 Polish the Scan screen": [
+      {
+        "executionId": "37d53926-0ddb-47de-9249-af245334831e",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796085066609
+      },
+      {
+        "executionId": "37d53926-0ddb-47de-9249-af245334831e",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796085688741
+      },
+      {
+        "executionId": "37d53926-0ddb-47de-9249-af245334831e",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796085897680
+      }
+    ],
+    "10.4 Polish the Requests screen": [
+      {
+        "executionId": "37d53926-0ddb-47de-9249-af245334831e",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796085066785
+      },
+      {
+        "executionId": "37d53926-0ddb-47de-9249-af245334831e",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796085898112
+      },
+      {
+        "executionId": "37d53926-0ddb-47de-9249-af245334831e",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796086249004
+      }
+    ],
+    "10.5 Polish the Agents screen": [
+      {
+        "executionId": "37d53926-0ddb-47de-9249-af245334831e",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796085066950
+      },
+      {
+        "executionId": "37d53926-0ddb-47de-9249-af245334831e",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796086249688
+      },
+      {
+        "executionId": "37d53926-0ddb-47de-9249-af245334831e",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796086450258
+      }
+    ],
+    "10.6 Polish the Settings screen": [
+      {
+        "executionId": "37d53926-0ddb-47de-9249-af245334831e",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796085067101
+      },
+      {
+        "executionId": "37d53926-0ddb-47de-9249-af245334831e",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796086450695
+      },
+      {
+        "executionId": "37d53926-0ddb-47de-9249-af245334831e",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796086735006
+      }
+    ],
+    "10.7 Checkpoint - 360 px checks and ensure all tests pass": [
+      {
+        "executionId": "37d53926-0ddb-47de-9249-af245334831e",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796085067269
+      },
+      {
+        "executionId": "37d53926-0ddb-47de-9249-af245334831e",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796086735597
+      },
+      {
+        "executionId": "37d53926-0ddb-47de-9249-af245334831e",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796087030018
+      }
+    ],
+    "10. Remaining screens polish": [
+      {
+        "executionId": "37d53926-0ddb-47de-9249-af245334831e",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796087030238
+      }
+    ],
+    "11.1 Polish the Agents buttons and the Technical details label": [
+      {
+        "executionId": "ed5d9dbf-0295-4a65-a703-63eace4c1917",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796087554358
+      },
+      {
+        "executionId": "ed5d9dbf-0295-4a65-a703-63eace4c1917",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796087555084
+      },
+      {
+        "executionId": "ed5d9dbf-0295-4a65-a703-63eace4c1917",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796087706513
+      }
+    ],
+    "11.2 Move \"Delete all Wallet data\" into its own card on Settings": [
+      {
+        "executionId": "ed5d9dbf-0295-4a65-a703-63eace4c1917",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796087554567
+      },
+      {
+        "executionId": "ed5d9dbf-0295-4a65-a703-63eace4c1917",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796087707185
+      },
+      {
+        "executionId": "ed5d9dbf-0295-4a65-a703-63eace4c1917",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796087904670
+      },
+      {
+        "executionId": "853ddf5e-bf90-4956-a06b-8301f5432906",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796088184657
+      },
+      {
+        "executionId": "853ddf5e-bf90-4956-a06b-8301f5432906",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796088368797
+      }
+    ],
+    "11.3 Checkpoint - 360 px checks and ensure all tests pass": [
+      {
+        "executionId": "ed5d9dbf-0295-4a65-a703-63eace4c1917",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796087554790
+      },
+      {
+        "executionId": "ed5d9dbf-0295-4a65-a703-63eace4c1917",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796087904974
+      },
+      {
+        "executionId": "ed5d9dbf-0295-4a65-a703-63eace4c1917",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796088079952
+      }
+    ],
+    "11. Final touches": [
+      {
+        "executionId": "ed5d9dbf-0295-4a65-a703-63eace4c1917",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796088080220
+      }
     ]
   }
 }

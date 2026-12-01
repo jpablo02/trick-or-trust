@@ -362,7 +362,7 @@ describe('no horizontal overflow at 360 px (Requirement 14.1)', () => {
     }
   });
 
-  it('keeps the Home speech button beside the Ghost at 360 px: the row wraps and the button is not absolute', async () => {
+  it('keeps the Home speech cloud above the Ghost at 360 px: both sit in the header row, and the cloud is absolute and inside the screen', async () => {
     const rig = makeUiRig(true);
     await setUpOwner(rig);
     window.innerWidth = 360;
@@ -380,8 +380,17 @@ describe('no horizontal overflow at 360 px (Requirement 14.1)', () => {
     const css = readFileSync(join(process.cwd(), 'src', 'ui', 'theme.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     const rowRule = /(?:^|[{}])\s*\.home-ghost\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
     expect(rowRule).toMatch(/display\s*:\s*flex/);
-    expect(rowRule).toMatch(/flex-wrap\s*:\s*wrap/);
+    expect(rowRule).toMatch(/justify-content\s*:\s*center/);
+    expect(rowRule).toMatch(/position\s*:\s*relative/);
     const bubbleRule = /(?:^|[{}])\s*\.home-ghost-bubble\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
-    expect(bubbleRule).not.toMatch(/position\s*:\s*absolute/);
+    expect(bubbleRule).toMatch(/position\s*:\s*absolute/);
+    const left = Number(/left\s*:\s*calc\(50%\s*\+\s*(\d+)px\)/.exec(bubbleRule)?.[1]);
+    const maxWidth = Number(/max-width\s*:\s*(\d+)px/.exec(bubbleRule)?.[1]);
+    expect(maxWidth).toBeLessThanOrEqual(120);
+    expect(bubbleRule).toMatch(/font-size\s*:\s*0\.75rem/);
+    // The screen content is 360 px minus the 16 px shell padding on each side. The cloud's right edge sits at
+    // 50% + the px offset + max-width, so the offset plus the max-width must fit in half the content width.
+    const contentWidth = 360 - 2 * 16;
+    expect(left + maxWidth).toBeLessThanOrEqual(contentWidth / 2);
   });
 });

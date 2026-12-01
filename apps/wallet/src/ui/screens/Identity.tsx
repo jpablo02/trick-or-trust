@@ -1,6 +1,5 @@
 import { useEffect, useState, type JSX, type MouseEvent } from 'react';
 import { formatUsdc, ownerFingerprint, type Did } from '@trick-or-trust/seal';
-import { buildApprovalLink } from '@trick-or-trust/guard/wire';
 import { useApp } from '../../app-context.js';
 import { isExpired } from '../../flows/challenge.js';
 import { loadRevocationState } from '../../flows/revocation.js';
@@ -11,6 +10,7 @@ import { Ghost } from '../Ghost.js';
 import { useInstallPrompt } from '../InstallButton.js';
 import { PolicyNotice } from '../PolicyNotice.js';
 import { ProgressButton } from '../ProgressButton.js';
+import { reviewHash } from '../review-target.js';
 import { routeHash } from '../router.js';
 import { computeHomeTiles, shortFingerprint, UNKNOWN_HOME_TILES, type HomeTiles } from './home-tiles.js';
 
@@ -50,16 +50,6 @@ async function decidedNonces(
 }
 
 /**
- * Hash that Review opens. A request that came through a Relay opens the approval route, which fetches it
- * again. A request from a QR code or channel has no approval link, so Review opens the Requests tab.
- */
-function reviewHash(item: IncomingChallenge): string {
-  if (item.relay === undefined) return routeHash('challenges');
-  const link = buildApprovalLink(window.location.href, { relay: item.relay.origin, id: item.relay.id });
-  return new URL(link).hash;
-}
-
-/**
  * Status card under the slogan (wallet-ghost-polish 8.2). Gray dot when nothing waits. With one or more
  * pending requests: an orange pulsing dot, an orange border and a Review button for the first one.
  */
@@ -86,7 +76,7 @@ function HomeStatus({ waiting }: { waiting: readonly IncomingChallenge[] }): JSX
       {first !== undefined ? (
         <button
           type="button"
-          className="btn-video-primary home-status-review"
+          className="btn-video-primary home-status-review card-button"
           onClick={() => {
             window.location.hash = reviewHash(first);
           }}

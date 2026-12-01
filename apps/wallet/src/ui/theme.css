@@ -30,6 +30,13 @@
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
+  /* Room above the Home Ghost for the speech cloud (wallet-ghost-polish 10.1). */
+  --space-5: 56px;
+  /* One gap between cards in a list, and one gap between buttons stacked inside a card (wallet-ghost-polish 10.2). */
+  --gap-card: var(--space-3);
+  --gap-button: var(--space-2);
+  /* Space between a section's action (such as "Connect an agent") and the first card (wallet-ghost-polish 10.5). */
+  --gap-section: var(--space-4);
   --radius: 14px;
 
   /* Video design tokens */
@@ -229,6 +236,63 @@ textarea {
   border: 1px solid var(--color-positive);
 }
 
+/* A button inside a card spans the full card width (wallet-ghost-polish 10.2). */
+.card-button {
+  width: 100%;
+}
+
+/* Requests cards (wallet-ghost-polish 10.4): the header row holds the agent and the time left. The actions
+   stack, each full width, with one gap between them. */
+.request-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.request-card-agent {
+  margin: 0;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.request-card .actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-button);
+}
+
+/* The empty Requests list: the idle Ghost centered above the quiet text. */
+.requests-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  text-align: center;
+}
+
+/* The Scan header: the idle Ghost is a centered block above the title (wallet-ghost-polish 10.3). */
+.scan-ghost {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  padding-top: var(--space-4);
+}
+
+.scan-ghost > .ghost {
+  flex: 0 0 auto;
+}
+
+/* Form fields: the label sits above its input, never beside it (wallet-ghost-polish 10.2). */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
 .card-dimmed {
   opacity: 0.6;
 }
@@ -328,7 +392,9 @@ textarea {
   background: var(--color-text-muted);
 }
 
+/* A pill never shrinks, so its text never wraps inside a row (wallet-ghost-polish 10.2). */
 .pill {
+  flex: none;
   display: inline-flex;
   align-items: center;
   align-self: flex-start;
@@ -377,6 +443,7 @@ textarea {
 
 /* The pill sits behind the icon and label of the current tab. It is a column: icon on top, label below. */
 .tab-pill {
+  flex: none;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -570,7 +637,7 @@ textarea {
 .connect-stack {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--gap-card);
 }
 
 .connect-stack > .btn-primary {
@@ -676,7 +743,7 @@ textarea {
 .agent-older {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--gap-card);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -688,11 +755,14 @@ textarea {
   gap: var(--space-2);
 }
 
+/* The status pill keeps its width, so "connected" stays on one line beside the fingerprint (wallet-ghost-polish 10.5). */
 .agent-head .pill {
+  flex: none;
   margin-left: auto;
 }
 
 .agent-title {
+  min-width: 0;
   margin: 0;
   font-size: 1rem;
   font-weight: 700;
@@ -723,6 +793,14 @@ textarea {
   overflow-wrap: anywhere;
 }
 
+/* The shop origin sits on its own line under "Spending limits", smaller and muted than the card title (wallet-ghost-polish 10.5). */
+.agent-origin {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
 .agent-limits-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -740,10 +818,22 @@ textarea {
   font-weight: 700;
 }
 
+/* The card's action buttons stack, each full width, with one gap between them. */
 .agent-actions {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+  flex-direction: column;
+  gap: var(--gap-button);
+}
+
+/* The first card sits one section gap below "Connect an agent" (wallet-ghost-polish 10.5). */
+.agent-list {
+  margin-top: var(--gap-section);
+}
+
+/* The taken-back list is tighter than a card: a card gap above it and a small gap between its parts (wallet-ghost-polish 10.5). */
+.taken-back-list {
+  gap: var(--space-1);
+  margin-top: var(--gap-card);
 }
 
 .agent-details {
@@ -756,6 +846,20 @@ textarea {
   display: flex;
   align-items: center;
   cursor: pointer;
+}
+
+/* A small muted label, such as "Revocation list" inside Technical details. It is smaller than the card title (wallet-ghost-polish 11.1). */
+.muted-label {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
+/* The two list buttons under the list text stack in one column with the standard button gap (wallet-ghost-polish 11.1). */
+.list-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-button);
 }
 
 .list-text {
@@ -1268,39 +1372,55 @@ textarea {
   width: 100%;
 }
 
-/* ---- Home header (wallet-ghost-polish 8.1, 9.1). The Ghost and its speech button sit in one row, with room
-   above the Ghost. The row wraps when it is too narrow, so the button then sits below the Ghost. Flex items
-   never overlap, so the button never covers the Ghost's face. The button is a real button with no motion. ---- */
+/* ---- Home header (wallet-ghost-polish 8.1, 9.1, 10.1). The Ghost is centered in the header row, with room above
+   it. The speech cloud is absolutely positioned, so it takes no layout space and the Ghost stays centered.
+   The cloud starts 40 px right of the Ghost's center. The Ghost body reaches about 34 px right of center, so the
+   cloud never covers the face. The cloud sits above the Ghost's top edge. It is a real button with no motion. ---- */
 .home-ghost {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: var(--space-3);
   width: 100%;
   margin-inline: auto;
-  padding-top: var(--space-4);
+  padding-top: var(--space-5);
 }
 
 .home-ghost > .ghost {
   flex: 0 0 auto;
 }
 
+/* The speech cloud: a rounded card with an accent border. Its text wraps inside the 120 px width. */
 .home-ghost-bubble {
+  position: absolute;
+  top: 0;
+  left: calc(50% + 40px);
   width: max-content;
-  max-width: 10rem;
+  max-width: 120px;
   min-height: var(--target-min);
   margin: 0;
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--color-accent);
   border-radius: var(--radius);
-  background: var(--color-surface-raised);
+  background: var(--color-card);
   color: var(--color-text);
   font-family: inherit;
-  font-size: 0.85rem;
+  font-size: 0.75rem;
   line-height: 1.3;
   text-align: left;
   cursor: pointer;
+}
+
+/* The tail: a small triangle under the cloud, turned to point down-left at the Ghost. */
+.home-ghost-bubble::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: var(--space-3);
+  border: 7px solid transparent;
+  border-top-color: var(--color-accent);
+  transform: rotate(25deg);
+  transform-origin: 50% 0;
 }
 
 .home-ghost-bubble-accent {
@@ -1392,10 +1512,6 @@ textarea {
   }
 }
 
-.home-status-review {
-  align-self: flex-start;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .home-status-dot--waiting {
     animation: none;
@@ -1407,7 +1523,7 @@ textarea {
 .home-tiles {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--space-3);
+  gap: var(--gap-card);
   margin-top: var(--space-3);
 }
 
@@ -1503,6 +1619,7 @@ textarea {
 }
 
 .home-tile-tag {
+  flex: none;
   display: inline-block;
   padding: 0 var(--space-2);
   border: 1px solid var(--color-accent);
@@ -1680,4 +1797,73 @@ textarea {
   text-align: center;
   font-size: 0.85rem;
   color: var(--color-text-muted);
+}
+
+/* ---- Settings screen (wallet-ghost-polish 10.6) ---- */
+/* The Security and Allowed hosts cards sit one card gap apart. */
+.settings-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-card);
+}
+
+.settings-label {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
+.settings-mode {
+  margin: 0;
+  font-weight: 700;
+}
+
+/* Each host is a row: the host text on the left, the small Remove text action on the right. */
+.host-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-button);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.host-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.host-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Remove is a text action, not a card button: no fill or border, accent text, and it keeps its own width. */
+.host-remove {
+  flex: none;
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* "Reset the Wallet": a full-width card button with a red outline and red text on a transparent background (wallet-ghost-polish 11.2).
+   Declared after .btn-primary and .btn-secondary so it wins over their fill. */
+.button-danger-outline {
+  width: 100%;
+  background: transparent;
+  border: 2px solid var(--color-error);
+  color: var(--color-error);
+}
+
+/* The confirm and cancel buttons of "Delete all Wallet data" stack in one column with the standard button gap (wallet-ghost-polish 11.2). */
+.confirm-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-button);
 }

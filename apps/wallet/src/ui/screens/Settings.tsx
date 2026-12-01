@@ -147,81 +147,119 @@ export function Settings(): JSX.Element {
 
   return (
     <ScreenFrame id="settings" title={text.settings.title}>
-      <h2>{text.settings.unlockMode}</h2>
-      <p data-testid="unlock-mode">
-        {mode === 'prf' ? labels.unlockMode.prf : mode === 'policy' ? labels.unlockMode.policy : ''}
-      </p>
-      {mode === 'prf' ? <p>{explanations.unlockModePrf}</p> : null}
-      {mode === 'policy' ? <p>{explanations.unlockModePolicy}</p> : null}
-      {mode === 'prf' ? <PrfLossNotice /> : null}
-      {mode !== undefined ? (
-        <ProgressButton label={labels.testUnlock} variant="secondary" busy={testing} onClick={() => void testUnlock()} />
-      ) : null}
-      {unlockMessage !== undefined ? (
-        <p role={unlockMessage.ok ? 'status' : 'alert'} data-testid="unlock-message">
-          {unlockMessage.text}
-        </p>
-      ) : null}
+      <div className="settings-stack">
+        <section className="card-v2" aria-labelledby="settings-security-title" data-testid="settings-security">
+          <h2 id="settings-security-title" className="agent-title">
+            {text.settings.security}
+          </h2>
+          <p className="settings-label">{text.settings.unlockMode}</p>
+          <p data-testid="unlock-mode" className="settings-mode">
+            {mode === 'prf' ? labels.unlockMode.prf : mode === 'policy' ? labels.unlockMode.policy : ''}
+          </p>
+          {mode === 'prf' ? <p>{explanations.unlockModePrf}</p> : null}
+          {mode === 'policy' ? <p>{explanations.unlockModePolicy}</p> : null}
+          {mode === 'prf' ? <PrfLossNotice /> : null}
+          {mode !== undefined ? (
+            <ProgressButton
+              label={labels.testUnlock}
+              variant="secondary"
+              className="card-button"
+              busy={testing}
+              onClick={() => void testUnlock()}
+            />
+          ) : null}
+          {unlockMessage !== undefined ? (
+            <p role={unlockMessage.ok ? 'status' : 'alert'} data-testid="unlock-message">
+              {unlockMessage.text}
+            </p>
+          ) : null}
+        </section>
 
-      <h2>{text.settings.hosts}</h2>
-      <p>{explanations.hostsHelp}</p>
-      {hosts.length === 0 ? <p>{text.settings.hostsEmpty}</p> : null}
-      <ul data-testid="host-list">
-        {hosts.map((host) => (
-          <li key={host}>
-            <span>{host}</span>{' '}
-            <button
-              type="button"
-              className="btn btn-secondary"
-              aria-label={`${labels.removeHost}: ${host}`}
-              onClick={() => void removeHost(host)}
-            >
-              {labels.removeHost}
-            </button>
-          </li>
-        ))}
-      </ul>
-      <label>
-        {labels.hostField}
-        <input
-          type="text"
-          value={hostInput}
-          autoComplete="off"
-          autoCapitalize="none"
-          spellCheck={false}
-          onChange={(e) => setHostInput(e.target.value)}
-        />
-      </label>
-      <ProgressButton label={labels.addHost} onClick={() => void addHost()} />
-      {hostError !== undefined ? (
-        <p role="alert" data-testid="host-error">
-          {hostError}
-        </p>
-      ) : null}
+        <section className="card-v2" aria-labelledby="settings-hosts-title" data-testid="settings-hosts">
+          <h2 id="settings-hosts-title" className="agent-title">
+            {text.settings.hosts}
+          </h2>
+          <p>{explanations.hostsHelp}</p>
+          {hosts.length === 0 ? <p>{text.settings.hostsEmpty}</p> : null}
+          <ul data-testid="host-list" className="host-list">
+            {hosts.map((host) => (
+              <li key={host} className="host-row">
+                <span className="host-text">{host}</span>
+                <button
+                  type="button"
+                  className="host-remove"
+                  aria-label={`${labels.removeHost}: ${host}`}
+                  onClick={() => void removeHost(host)}
+                >
+                  {labels.removeHost}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <label className="field">
+            {labels.hostField}
+            <input
+              type="text"
+              value={hostInput}
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              onChange={(e) => setHostInput(e.target.value)}
+            />
+          </label>
+          <ProgressButton label={labels.addHost} className="card-button" onClick={() => void addHost()} />
+          {hostError !== undefined ? (
+            <p role="alert" data-testid="host-error">
+              {hostError}
+            </p>
+          ) : null}
+        </section>
 
-      <h2>{text.settings.resetTitle}</h2>
-      {cannotUnlock ? <p role="alert">{errors.unlock.cannotUnlock}</p> : null}
-      {confirming ? (
-        <div role="alertdialog" aria-label={text.settings.resetTitle} data-testid="reset-confirm">
-          <p>{text.settings.resetConfirm}</p>
-          <ProgressButton label={labels.confirmReset} busy={deleting} onClick={() => void confirmReset()} />
-          <ProgressButton label={labels.cancel} variant="secondary" disabled={deleting} onClick={cancelReset} />
-        </div>
-      ) : (
-        <ProgressButton
-          label={labels.reset}
-          variant={cannotUnlock ? 'primary' : 'secondary'}
-          onClick={() => {
-            setResetMessage(undefined);
-            setConfirming(true);
-          }}
-        />
-      )}
-      {resetMessage !== undefined ? (
-        <p role={resetMessage.ok ? 'status' : 'alert'} data-testid="reset-message">
-          {resetMessage.text}
-        </p>
-      ) : null}
+        {cannotUnlock ? <p role="alert">{errors.unlock.cannotUnlock}</p> : null}
+
+        <section className="card-v2" aria-labelledby="settings-delete-title" data-testid="settings-delete">
+          <h2 id="settings-delete-title" className="agent-title">
+            {text.settings.resetTitle}
+          </h2>
+          {confirming ? null : <p>{text.settings.resetConfirm}</p>}
+          {confirming ? null : (
+            <ProgressButton
+              label={labels.reset}
+              variant={cannotUnlock ? 'primary' : 'secondary'}
+              className="card-button button-danger-outline"
+              onClick={() => {
+                setResetMessage(undefined);
+                setConfirming(true);
+              }}
+            />
+          )}
+          {confirming ? (
+            <div role="alertdialog" aria-label={text.settings.resetTitle} data-testid="reset-confirm">
+              <p>{text.settings.resetConfirm}</p>
+              <div className="confirm-actions">
+                <ProgressButton
+                  label={labels.confirmReset}
+                  className="card-button"
+                  busy={deleting}
+                  onClick={() => void confirmReset()}
+                />
+                <ProgressButton
+                  label={labels.cancel}
+                  variant="secondary"
+                  className="card-button"
+                  disabled={deleting}
+                  onClick={cancelReset}
+                />
+              </div>
+            </div>
+          ) : null}
+          {resetMessage !== undefined ? (
+            <p role={resetMessage.ok ? 'status' : 'alert'} data-testid="reset-message">
+              {resetMessage.text}
+            </p>
+          ) : null}
+        </section>
+      </div>
     </ScreenFrame>
   );
 }

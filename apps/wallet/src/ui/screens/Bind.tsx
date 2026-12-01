@@ -189,7 +189,7 @@ export function Bind(): JSX.Element {
               void check(pasted);
             }}
           >
-            <label>
+            <label className="field">
               {bindScreen.agentField}
               <input
                 type="text"

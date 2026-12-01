@@ -43,12 +43,13 @@ export const labels = {
   pasteLink: 'Paste a link',
   signMandate: 'Sign the mandate',
   addHost: 'Add host',
-  removeHost: 'Remove host',
+  removeHost: 'Remove',
   hostField: 'Host address',
   startSetup: 'Create my key',
   testUnlock: 'Test unlock',
   linkField: 'Link or code',
-  openOffer: 'Open the offer',
+  openOffer: 'Open',
+  openRequest: 'Open',
   deleteCredential: 'Delete',
   confirmDelete: 'Yes, delete it',
   replaceCredential: 'Replace it',
@@ -175,6 +176,11 @@ export const text = {
     list: 'Your agents',
     listEmpty: 'No binding yet. Scan an agent QR code to start.',
   },
+  /** Requests screen header (wallet-ghost-polish 10.4). */
+  requests: {
+    title: 'Requests',
+    subtitle: 'Approvals your agent is waiting for.',
+  },
   challenge: {
     title: 'Is this really you?',
     intro: 'Someone asks to confirm that you are the owner.',
@@ -250,6 +256,7 @@ export const text = {
   },
   settings: {
     title: 'Settings',
+    security: 'Security',
     unlockMode: 'Unlock mode',
     hosts: 'Allowed hosts',
     hostsEmpty: 'No hosts yet. Add the Registry to begin.',
@@ -267,6 +274,7 @@ export const text = {
     back: 'Back online. Everything works again.',
   },
   scan: {
+    intro: 'Point your camera at the QR your agent shows in the terminal.',
     hint: 'Point the camera at the QR code.',
     cameraDenied: 'No camera here. Paste the link below instead.',
     pasteHelp: 'Paste the offer link or the agent binding text.',
@@ -301,8 +309,8 @@ export const explanations = {
   /** Requirement 2.11. At most 30 words. */
   policyModeNotice:
     'This device protects your key with a device check only, not with passkey encryption. Approve only things you recognize.',
-  unlockModePrf: 'Passkey encryption: your fingerprint or face is needed to open the key.',
-  unlockModePolicy: 'Device check only: this device asks for your fingerprint or face before each use.',
+  unlockModePrf: 'Your fingerprint or face is needed to open the key.',
+  unlockModePolicy: 'This device asks for your fingerprint or face before each use.',
   whyBinding: 'A binding tells others which agent works for you. Revoke it any time.',
   whyMandate: 'A mandate limits what an agent may do: who, how long and until when.',
   whyChallenge: 'Only you can approve with your passkey. A stolen chat account cannot.',
@@ -465,12 +473,15 @@ export const bindScreen = {
 
 /** Approvals screen and mandate limits form (task 18.4). Same word limits as `text`. */
 export const approvalsUi = {
-  empty: 'No requests waiting. It is quiet, like a haunted house.',
+  empty: "No requests waiting. It's quiet… like a haunted house.",
   audience: 'From',
   purpose: 'Purpose',
   noAction: 'Not stated',
   timeLeft: 'Time left',
   seconds: 'seconds',
+  /** Short time left on a request card, for example "4 min left" (wallet-ghost-polish 10.4). */
+  timeLeftMinutes: (n: string): string => `${n} min left`,
+  timeLeftSeconds: (n: string): string => `${n} sec left`,
   expiredNote: 'Expired. This request can no longer be approved.',
   confirmField: 'I checked this value',
   fieldInvalid: 'Check this field.',

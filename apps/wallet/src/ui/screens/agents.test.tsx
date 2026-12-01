@@ -1,14 +1,16 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { formatUsdc, PAYMENT_ACTION, type Did, type PaymentMandateLimits } from '@trick-or-trust/seal';
+import { formatUsdc, ownerFingerprint, PAYMENT_ACTION, type Did, type PaymentMandateLimits } from '@trick-or-trust/seal';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AppProvider, type AppServices } from '../../app-context.js';
 import { loadWalletConfig } from '../../config.js';
 import { loadRevocationState } from '../../flows/revocation.js';
 import { MemoryKeyStore } from '../../store/memory-store.js';
+import { generateTestKey } from '../../testing/keys.js';
 import type { UnlockGate, UnlockResult } from '../../unlock/gate.js';
 import { GrantLedger } from '../../unlock/grant-ledger.js';
-import { errors, labels, text } from '../messages.js';
+import { errors, labels, paymentUi, text } from '../messages.js';
 import { Agents } from './Agents.js';
+import { shortFingerprint } from './home-tiles.js';
 
 const holder = vi.hoisted(() => ({ store: undefined as unknown }));
 
@@ -322,5 +324,133 @@ describe('Agents screen', () => {
     await waitFor(() => expect(screen.queryByTestId('list-damaged')).toBeNull());
     expect((await loadRevocationState(store)).state).toBe('ready');
     expect(request).not.toHaveBeenCalled();
+  });
+});
+
+describe('Agents screen: fingerprints and card buttons (wallet-ghost-polish 10.2)', () => {
+  it('shows the short agent fingerprint in the card header, not the full one', async () => {
+    const key = await generateTestKey();
+    const agent = key.did as Did;
+    await setup({
+      seed: async (store) => {
+        await store.putBinding({ id: 'b-real', agentDid: agent, expiresAt: NOW + 5_000, credential: 'x', createdAt: 100 });
+      },
+    });
+    const fp = await ownerFingerprint(agent);
+    if (!fp.ok) throw new Error('no fingerprint for the test agent');
+    const short = shortFingerprint(fp.value);
+    expect(short.split('-')).toHaveLength(2);
+
+    const header = await waitFor(() => {
+      const found = screen.getAllByTestId('agent-fingerprint').find((el) => el.textContent === short);
+      if (found === undefined) throw new Error('the short fingerprint is not shown yet');
+      return found;
+    });
+    const agentCard = header.closest('[data-testid="agent-card"]') as HTMLElement;
+    expect(agentCard.textContent).not.toContain(fp.value);
+    expect(within(agentCard).getByTestId('agent-status').textContent).toBe(text.agents.pillConnected);
+  });
+
+  it('marks the connected card revoke button with the card-button class', async () => {
+    await setup();
+    const revoke = within(card(0)).getByRole('button', { name: labels.revoke });
+    expect(revoke.classList.contains('card-button')).toBe(true);
+  });
+});
+
+/** Adds a payment mandate for AGENT, so the first card shows its shop origin and Copy mandate. */
+async function seedPaymentMandate(store: MemoryKeyStore): Promise<void> {
+  await store.putMandate({ id: 'm-pay', agentDid: AGENT, limits: paymentLimits, expiresAt: NOW + 5_000, credential: 'x', createdAt: 5 });
+}
+
+describe('Agents screen: card header, origin and list layout (wallet-ghost-polish 10.5)', () => {
+  it('shows the short agent fingerprint, two groups, in the card header beside the status pill', async () => {
+    const key = await generateTestKey();
+    const agent = key.did as Did;
+    await setup({
+      seed: async (store) => {
+        await store.putBinding({ id: 'b-header', agentDid: agent, expiresAt: NOW + 5_000, credential: 'x', createdAt: 100 });
+      },
+    });
+    const fp = await ownerFingerprint(agent);
+    if (!fp.ok) throw new Error('no fingerprint for the test agent');
+    const short = shortFingerprint(fp.value);
+
+    const shown = await waitFor(() => {
+      const found = screen.getAllByTestId('agent-fingerprint').find((el) => el.textContent === short);
+      if (found === undefined) throw new Error('the short fingerprint is not shown yet');
+      return found;
+    });
+    expect(shown.textContent?.split('-')).toHaveLength(2);
+    const head = shown.closest('.agent-head') as HTMLElement;
+    expect(head).not.toBeNull();
+    expect(within(head).getByTestId('agent-status').textContent).toBe(text.agents.pillConnected);
+  });
+
+  it('shows the connected pill text on the connected card', async () => {
+    await setup();
+    const pill = within(card(0)).getByTestId('agent-status');
+    expect(pill.textContent).toBe(text.agents.pillConnected);
+    expect(pill.classList.contains('pill')).toBe(true);
+  });
+
+  it('puts the shop origin on its own line directly below the Spending limits heading', async () => {
+    await setup({ seed: seedPaymentMandate });
+    const limits = within(card(0)).getByTestId('agent-limits');
+    const title = within(limits).getByText(text.agents.limitsTitle);
+    const origin = within(limits).getByTestId('agent-origin');
+    expect(origin.textContent).toBe(paymentLimits.counterparty);
+    expect(origin.tagName).toBe('P');
+    expect(title.nextElementSibling).toBe(origin);
+    expect(origin.classList.contains('agent-origin')).toBe(true);
+  });
+
+  it('makes Take back access and Copy mandate full-width card buttons inside the card actions', async () => {
+    await setup({ seed: seedPaymentMandate });
+    const actions = card(0).querySelector('.agent-actions') as HTMLElement;
+    expect(actions).not.toBeNull();
+    const revoke = within(actions).getByRole('button', { name: labels.revoke });
+    const copy = within(actions).getByRole('button', { name: paymentUi.copyMandate });
+    expect(revoke.classList.contains('card-button')).toBe(true);
+    expect(copy.classList.contains('card-button')).toBe(true);
+  });
+
+  it('uses the card title class for the Taken-back list heading', async () => {
+    await setup();
+    const heading = screen.getByRole('heading', { name: text.agents.listHeading });
+    const cardTitle = within(card(0)).getByRole('heading', { level: 2 });
+    expect(heading.classList.contains('agent-title')).toBe(true);
+    expect(cardTitle.classList.contains('agent-title')).toBe(true);
+  });
+});
+
+describe('Agents screen: buttons and the Technical details label (wallet-ghost-polish 11.1)', () => {
+  it('makes "Connect an agent" a full-width card button and keeps its text', async () => {
+    await setup();
+    const connect = screen.getByRole('button', { name: labels.bindNewAgent });
+    expect(connect.textContent).toBe(labels.bindNewAgent);
+    expect(connect.classList.contains('card-button')).toBe(true);
+  });
+
+  it('stacks "Copy the list" and "Export the list" in one column inside Technical details', async () => {
+    await setup();
+    const details = screen.getByTestId('technical-details');
+    const copy = within(details).getByRole('button', { name: labels.copyList });
+    const exportBtn = within(details).getByRole('button', { name: labels.exportList });
+    const column = copy.parentElement as HTMLElement;
+    expect(column.classList.contains('list-actions')).toBe(true);
+    expect(exportBtn.parentElement).toBe(column);
+    expect(copy.compareDocumentPosition(exportBtn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeGreaterThan(0);
+    expect(copy.classList.contains('card-button')).toBe(true);
+    expect(exportBtn.classList.contains('card-button')).toBe(true);
+  });
+
+  it('shows "Revocation list" as a muted label inside Technical details, not as a heading', async () => {
+    await setup();
+    const details = screen.getByTestId('technical-details');
+    const label = within(details).getByText(text.revocation.listTitle);
+    expect(label.tagName).toBe('P');
+    expect(label.classList.contains('muted-label')).toBe(true);
+    expect(within(details).queryByRole('heading', { name: text.revocation.listTitle })).toBeNull();
   });
 });

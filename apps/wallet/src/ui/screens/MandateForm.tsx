@@ -378,7 +378,7 @@ export function MandateOffer({ onDelivered }: { onDelivered?: () => void }): JSX
           }}
         >
           <p>{paymentUi.offerIntro}</p>
-          <label>
+          <label className="field">
             {paymentUi.offerField}
             <input
               type="text"
