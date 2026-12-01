@@ -8,15 +8,18 @@ export function ScreenFrame({
   id,
   title,
   lead,
+  className,
   children,
 }: {
   id: string;
   title: string;
   lead?: ReactNode;
+  /** Extra class names for the screen wrapper. Omitted by default. */
+  className?: string;
   children?: ReactNode;
 }): JSX.Element {
   return (
-    <section data-testid={`screen-${id}`} aria-labelledby={`screen-${id}-title`}>
+    <section data-testid={`screen-${id}`} aria-labelledby={`screen-${id}-title`} className={className}>
       {lead}
       <h1 id={`screen-${id}-title`}>{title}</h1>
       {children}

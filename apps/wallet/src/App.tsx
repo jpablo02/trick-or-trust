@@ -121,8 +121,8 @@ function Shell(): JSX.Element {
         </main>
       </div>
       <div className="shell-host">
-        {/* Home has its own install strip, so the large button is not rendered there. */}
-        <InstallButton suppressed={active === 'identity'} />
+        {/* Home has its own install strip, and the first-run setup has its own install line, so the large button is not rendered on either. */}
+        <InstallButton suppressed={active === 'identity' || active === 'onboarding'} />
       </div>
     </>
   );

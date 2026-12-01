@@ -82,6 +82,16 @@ export const text = {
   setup: {
     title: 'Welcome, friendly ghost!',
     intro: 'Let us make your key and protect it with your fingerprint or face.',
+    /** Speech cloud above the Ghost on the first-run screen (wallet-ghost-polish 12.1). */
+    bubble: "Hi boss! I'm your agent's bodyguard.",
+    /** Speech cloud while the setup runs (wallet-ghost-polish 12.3). */
+    bubbleWaiting: 'Touch the sensor, boss.',
+    /** Speech cloud once the key is ready (wallet-ghost-polish 12.3). */
+    bubbleDone: "Key's safe. Let's get to work.",
+    /** Muted line under "Create my key". The install part shows only when the browser can install the app. */
+    keyNote: 'Your key never leaves this phone',
+    noteSeparator: ' \u00B7 ',
+    installAction: 'Install the app',
     checking: 'Checking your device...',
     registering: 'Waiting for your passkey...',
     saving: 'Tucking your key away safely...',
@@ -651,4 +661,35 @@ export const ghostBubble = {
     "Blocked. Didn't even ruffle my hair… oh wait, I'm bald.",
   ],
   delivered: ["Express service. I'm a machine.", 'Approved in style. As always, boss.', 'Approved. About that raise, boss…'],
+} as const;
+
+/**
+ * "How it feels" demo card on the first-run screen (wallet-ghost-polish 12.2). Decorative and cycled in order.
+ * `fingerprint` is true when the case shows the fingerprint circle and the wax seal. The check mark (U+2713) is
+ * drawn as its own decorative span in the component, not in these strings. The middle dot is U+00B7.
+ */
+export const demoCard = {
+  label: 'HOW IT FEELS',
+  cases: [
+    {
+      title: 'Your agent wants to run',
+      line: 'git push origin main',
+      fingerprint: true,
+      approved: 'Approved with your fingerprint',
+    },
+    {
+      title: 'Your agent wants to pay',
+      line: '0.15 USDC \u00B7 Lab Library',
+      warning: 'Above your daily limit, so it asks you',
+      fingerprint: true,
+      approved: 'Paid with your OK',
+    },
+    {
+      title: 'Your agent paid',
+      line: '0.001 USDC \u00B7 FX rates API',
+      warning: 'Any x402 shop on the web',
+      fingerprint: false,
+      approved: 'Within your limit. No need to ask you.',
+    },
+  ],
 } as const;

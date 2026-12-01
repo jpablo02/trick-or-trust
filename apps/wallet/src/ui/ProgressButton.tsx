@@ -1,4 +1,4 @@
-import type { JSX, MouseEventHandler } from 'react';
+import type { JSX, MouseEventHandler, ReactNode } from 'react';
 import { text } from './messages.js';
 
 export interface ProgressButtonProps {
@@ -14,6 +14,8 @@ export interface ProgressButtonProps {
   describedBy?: string | undefined;
   /** Extra class names added after the button's own classes. */
   className?: string;
+  /** Decorative icon drawn before the label. It must be hidden from assistive technology (aria-hidden). */
+  icon?: ReactNode;
 }
 
 /**
@@ -29,6 +31,7 @@ export function ProgressButton({
   onClick,
   describedBy,
   className,
+  icon,
 }: ProgressButtonProps): JSX.Element {
   return (
     <button
@@ -39,6 +42,7 @@ export function ProgressButton({
       aria-describedby={describedBy}
       onClick={onClick}
     >
+      {icon ?? null}
       {busy ? <span className="spinner" role="progressbar" aria-label={text.progress.working} /> : null}
       <span>{label}</span>
     </button>

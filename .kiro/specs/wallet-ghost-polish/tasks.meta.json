@@ -684,6 +684,101 @@
         "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
         "timestamp": 1796088080220
       }
+    ],
+    "12.1 Restyle the first-run welcome layout": [
+      {
+        "executionId": "01bca30e-d719-4396-a884-66ed19dfdbc4",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796126623657
+      },
+      {
+        "executionId": "01bca30e-d719-4396-a884-66ed19dfdbc4",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796126629265
+      },
+      {
+        "executionId": "01bca30e-d719-4396-a884-66ed19dfdbc4",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796126996796
+      },
+      {
+        "executionId": "c2c1e847-60c7-4ea3-946c-6f9de35ac692",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796143188049
+      },
+      {
+        "executionId": "c2c1e847-60c7-4ea3-946c-6f9de35ac692",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796143528984
+      }
+    ],
+    "12.2 Add the cycling \"How it feels\" demo card": [
+      {
+        "executionId": "01bca30e-d719-4396-a884-66ed19dfdbc4",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796126624240
+      },
+      {
+        "executionId": "01bca30e-d719-4396-a884-66ed19dfdbc4",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796126998119
+      },
+      {
+        "executionId": "01bca30e-d719-4396-a884-66ed19dfdbc4",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796127007296
+      },
+      {
+        "executionId": "0c1025ec-4e36-4efb-be3a-b4b599a945ea",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796144224680
+      },
+      {
+        "executionId": "0c1025ec-4e36-4efb-be3a-b4b599a945ea",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796144229013
+      }
+    ],
+    "12.3 Show the waiting and done looks during setup": [
+      {
+        "executionId": "01bca30e-d719-4396-a884-66ed19dfdbc4",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796126624444
+      },
+      {
+        "executionId": "01bca30e-d719-4396-a884-66ed19dfdbc4",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796127341926
+      },
+      {
+        "executionId": "01bca30e-d719-4396-a884-66ed19dfdbc4",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796127346827
+      }
+    ],
+    "12.4 Checkpoint - Welcome tests and ensure all tests pass": [
+      {
+        "executionId": "01bca30e-d719-4396-a884-66ed19dfdbc4",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796126624658
+      },
+      {
+        "executionId": "01bca30e-d719-4396-a884-66ed19dfdbc4",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796127675353
+      },
+      {
+        "executionId": "01bca30e-d719-4396-a884-66ed19dfdbc4",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796127677495
+      }
+    ],
+    "12. Welcome screen": [
+      {
+        "executionId": "01bca30e-d719-4396-a884-66ed19dfdbc4",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796127677652
+      }
     ]
   }
 }

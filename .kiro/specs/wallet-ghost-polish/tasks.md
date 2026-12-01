@@ -248,6 +248,36 @@ Rules for every task:
     - Add or update 360 px checks for each point above, following the existing 360 px pattern
     - Run the Wallet test and typecheck scripts, confirm inline-style.property.test.ts passes unchanged and no test was deleted
     - _Requirements: 4.1, 4.2, 4.3, 4.4_
+- [x] 12. Welcome screen
+  - [x] 12.1 Restyle the first-run welcome layout
+    - Follow `docs/design/welcome/WELCOME.md` and `welcome.png`. Restyle only the first-run setup screen; keep its setup flow, passkey steps, stores and test ids unchanged
+    - The Ghost is large (about 104 px), centered and idle, with its aura and floating motion. A speech cloud sits at its upper right, like the Home cloud, with the text "Hi boss! I'm your agent's bodyguard."
+    - The wordmark "Trick or Trust" is large, with "or" in the accent color. The slogan "Give your Kiro agent superpowers." sits below it
+    - Free space, then the demo card (sub-task 12.2) above the button, with a clear gap between the card and the button
+    - "Create my key" is a normal full-width primary button with a simple fingerprint line icon (nested arcs) on the left of the label. It starts the existing setup
+    - One small muted line under the button: "Your key never leaves this phone · Install the app". "Install the app" is in the accent color and uses the existing install action (`useInstallPrompt`). It shows only when install is available; otherwise only the first part shows
+    - Remove the old large "Install the Wallet" button from this screen
+    - _Requirements: 4.1, 4.4_
+
+  - [x] 12.2 Add the cycling "How it feels" demo card
+    - Decorative (aria-hidden). A small mono label "HOW IT FEELS" at the top left, and three small dots at the top right that show which case is playing
+    - Cycle three cases, about 4.6 s each, looping: (1) "Your agent wants to run" / "git push origin main", a fingerprint circle pulsing on the right, then the wax seal drops in its place and a green line "Approved with your fingerprint" appears; (2) "Your agent wants to pay" / "0.15 USDC · Lab Library", an accent line "Above your daily limit, so it asks you", then the same fingerprint, seal and green line "Paid with your OK"; (3) "Your agent paid" / "0.01 USDC · Lab Library", only the green line "Within your limit. No need to ask you.", with no fingerprint or seal
+    - With reduce motion on, show case 1 in its final state (seal and green line) and do not cycle
+    - Put the cases in messages.ts. Keep the cycle timer injectable so tests are deterministic
+    - _Requirements: 4.1, 4.3, 4.4_
+
+  - [x] 12.3 Show the waiting and done looks during setup
+    - While checking, registering and saving, the Ghost uses its waiting look (orange aura, "o" mouth) and the bubble says "Touch the sensor, boss."
+    - The demo card and the button are hidden. The existing status text shows centered under the slogan, with three small pulsing dots
+    - Done: the Ghost uses its approved look (happy eyes, green aura) and the bubble says "Key's safe. Let's get to work." The existing done text shows centered: "All set! Your key is ready."
+    - Keep the existing behavior that continues by itself to the next step. Add a full-width "Continue" button only if the user has to act
+    - _Requirements: 4.1, 4.4_
+
+  - [x] 12.4 Checkpoint - Welcome tests and ensure all tests pass
+    - Add example tests for the three demo cases, the reduce-motion final state, the waiting look (Ghost, bubble, hidden card and button, status text with pulsing dots) and the done look (Ghost, bubble, done text). Check the 360 px layout: nothing overlaps and the bubble stays outside the Ghost's face
+    - Update only the tests these changes affect. Never delete a test
+    - Run `pnpm --filter @trick-or-trust/wallet test` and `pnpm --filter @trick-or-trust/wallet typecheck`, and confirm `inline-style.property.test.ts` passes unchanged
+    - _Requirements: 4.1, 4.2, 4.3, 4.4_
 ## Notes
 
 - Sub-tasks marked with `*` are optional and can be skipped.
@@ -293,7 +323,11 @@ Rules for every task:
     { "id": 31, "tasks": ["10.7"] },
     { "id": 32, "tasks": ["11.1"] },
     { "id": 33, "tasks": ["11.2"] },
-    { "id": 34, "tasks": ["11.3"] }
+    { "id": 34, "tasks": ["11.3"] },
+    { "id": 35, "tasks": ["12.1"] },
+    { "id": 36, "tasks": ["12.2"] },
+    { "id": 37, "tasks": ["12.3"] },
+    { "id": 38, "tasks": ["12.4"] }
   ]
 }
 ```
