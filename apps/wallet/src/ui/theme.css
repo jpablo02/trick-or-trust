@@ -36,10 +36,12 @@
   --color-card: #241f2b;
   --radius-card: 22px;
   --color-accent: #ff9a4d;
+  --color-accent-soft: rgba(255, 154, 77, 0.16);
   --color-on-accent: #24140a;
   --color-positive: #7df29b;
   --color-on-positive: #0e2214;
   --button-height: 54px;
+  --tab-bar-height: 64px;
   --radius-button: 18px;
   --content-max-width: 480px;
   --font-body-video: 'Plus Jakarta Sans', system-ui, sans-serif;
@@ -354,12 +356,18 @@ textarea {
   z-index: 20;
   display: flex;
   justify-content: space-around;
+  min-height: var(--tab-bar-height);
   background: var(--color-card);
   border-top: 1px solid var(--color-surface-raised);
 }
 
 .tab {
   flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
   border: 0;
   background: transparent;
   color: var(--color-text-muted);
@@ -367,8 +375,36 @@ textarea {
   cursor: pointer;
 }
 
-.tab[aria-current='page'] {
+/* The pill sits behind the icon and label of the current tab. It is a column: icon on top, label below. */
+.tab-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  max-width: 100%;
+  padding: var(--space-1);
+  border-radius: 999px;
+}
+
+.tab-icon {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+}
+
+.tab-label {
+  min-width: 0;
+  font-size: 0.75rem;
+  line-height: 1.2;
+}
+
+.tab.active {
   color: var(--color-accent);
+}
+
+.tab.active .tab-pill {
+  background: var(--color-accent-soft);
 }
 
 .btn-video-primary,
@@ -1121,28 +1157,527 @@ textarea {
   }
 }
 
-/* ---- Identity (wallet-ghost-polish 7.5). The Owner fingerprint sits in a card under the Ghost. The DID is in
-   the Technical details section, which uses the .agent-details pattern from the Agents screen. ---- */
+/* ---- Identity (wallet-ghost-polish 7.5, 8.4, 9.3). The Owner row sits under the tiles. Its top line holds the
+   "Your fingerprint" label on the left and the "Person credential" pill on the right. The full fingerprint is
+   on its own line below, in one piece: 19 characters of monospace at 1.25rem fit the 296 px content width at
+   360 px. The DID is in the Technical details section, which uses the .agent-details pattern from the Agents
+   screen. ---- */
 .identity-fingerprint-card {
+  margin-top: var(--space-3);
+  text-align: left;
+}
+
+.owner-row-top {
+  display: flex;
   align-items: center;
-  text-align: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-width: 0;
 }
 
 .identity-fingerprint-label {
+  flex: 1 1 auto;
+  min-width: 0;
   margin: 0;
   font-size: 0.8rem;
   color: var(--color-text-muted);
 }
 
 .identity-fingerprint-card .fingerprint-display {
+  display: block;
+  min-width: 0;
   margin: 0;
-  font-size: 1.5rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--color-text);
+  overflow-wrap: normal;
+}
+
+.owner-row-pill {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-min);
+  padding: 0 var(--space-3);
+  border: 1px solid rgba(185, 178, 196, 0.25);
+  border-radius: 999px;
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.owner-row-check {
+  margin-right: var(--space-1);
+  color: var(--color-positive);
+}
+
+/* ---- Install strip (wallet-ghost-polish 8.4). A dashed row at the foot of Home. It shows only when the browser
+   can install the Wallet, and it replaces the large Install button on Home. ---- */
+.home-install-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--target-min);
+  margin-top: var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  border: 1px dashed rgba(185, 178, 196, 0.4);
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+}
+
+.home-install-text {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--color-text-muted);
+}
+
+.home-install-action {
+  min-height: var(--target-min);
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.home-install-action:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* The full DID sits in a small muted mono box on a card-like surface. It wraps anywhere, so a long DID never
+   pushes the row wider than the screen. Copy sits under the box at full width. */
+.identity-did {
+  display: block;
+  min-width: 0;
+  margin: var(--space-2) 0;
+  padding: var(--space-3);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-family: var(--font-mono-video);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.identity-copy {
+  width: 100%;
+}
+
+/* ---- Home header (wallet-ghost-polish 8.1, 9.1). The Ghost and its speech button sit in one row, with room
+   above the Ghost. The row wraps when it is too narrow, so the button then sits below the Ghost. Flex items
+   never overlap, so the button never covers the Ghost's face. The button is a real button with no motion. ---- */
+.home-ghost {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  width: 100%;
+  margin-inline: auto;
+  padding-top: var(--space-4);
+}
+
+.home-ghost > .ghost {
+  flex: 0 0 auto;
+}
+
+.home-ghost-bubble {
+  width: max-content;
+  max-width: 10rem;
+  min-height: var(--target-min);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: 0.85rem;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+}
+
+.home-ghost-bubble-accent {
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
+.home-wordmark {
+  margin: var(--space-3) 0 0;
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: center;
+  color: var(--color-text);
+}
+
+.home-wordmark-accent {
+  color: var(--color-accent);
+}
+
+.home-slogan {
+  margin: var(--space-2) 0 0;
+  font-size: 1rem;
+  font-weight: 700;
+  text-align: center;
+  color: var(--color-text);
+}
+
+/* ---- Home status card (wallet-ghost-polish 8.2). A gray dot when nothing waits. An orange pulsing dot and an
+   orange border when a request waits. The pulse is off under reduced motion. ---- */
+.home-status {
+  margin-top: var(--space-4);
+  border: 1px solid rgba(185, 178, 196, 0.25);
+}
+
+.home-status--waiting {
+  border-color: var(--color-accent);
+}
+
+.home-status-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.home-status-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.home-status-title {
+  margin: 0;
+  font-size: 1.05rem;
   font-weight: 700;
   color: var(--color-text);
 }
 
-/* The full DID wraps anywhere and stays monospace, as the former inline style did. */
-.identity-did {
-  font-family: var(--font-mono-video);
+.home-status-line {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+}
+
+.home-status-dot {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+
+.home-status-dot--quiet {
+  background: var(--color-text-muted);
+}
+
+.home-status-dot--waiting {
+  background: var(--color-accent);
+  animation: home-status-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes home-status-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 154, 77, 0.55);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(255, 154, 77, 0);
+  }
+}
+
+.home-status-review {
+  align-self: flex-start;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-status-dot--waiting {
+    animation: none;
+  }
+}
+
+/* ---- Home tiles (wallet-ghost-polish 8.3). Two cards side by side under the status card. The whole tile opens
+   Agents; the Connect link inside the Agents tile opens Scan. The tile button is a plain text button. ---- */
+.home-tiles {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.home-tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  border: 1px solid rgba(185, 178, 196, 0.25);
+  cursor: pointer;
+}
+
+.home-tile-open {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.home-tile-open:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
+  border-radius: var(--radius);
+}
+
+.home-tile-label,
+.home-tile-note,
+.home-tile-empty {
+  display: block;
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.3;
+  color: var(--color-text-muted);
   overflow-wrap: anywhere;
+}
+
+.home-tile-count {
+  display: block;
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--color-text);
+}
+
+/* The payments amount is a column: the number on the first line, the unit ("USDC/day") below it at a smaller
+   size. Each part is a block, so the unit is never inline with the number, and no word is split. */
+.home-tile-amount {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.home-tile-amount-value {
+  display: block;
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--color-text);
+  overflow-wrap: normal;
+}
+
+.home-tile-amount-unit {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--color-text-muted);
+  overflow-wrap: normal;
+}
+
+/* The Agents tile note ("Agent DCF9-8ADD"). It may wrap only at the space and the hyphen between groups, never
+   inside a group, so it does not use the anywhere rule of the shared note above. */
+.home-tile-newest {
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.home-tile-empty {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.home-tile-tag {
+  display: inline-block;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-accent);
+  border-radius: 999px;
+  font-family: var(--font-mono-video);
+  font-size: 0.75rem;
+  line-height: 1.6;
+  color: var(--color-accent);
+}
+
+.home-tile-link {
+  display: inline-block;
+  min-height: var(--target-min);
+  padding-top: var(--space-1);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---- "What I do" page (wallet-ghost-polish 8.5). Static copy, no motion. ---- */
+.explain-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  /* Clears the fixed tab bar, so the footer note is never hidden behind it. */
+  padding-bottom: calc(var(--tab-bar-height) + var(--space-4));
+}
+
+.explain-back {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: var(--target-min);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.explain-back:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.explain-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  text-align: center;
+}
+
+.explain-title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.explain-intro {
+  margin: var(--space-2) 0 0;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  color: var(--color-text-muted);
+}
+
+.explain-label {
+  margin: 0;
+  font-family: var(--font-mono-video);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.explain-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.explain-step {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.explain-step-number {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: 800;
+}
+
+.explain-step-title {
+  margin: 0;
+  font-weight: 700;
+}
+
+.explain-step-body {
+  margin: var(--space-1) 0 0;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  color: var(--color-text-muted);
+}
+
+.explain-card {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  column-gap: var(--space-3);
+  align-items: start;
+}
+
+.explain-card-icon {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: rgba(255, 154, 77, 0.14);
+  color: var(--color-accent);
+}
+
+.explain-icon {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.explain-card-title {
+  grid-column: 2;
+  grid-row: 1;
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.explain-card-body {
+  grid-column: 2;
+  grid-row: 2;
+  margin: var(--space-1) 0 0;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  color: var(--color-text-muted);
+}
+
+.explain-card-body strong {
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.explain-footer {
+  margin: var(--space-2) 0 0;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
 }

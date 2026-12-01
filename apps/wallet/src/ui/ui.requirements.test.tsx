@@ -361,4 +361,27 @@ describe('no horizontal overflow at 360 px (Requirement 14.1)', () => {
       }
     }
   });
+
+  it('keeps the Home speech button beside the Ghost at 360 px: the row wraps and the button is not absolute', async () => {
+    const rig = makeUiRig(true);
+    await setUpOwner(rig);
+    window.innerWidth = 360;
+    mount(rig, <Identity />);
+    const bubble = await screen.findByRole('button', { name: 'Want to know more? Tap me' });
+    const row = bubble.parentElement;
+    expect(row?.classList.contains('home-ghost')).toBe(true);
+    expect(row?.getAttribute('style')).toBeNull();
+    expect(bubble.getAttribute('style')).toBeNull();
+    expect(row?.firstElementChild?.classList.contains('ghost')).toBe(true);
+    expect(row?.lastElementChild).toBe(bubble);
+
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const css = readFileSync(join(process.cwd(), 'src', 'ui', 'theme.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const rowRule = /(?:^|[{}])\s*\.home-ghost\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
+    expect(rowRule).toMatch(/display\s*:\s*flex/);
+    expect(rowRule).toMatch(/flex-wrap\s*:\s*wrap/);
+    const bubbleRule = /(?:^|[{}])\s*\.home-ghost-bubble\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
+    expect(bubbleRule).not.toMatch(/position\s*:\s*absolute/);
+  });
 });

@@ -12,9 +12,12 @@ import { runSetup } from '../../flows/setup.js';
 import { errors, explanations, labels, text } from '../messages.js';
 import { generateTestKey } from '../../testing/keys.js';
 import { Credentials } from './Credentials.js';
+import { parseRoute } from '../router.js';
 import { Identity } from './Identity.js';
 import { Onboarding } from './Onboarding.js';
 import { Settings } from './Settings.js';
+import { addIncomingChallenge, clearIncomingChallenges } from '../challenge-inbox.js';
+import { parseApprovalLink } from '@trick-or-trust/guard/wire';
 
 vi.mock('@simplewebauthn/browser', () => ({
   browserSupportsWebAuthn: () => true,
@@ -151,24 +154,28 @@ describe('Identity', () => {
     const rig = makeRig(true);
     await setUpOwner(rig);
     renderScreen(rig, <Identity />);
-    const row = await screen.findByTestId('owner-fingerprint');
-    expect(row.textContent).toContain(text.identity.fingerprintLabel);
-    expect(row.querySelector('code')?.textContent?.length ?? 0).toBeGreaterThan(0);
+    // The test id sits on the fingerprint value; the label is in the Owner row around it.
+    const value = await screen.findByTestId('owner-fingerprint');
+    const row = value.closest('.identity-fingerprint-card');
+    expect(row?.textContent).toContain(text.home.ownerLabel);
+    expect(value.textContent?.length ?? 0).toBeGreaterThan(0);
   });
 
-  it('shows the full Owner fingerprint large in a card under the Ghost', async () => {
+  it('shows the full Owner fingerprint in the Owner row under the Ghost', async () => {
     const rig = makeRig(true);
     await setUpOwner(rig);
     const owner = await rig.store.getOwner();
     const expected = await ownerFingerprint(owner?.did as Did);
     if (!expected.ok) throw new Error('the owner DID has no fingerprint');
     renderScreen(rig, <Identity />);
-    const card = await screen.findByTestId('owner-fingerprint');
-    expect(card.classList.contains('identity-fingerprint-card')).toBe(true);
-    expect(card.querySelector('.fingerprint-display')?.textContent).toBe(expected.value);
-    expect(card.textContent).toContain(text.identity.fingerprintLabel);
+    const value = await screen.findByTestId('owner-fingerprint');
+    const row = value.closest('.identity-fingerprint-card');
+    expect(row).not.toBeNull();
+    expect(value.classList.contains('fingerprint-display')).toBe(true);
+    expect(value.textContent).toBe(expected.value);
+    expect(row?.textContent).toContain(text.home.ownerLabel);
     const ghost = document.querySelector('.ghost--idle');
-    const order = ghost?.compareDocumentPosition(card) ?? 0;
+    const order = ghost?.compareDocumentPosition(value) ?? 0;
     expect(order & Node.DOCUMENT_POSITION_FOLLOWING).toBeGreaterThan(0);
   });
 
@@ -424,3 +431,170 @@ describe('Settings', () => {
 
 
 
+
+describe('Home header (wallet-ghost-polish 8.1)', () => {
+  it('shows the Ghost speech bubble as a button, with "Tap me" in the accent span', async () => {
+    const rig = makeRig(true);
+    await setUpOwner(rig);
+    renderScreen(rig, <Identity />);
+
+    await screen.findByTestId('owner-did');
+    const bubble = screen.getByRole('button', { name: 'Want to know more? Tap me' });
+    expect(bubble.tagName).toBe('BUTTON');
+    expect(bubble.textContent).toBe('Want to know more? Tap me');
+    expect(bubble.querySelector('.home-ghost-bubble-accent')?.textContent).toBe(text.home.bubbleAction);
+    expect(bubble.hasAttribute('style')).toBe(false);
+  });
+
+  it('navigates to the explain route when the bubble is clicked', async () => {
+    const rig = makeRig(true);
+    await setUpOwner(rig);
+    renderScreen(rig, <Identity />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Want to know more? Tap me' }));
+    expect(parseRoute(window.location.hash)).toBe('explain');
+    expect(window.location.hash).toBe('#/explain');
+  });
+
+  it('shows the wordmark as the page heading and the slogan under it', async () => {
+    const rig = makeRig(true);
+    await setUpOwner(rig);
+    renderScreen(rig, <Identity />);
+
+    await screen.findByTestId('owner-did');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(text.appName);
+    expect(screen.getByText(text.home.slogan).tagName).toBe('P');
+  });
+});
+
+describe('Home status card (wallet-ghost-polish 8.2)', () => {
+  const RELAY = 'https://relay.example';
+  const RELAY_ID = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ';
+
+  const pending = (nonce: string, expiresAt = Date.now() + 600_000) => ({
+    nonce,
+    audience: 'Clinic',
+    purpose: 'Visit',
+    expiresAt,
+  });
+
+  beforeEach(() => clearIncomingChallenges());
+  afterEach(() => clearIncomingChallenges());
+
+  it('shows the All quiet card with a gray dot and the idle Ghost when nothing waits', async () => {
+    const rig = makeRig(true);
+    await setUpOwner(rig);
+    renderScreen(rig, <Identity />);
+
+    const card = await screen.findByTestId('home-status');
+    expect(card.getAttribute('data-state')).toBe('quiet');
+    expect(card.classList.contains('home-status--waiting')).toBe(false);
+    expect(card.querySelector('.home-status-dot--quiet')).not.toBeNull();
+    expect(screen.getByText(text.home.quietTitle).textContent).toBe('All quiet');
+    expect(screen.getByText(text.home.quietLine).textContent).toBe('Nothing is waiting for your signature.');
+    expect(screen.queryByRole('button', { name: text.home.review })).toBeNull();
+    expect(document.querySelector('.ghost--idle')).not.toBeNull();
+    expect(document.querySelector('.ghost--waiting')).toBeNull();
+  });
+
+  it('shows one waiting request with an orange card, a Review button and the waiting Ghost', async () => {
+    const rig = makeRig(true);
+    await setUpOwner(rig);
+    addIncomingChallenge({ challenge: pending('n-home-one') });
+    renderScreen(rig, <Identity />);
+
+    const card = await screen.findByTestId('home-status');
+    expect(card.getAttribute('data-state')).toBe('waiting');
+    expect(card.classList.contains('home-status--waiting')).toBe(true);
+    expect(card.querySelector('.home-status-dot--waiting')).not.toBeNull();
+    expect(screen.getByText('1 request waiting').tagName).toBe('P');
+    expect(screen.getByText('Your agent wants to run a command.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Review' }).classList.contains('btn-video-primary')).toBe(true);
+    expect(document.querySelector('.ghost--waiting')).not.toBeNull();
+    expect(document.querySelector('.ghost--idle')).toBeNull();
+  });
+
+  it('uses the plural title for two waiting requests', async () => {
+    const rig = makeRig(true);
+    await setUpOwner(rig);
+    addIncomingChallenge({ challenge: pending('n-home-a') });
+    addIncomingChallenge({ challenge: pending('n-home-b') });
+    renderScreen(rig, <Identity />);
+
+    await screen.findByTestId('home-status');
+    expect(screen.getByText('2 requests waiting')).toBeTruthy();
+    expect(screen.queryByText('1 request waiting')).toBeNull();
+  });
+
+  it('does not count a request whose time has run out', async () => {
+    const rig = makeRig(true);
+    await setUpOwner(rig);
+    addIncomingChallenge({ challenge: pending('n-home-old', Date.now() - 1_000) });
+    renderScreen(rig, <Identity />);
+
+    const card = await screen.findByTestId('home-status');
+    expect(card.getAttribute('data-state')).toBe('quiet');
+    expect(document.querySelector('.ghost--waiting')).toBeNull();
+  });
+
+  it('opens the approval route for a request that came through a relay when Review is clicked', async () => {
+    const rig = makeRig(true);
+    await setUpOwner(rig);
+    addIncomingChallenge({ challenge: pending('n-home-relay'), relay: { origin: RELAY, id: RELAY_ID } });
+    renderScreen(rig, <Identity />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Review' }));
+    expect(parseRoute(window.location.hash)).toBe('approve');
+    expect(parseApprovalLink(window.location.hash)).toEqual({ ok: true, value: { relay: RELAY, id: RELAY_ID } });
+  });
+
+  it('opens the Requests tab when Review is clicked on a request without a relay', async () => {
+    const rig = makeRig(true);
+    await setUpOwner(rig);
+    addIncomingChallenge({ challenge: pending('n-home-qr') });
+    renderScreen(rig, <Identity />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Review' }));
+    expect(window.location.hash).toBe('#/challenges');
+  });
+
+  it('counts only the pending request when the store holds an approved and a denied one', async () => {
+    const rig = makeRig(true);
+    await setUpOwner(rig);
+    const now = Date.now();
+    await rig.store.putChallenge({ nonce: 'n-home-approved', audience: 'Clinic', purpose: 'Visit', expiresAt: now + 600_000, state: 'approved', decidedAt: now });
+    await rig.store.putChallenge({ nonce: 'n-home-denied', audience: 'Clinic', purpose: 'Visit', expiresAt: now + 600_000, state: 'denied', decidedAt: now });
+    await rig.store.putChallenge({ nonce: 'n-home-open', audience: 'Clinic', purpose: 'Visit', expiresAt: now + 600_000, state: 'pending' });
+    addIncomingChallenge({ challenge: pending('n-home-approved') });
+    addIncomingChallenge({ challenge: pending('n-home-denied') });
+    addIncomingChallenge({ challenge: pending('n-home-open'), relay: { origin: RELAY, id: RELAY_ID } });
+    renderScreen(rig, <Identity />);
+
+    const card = await screen.findByTestId('home-status');
+    expect(card.getAttribute('data-state')).toBe('waiting');
+    expect(screen.getByText('1 request waiting')).toBeTruthy();
+    expect(screen.queryByText('3 requests waiting')).toBeNull();
+
+    // Review opens the pending request, the one with a relay, not the decided ones.
+    fireEvent.click(screen.getByRole('button', { name: 'Review' }));
+    expect(parseApprovalLink(window.location.hash)).toEqual({ ok: true, value: { relay: RELAY, id: RELAY_ID } });
+  });
+
+  it.each(['approved', 'denied'] as const)(
+    'shows All quiet when the only request is already %s but not closed',
+    async (state) => {
+      const rig = makeRig(true);
+      await setUpOwner(rig);
+      const now = Date.now();
+      await rig.store.putChallenge({ nonce: `n-home-${state}`, audience: 'Clinic', purpose: 'Visit', expiresAt: now + 600_000, state, decidedAt: now });
+      addIncomingChallenge({ challenge: pending(`n-home-${state}`) });
+      renderScreen(rig, <Identity />);
+
+      const card = await screen.findByTestId('home-status');
+      expect(card.getAttribute('data-state')).toBe('quiet');
+      expect(screen.getByText(text.home.quietTitle).textContent).toBe('All quiet');
+      expect(screen.queryByRole('button', { name: text.home.review })).toBeNull();
+      expect(document.querySelector('.ghost--waiting')).toBeNull();
+    },
+  );
+});

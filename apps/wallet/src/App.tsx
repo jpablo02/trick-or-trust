@@ -1,15 +1,18 @@
 import { useEffect, useState, type JSX } from 'react';
 import { AppProvider, useApp, type AppServices } from './app-context.js';
 import { publishDepsFrom, syncOnOpen } from './flows/revocation-triggers.js';
+import { InstallButton } from './ui/InstallButton.js';
 import { labels, text } from './ui/messages.js';
 import { OfflineBanner } from './ui/OfflineBanner.js';
 import { OWNER_CHANGED_EVENT, useRoute, type Route } from './ui/router.js';
+import { TabIcon, type TabIconName } from './ui/TabIcons.js';
 import { Agents } from './ui/screens/Agents.js';
 import { Approve } from './ui/screens/Approve.js';
 import { Bind } from './ui/screens/Bind.js';
 import { Challenges } from './ui/screens/Challenges.js';
 import { Connect } from './ui/screens/Connect.js';
 import { Credentials } from './ui/screens/Credentials.js';
+import { Explain } from './ui/screens/Explain.js';
 import { Identity } from './ui/screens/Identity.js';
 import { MandateForm } from './ui/screens/MandateForm.js';
 import { OfferReview } from './ui/screens/OfferReview.js';
@@ -30,15 +33,21 @@ const SCREENS: Record<Route, () => JSX.Element> = {
   connect: () => <Connect />,
   agents: Agents,
   settings: Settings,
+  explain: Explain,
 };
 
-const NAV: ReadonlyArray<readonly [Route, string]> = [
-  ['identity', labels.nav.identity],
-  ['scan', labels.nav.scan],
-  ['challenges', labels.nav.approvals],
-  ['agents', labels.nav.agents],
-  ['settings', labels.nav.settings],
+const NAV: ReadonlyArray<readonly [Route, string, TabIconName]> = [
+  ['identity', labels.nav.home, 'home'],
+  ['scan', labels.nav.scan, 'scan'],
+  ['challenges', labels.nav.approvals, 'requests'],
+  ['agents', labels.nav.agents, 'agents'],
+  ['settings', labels.nav.settings, 'settings'],
 ];
+
+/** The tab that is current on a route. The "What I do" page is opened from Home, so it highlights Home. */
+function tabFor(route: Route): Route {
+  return route === 'explain' ? 'identity' : route;
+}
 
 function Shell(): JSX.Element {
   const { services, online, issuance } = useApp();
@@ -78,6 +87,7 @@ function Shell(): JSX.Element {
   // Without a key, only onboarding makes sense.
   const active: Route = hasOwner ? route : 'onboarding';
   const Screen = SCREENS[active];
+  const currentTab = tabFor(active);
 
   return (
     <>
@@ -89,15 +99,18 @@ function Shell(): JSX.Element {
       ) : null}
       {hasOwner ? (
         <nav aria-label={text.appName} className="tab-bar">
-          {NAV.map(([target, label]) => (
+          {NAV.map(([target, label, icon]) => (
             <button
               key={target}
               type="button"
-              className="tab"
-              aria-current={active === target ? 'page' : undefined}
+              className={currentTab === target ? 'tab active' : 'tab'}
+              aria-current={currentTab === target ? 'page' : undefined}
               onClick={() => navigate(target)}
             >
-              {label}
+              <span className="tab-pill">
+                <TabIcon name={icon} />
+                <span className="tab-label">{label}</span>
+              </span>
             </button>
           ))}
         </nav>
@@ -106,6 +119,10 @@ function Shell(): JSX.Element {
         <main>
           <Screen />
         </main>
+      </div>
+      <div className="shell-host">
+        {/* Home has its own install strip, so the large button is not rendered there. */}
+        <InstallButton suppressed={active === 'identity'} />
       </div>
     </>
   );

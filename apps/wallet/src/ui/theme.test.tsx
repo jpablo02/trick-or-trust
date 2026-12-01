@@ -219,3 +219,106 @@ describe('Identity fingerprint card color (wallet-ghost-polish 7.5)', () => {
     expect(fingerprintCardBody()).toMatch(/(?:^|;|\s)color\s*:\s*var\(--color-text\)\s*;/);
   });
 });
+
+describe('Home header layout (wallet-ghost-polish 9.1)', () => {
+  /** Body of the rule whose selector is exactly `selector` (comments are already stripped from `css`). */
+  function ruleBody(selector: string): string {
+    const rule = new RegExp(`(?:^|[{}])\\s*${selector}\\s*\\{([^}]*)\\}`, 'g');
+    return [...css.matchAll(rule)].map((m) => m[1] as string).join('\n');
+  }
+
+  it('gives the Home header top padding above zero, using a spacing token', () => {
+    const header = ruleBody('\\.home-ghost');
+    const m = /padding-top\s*:\s*var\(--(space-\d)\)/.exec(header);
+    expect(m).not.toBeNull();
+    expect(Number.parseFloat(token(m?.[1] as string))).toBeGreaterThan(0);
+  });
+
+  it('places the Ghost and the speech button in a centered flex row that can wrap', () => {
+    const row = ruleBody('\\.home-ghost');
+    expect(row).toMatch(/display\s*:\s*flex/);
+    expect(row).toMatch(/flex-wrap\s*:\s*wrap/);
+    expect(row).toMatch(/align-items\s*:\s*center/);
+    expect(row).toMatch(/justify-content\s*:\s*center/);
+    expect(row).toMatch(/gap\s*:\s*var\(--space-\d\)/);
+    expect(css).toMatch(/\.home-ghost\s*>\s*\.ghost\s*\{[^}]*flex\s*:\s*0\s+0\s+auto/);
+  });
+
+  it('does not position the speech button absolutely, so it cannot cover the Ghost', () => {
+    const bubble = ruleBody('\\.home-ghost-bubble');
+    expect(bubble).not.toBe('');
+    expect(bubble).not.toMatch(/position\s*:/);
+    expect(bubble).not.toMatch(/(?:^|;|\s)(?:top|left|right|bottom)\s*:/);
+  });
+});
+
+describe('tab bar look (wallet-ghost-polish 9.6)', () => {
+  /** Body of every rule whose selector is exactly `selector` (a regex source string). Comments are already stripped from `css`. */
+  function bodyOf(selector: string): string {
+    const rule = new RegExp(`(?:^|[{}])\\s*${selector}\\s*\\{([^}]*)\\}`, 'g');
+    return [...css.matchAll(rule)].map((m) => m[1] as string).join('\n');
+  }
+
+  it('gives the tab bar the card background, lighter than the page, with a 1 px top border', () => {
+    const bar = bodyOf('\\.tab-bar');
+    expect(bar).toMatch(/background\s*:\s*var\(--color-card\)/);
+    const border = /border-top\s*:\s*1px solid var\(--(color-[\w-]+)\)/.exec(bar);
+    expect(border).not.toBeNull();
+    expect(token(border?.[1] as string)).toMatch(/^#[0-9a-f]{6}$/i);
+    expect(luminance(token('color-card'))).toBeGreaterThan(luminance(token('color-bg')));
+  });
+
+  it('sets the accent color on the current tab and the accent pill behind its icon and label', () => {
+    expect(bodyOf('\\.tab\\.active')).toMatch(/color\s*:\s*var\(--color-accent\)/);
+    expect(bodyOf('\\.tab\\.active \\.tab-pill')).toMatch(/background\s*:\s*var\(--color-accent-soft\)/);
+    const alpha = /rgba\(\s*[\d.]+\s*,\s*[\d.]+\s*,\s*[\d.]+\s*,\s*([\d.]+)\s*\)/.exec(token('color-accent-soft'));
+    expect(alpha).not.toBeNull();
+    expect(Number(alpha?.[1])).toBeGreaterThan(0);
+    expect(Number(alpha?.[1])).toBeLessThanOrEqual(0.3);
+  });
+
+  it('rounds the pill and paints no pill background on tabs that are not current', () => {
+    const pill = bodyOf('\\.tab-pill');
+    expect(pill).toMatch(/border-radius\s*:/);
+    expect(pill).not.toMatch(/background/);
+  });
+});
+
+describe('tab labels at 360 px (wallet-ghost-polish 9.6)', () => {
+  /** Body of every rule whose selector is exactly `selector` (a regex source string). */
+  function bodyOf(selector: string): string {
+    const rule = new RegExp(`(?:^|[{}])\\s*${selector}\\s*\\{([^}]*)\\}`, 'g');
+    return [...css.matchAll(rule)].map((m) => m[1] as string).join('\n');
+  }
+
+  it('lays each tab out as a flex column, so the icon sits above its label', () => {
+    expect(bodyOf('\\.tab')).toMatch(/display\s*:\s*flex/);
+    expect(bodyOf('\\.tab')).toMatch(/flex-direction\s*:\s*column/);
+    expect(bodyOf('\\.tab-pill')).toMatch(/flex-direction\s*:\s*column/);
+  });
+
+  it('keeps each label from forcing the tab wider: min-width 0 and a font size of at most 0.8rem', () => {
+    const label = bodyOf('\\.tab-label');
+    expect(label).toMatch(/min-width\s*:\s*0\s*;/);
+    expect(label).not.toMatch(/white-space\s*:\s*nowrap/);
+    const size = Number(/font-size\s*:\s*([\d.]+)rem/.exec(label)?.[1]);
+    expect(size).toBeGreaterThan(0);
+    expect(size).toBeLessThanOrEqual(0.8);
+  });
+
+  it('fits the icon, the gap, the label and the pill padding inside the 64 px tab bar', () => {
+    const iconPx = Number(/height\s*:\s*(\d+)px/.exec(bodyOf('\\.tab-icon'))?.[1]);
+    const label = bodyOf('\\.tab-label');
+    const labelRem = Number(/font-size\s*:\s*([\d.]+)rem/.exec(label)?.[1]);
+    const lineHeight = Number(/line-height\s*:\s*([\d.]+)/.exec(label)?.[1]);
+    const pill = bodyOf('\\.tab-pill');
+    const gapPx = Number.parseFloat(token(/gap\s*:\s*var\(--(space-\d)\)/.exec(pill)?.[1] as string));
+    const padPx = Number.parseFloat(token(/padding\s*:\s*var\(--(space-\d)\)/.exec(pill)?.[1] as string));
+
+    expect(iconPx).toBe(24);
+    // The label size is in rem, and the root font size is the browser default of 16 px.
+    const stack = iconPx + gapPx + labelRem * 16 * lineHeight + 2 * padPx;
+    expect(stack).toBeLessThanOrEqual(Number.parseFloat(token('tab-bar-height')));
+    expect(Number.parseFloat(token('target-min'))).toBeGreaterThanOrEqual(44);
+  });
+});

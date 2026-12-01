@@ -255,6 +255,241 @@
         "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
         "timestamp": 1796076451169
       }
+    ],
+    "8.1 Rename the first tab to Home and build the Home header": [
+      {
+        "executionId": "e1567009-6f87-4bb8-8cd8-47a7949aec8b",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796078720922
+      },
+      {
+        "executionId": "e1567009-6f87-4bb8-8cd8-47a7949aec8b",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796078725688
+      },
+      {
+        "executionId": "e1567009-6f87-4bb8-8cd8-47a7949aec8b",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796079005199
+      }
+    ],
+    "8.2 Add the status card with its two states": [
+      {
+        "executionId": "e1567009-6f87-4bb8-8cd8-47a7949aec8b",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796078721123
+      },
+      {
+        "executionId": "e1567009-6f87-4bb8-8cd8-47a7949aec8b",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796079005775
+      },
+      {
+        "executionId": "e1567009-6f87-4bb8-8cd8-47a7949aec8b",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796079355953
+      }
+    ],
+    "8.3 Add the two tiles: Agents connected and Payments": [
+      {
+        "executionId": "e1567009-6f87-4bb8-8cd8-47a7949aec8b",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796078721753
+      },
+      {
+        "executionId": "e1567009-6f87-4bb8-8cd8-47a7949aec8b",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796079356553
+      },
+      {
+        "executionId": "e1567009-6f87-4bb8-8cd8-47a7949aec8b",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796079719928
+      }
+    ],
+    "8.4 Add the Owner row and the install strip": [
+      {
+        "executionId": "e1567009-6f87-4bb8-8cd8-47a7949aec8b",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796078721930
+      },
+      {
+        "executionId": "e1567009-6f87-4bb8-8cd8-47a7949aec8b",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796079720390
+      },
+      {
+        "executionId": "e1567009-6f87-4bb8-8cd8-47a7949aec8b",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796080137638
+      }
+    ],
+    "8.5 Add the \"What I do\" page": [
+      {
+        "executionId": "e1567009-6f87-4bb8-8cd8-47a7949aec8b",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796078722154
+      },
+      {
+        "executionId": "e1567009-6f87-4bb8-8cd8-47a7949aec8b",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796080138075
+      },
+      {
+        "executionId": "e1567009-6f87-4bb8-8cd8-47a7949aec8b",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796080387532
+      }
+    ],
+    "8.6 Checkpoint - Add the Home example tests and ensure all tests pass": [
+      {
+        "executionId": "e1567009-6f87-4bb8-8cd8-47a7949aec8b",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796078722307
+      },
+      {
+        "executionId": "e1567009-6f87-4bb8-8cd8-47a7949aec8b",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796080388047
+      },
+      {
+        "executionId": "e1567009-6f87-4bb8-8cd8-47a7949aec8b",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796080618100
+      }
+    ],
+    "8. Home screen": [
+      {
+        "executionId": "e1567009-6f87-4bb8-8cd8-47a7949aec8b",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796080618311
+      }
+    ],
+    "9.1 Give the Home header room and place the bubble beside the Ghost": [
+      {
+        "executionId": "a732faaf-011c-4cb6-8b79-c7aa5592aec8",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796081557770
+      },
+      {
+        "executionId": "a732faaf-011c-4cb6-8b79-c7aa5592aec8",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796081559492
+      },
+      {
+        "executionId": "a732faaf-011c-4cb6-8b79-c7aa5592aec8",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796081728029
+      }
+    ],
+    "9.2 Fix the Payments and Agents tiles": [
+      {
+        "executionId": "a732faaf-011c-4cb6-8b79-c7aa5592aec8",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796081557985
+      },
+      {
+        "executionId": "a732faaf-011c-4cb6-8b79-c7aa5592aec8",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796081728526
+      },
+      {
+        "executionId": "a732faaf-011c-4cb6-8b79-c7aa5592aec8",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796081972924
+      }
+    ],
+    "9.3 Lay out the Owner row and the Technical details box": [
+      {
+        "executionId": "a732faaf-011c-4cb6-8b79-c7aa5592aec8",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796081558182
+      },
+      {
+        "executionId": "a732faaf-011c-4cb6-8b79-c7aa5592aec8",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796081973375
+      },
+      {
+        "executionId": "a732faaf-011c-4cb6-8b79-c7aa5592aec8",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796082225174
+      }
+    ],
+    "9.4 Count only pending requests on Home": [
+      {
+        "executionId": "a732faaf-011c-4cb6-8b79-c7aa5592aec8",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796081558514
+      },
+      {
+        "executionId": "a732faaf-011c-4cb6-8b79-c7aa5592aec8",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796082225640
+      },
+      {
+        "executionId": "a732faaf-011c-4cb6-8b79-c7aa5592aec8",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796082380031
+      }
+    ],
+    "9.5 Polish the \"What I do\" page": [
+      {
+        "executionId": "a732faaf-011c-4cb6-8b79-c7aa5592aec8",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796081558791
+      },
+      {
+        "executionId": "a732faaf-011c-4cb6-8b79-c7aa5592aec8",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796082380614
+      },
+      {
+        "executionId": "a732faaf-011c-4cb6-8b79-c7aa5592aec8",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796082586352
+      }
+    ],
+    "9.6 Make the tab bar read as navigation": [
+      {
+        "executionId": "a732faaf-011c-4cb6-8b79-c7aa5592aec8",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796081559028
+      },
+      {
+        "executionId": "a732faaf-011c-4cb6-8b79-c7aa5592aec8",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796082586885
+      },
+      {
+        "executionId": "a732faaf-011c-4cb6-8b79-c7aa5592aec8",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796082860000
+      }
+    ],
+    "9.7 Checkpoint - 360 px checks and ensure all tests pass": [
+      {
+        "executionId": "a732faaf-011c-4cb6-8b79-c7aa5592aec8",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796081559212
+      },
+      {
+        "executionId": "a732faaf-011c-4cb6-8b79-c7aa5592aec8",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796082860287
+      },
+      {
+        "executionId": "a732faaf-011c-4cb6-8b79-c7aa5592aec8",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796083138670
+      }
+    ],
+    "9. Phone polish": [
+      {
+        "executionId": "a732faaf-011c-4cb6-8b79-c7aa5592aec8",
+        "chatSessionId": "sess_d9f93258-90af-46ca-ab24-c330b5eee6c2",
+        "timestamp": 1796083138964
+      }
     ]
   }
 }

@@ -104,6 +104,87 @@ Rules for every task:
   - [x] 7.6 Checkpoint - Ensure all tests pass
     - Run `pnpm --filter @trick-or-trust/wallet test` and `pnpm --filter @trick-or-trust/wallet typecheck`, and confirm `inline-style.property.test.ts` passes unchanged and no test was deleted
     - _Requirements: 4.1, 4.2, 4.3, 4.4_
+- [x] 8. Home screen
+  - [x] 8.1 Rename the first tab to Home and build the Home header
+    - Rename the "Identity" tab label to "Home". The route and the content stay the first screen
+    - Show the Ghost in the idle state, centered, with a bubble at its upper right reading "Want to know more? Tap me", where "Tap me" uses the accent color. The bubble is a real button that opens the "What I do" page (sub-task 8.5)
+    - Show the wordmark "Trick or Trust", large and bold, with "or" in the accent color, then the slogan "Give your Kiro agent superpowers." in bold, normal text color
+    - Source the copy and layout from `docs/design/home/HOME.md` and `home.png`. Keep the existing test ids and texts that tests rely on
+    - _Requirements: 4.1, 4.4_
+
+  - [x] 8.2 Add the status card with its two states
+    - All quiet: a gray dot, the title "All quiet" and the line "Nothing is waiting for your signature."
+    - Request waiting: an orange pulsing dot and an orange border, the title "1 request waiting" or "N requests waiting", the line "Your agent wants to run a command.", and an accent "Review" button that opens the waiting request. The Ghost switches to its waiting look
+    - Count the waiting requests from the pending challenges the Wallet already loads
+    - _Requirements: 4.1, 4.4_
+
+  - [x] 8.3 Add the two tiles: Agents connected and Payments
+    - Agents tile: the number of agents with an active binding, and under it the newest agent's short fingerprint. With 0 agents show "0" and a "Connect an agent" link to Scan. Tapping the tile opens Agents
+    - Payments tile: an "x402" tag, the label "Agent can pay", the newest active mandate's daily maximum (for example "0.20 USDC/day") and "Above that, it asks you". With no payment mandate show "No payments yet". Tapping the tile opens Agents
+    - Read the agents and mandates from the stores the Agents screen already uses
+    - _Requirements: 4.1, 4.4_
+
+  - [x] 8.4 Add the Owner row and the install strip
+    - Owner row: "Your fingerprint" with the full Owner fingerprint in mono, and on the right a pill with a check mark and the text "Person credential" when the credential is ready. Keep the DID and its Copy button in the collapsed "Technical details" under this row
+    - Keep the sentence "Your person credential is ready." under the Owner row unless no test relies on it
+    - Install strip: only when the Wallet can be installed, a dashed row "Get alerts on this phone" with an accent "Install" action. It replaces the large Install button on this screen
+    - _Requirements: 4.1, 4.4_
+
+  - [x] 8.5 Add the "What I do" page
+    - Open it from the bubble in sub-task 8.1. A back link at the top reads the left arrow character (U+2190) followed by "Home", and returns to Home
+    - Static content, in this order: a header with a small happy Ghost, the title "Superpowers for your Kiro agent" and the line "An identity, x402 payments and your fingerprint on every risky move."; a "How it works" card with three numbered steps; five cards, each with a small accent icon, a title and a paragraph; the footer note "Demo uses test USDC on Base Sepolia."
+    - Copy the wording exactly from `docs/design/home/HOME.md` and `explain.png`. No new store, flow or network call
+    - _Requirements: 4.1, 4.4_
+
+  - [x] 8.6 Checkpoint - Add the Home example tests and ensure all tests pass
+    - Add example tests for: both status states; 0 agents (the tile shows "0" and the Connect link); no payment mandate ("No payments yet"); the bubble opening the "What I do" page and the back link returning to Home
+    - Update only the tests that these changes affect (for example, tests that look for the "Identity" tab or the large Install button). Never delete a test
+    - Run `pnpm --filter @trick-or-trust/wallet test` and `pnpm --filter @trick-or-trust/wallet typecheck`, and confirm `inline-style.property.test.ts` passes unchanged
+    - _Requirements: 4.1, 4.2, 4.3, 4.4_
+- [x] 9. Phone polish
+  - [x] 9.1 Give the Home header room and place the bubble beside the Ghost
+    - Add space above the Ghost so it is not at the top edge of the screen
+    - Place the speech bubble beside the Ghost, not over it, so it never covers the Ghost's face. Use normal layout (a row holding the Ghost and the bubble), not absolute positioning over the face
+    - Keep the bubble a real button with the text "Want to know more? Tap me"
+    - Check the layout at 360 px width
+    - _Requirements: 4.1, 4.4_
+
+  - [x] 9.2 Fix the Payments and Agents tiles
+    - Payments tile: the amount large on its own line, then "USDC/day" smaller on the next line. No word breaks in the middle
+    - Agents tile: show the short agent fingerprint (first two groups) after the label, for example "Agent DCF9-8ADD"
+    - At 360 px width, neither tile may split a word
+    - _Requirements: 4.1, 4.4_
+
+  - [x] 9.3 Lay out the Owner row and the Technical details box
+    - Owner row top line: "Your fingerprint" on the left and the "Person credential" pill on the right
+    - Below it: the full Owner fingerprint on one line, smaller if needed to fit at 360 px
+    - Technical details: show the DID in a small muted mono box that wraps anywhere, with Copy as a full-width secondary button under it
+    - _Requirements: 4.1, 4.4_
+
+  - [x] 9.4 Count only pending requests on Home
+    - Count only the requests still pending in the existing challenge store, so a request already approved or denied but not yet closed is not counted as waiting
+    - Use the store the Wallet already has. Do not add a store, flow or network call
+    - Add tests: an approved, a denied and a pending request in the store; only the pending one is counted
+    - _Requirements: 4.1, 4.4_
+
+  - [x] 9.5 Polish the "What I do" page
+    - Show a bigger happy Ghost centered above a centered title and subtitle
+    - Add enough bottom padding that the footer note "Demo uses test USDC on Base Sepolia." is not hidden behind the tab bar
+    - Show the Home tab as current on this page
+    - Check the layout at 360 px width
+    - _Requirements: 4.1, 4.4_
+
+  - [x] 9.6 Make the tab bar read as navigation
+    - Background: --color-card, slightly lighter than the page, with a top border
+    - Each tab has a simple inline SVG line icon above its label: home, scan, requests, agents, settings. Use SVG attributes only, no style attributes
+    - The current tab has an accent icon and label, and a subtle accent pill behind it
+    - Keep the 5 tabs, their labels and aria-current
+    - _Requirements: 4.1, 4.4_
+
+  - [x] 9.7 Checkpoint - 360 px checks and ensure all tests pass
+    - Add or update 360 px checks for each point above, following the existing 360 px test in ui.requirements.test.tsx
+    - Run the Wallet test and typecheck scripts, confirm inline-style.property.test.ts passes unchanged and no test was deleted
+    - _Requirements: 4.1, 4.2, 4.3, 4.4_
 ## Notes
 
 - Sub-tasks marked with `*` are optional and can be skipped.
@@ -126,7 +207,20 @@ Rules for every task:
     { "id": 8, "tasks": ["7.3"] },
     { "id": 9, "tasks": ["7.4"] },
     { "id": 10, "tasks": ["7.5"] },
-    { "id": 11, "tasks": ["7.6"] }
+    { "id": 11, "tasks": ["7.6"] },
+    { "id": 12, "tasks": ["8.1"] },
+    { "id": 13, "tasks": ["8.2"] },
+    { "id": 14, "tasks": ["8.3"] },
+    { "id": 15, "tasks": ["8.4"] },
+    { "id": 16, "tasks": ["8.5"] },
+    { "id": 17, "tasks": ["8.6"] },
+    { "id": 18, "tasks": ["9.1"] },
+    { "id": 19, "tasks": ["9.2"] },
+    { "id": 20, "tasks": ["9.3"] },
+    { "id": 21, "tasks": ["9.4"] },
+    { "id": 22, "tasks": ["9.5"] },
+    { "id": 23, "tasks": ["9.6"] },
+    { "id": 24, "tasks": ["9.7"] }
   ]
 }
 ```

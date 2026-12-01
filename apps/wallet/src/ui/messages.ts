@@ -61,7 +61,7 @@ export const labels = {
   retryPublish: 'Send the list again',
   confirmResetList: 'Yes, reset the list',
   nav: {
-    identity: 'Identity',
+    home: 'Home',
     scan: 'Scan',
     approvals: 'Requests',
     agents: 'Agents',
@@ -86,13 +86,75 @@ export const text = {
     saving: 'Tucking your key away safely...',
     done: 'All set! Your key is ready.',
   },
+  /** Home screen header (wallet-ghost-polish 8.1). The wordmark is split so "or" can take the accent color. */
+  home: {
+    bubble: 'Want to know more?',
+    bubbleAction: 'Tap me',
+    wordmarkStart: 'Trick',
+    wordmarkAccent: 'or',
+    wordmarkEnd: 'Trust',
+    slogan: 'Give your Kiro agent superpowers.',
+    /** Status card (wallet-ghost-polish 8.2). "N" is replaced by the real count. */
+    quietTitle: 'All quiet',
+    quietLine: 'Nothing is waiting for your signature.',
+    waitingOne: '1 request waiting',
+    waitingMany: 'N requests waiting',
+    waitingLine: 'Your agent wants to run a command.',
+    review: 'Review',
+    /** Two tiles under the status card (wallet-ghost-polish 8.3). */
+    agentsLabel: 'Agents connected',
+    connectAgent: 'Connect an agent',
+    paymentsLabel: 'Agent can pay',
+    x402: 'x402',
+    perDayUnit: 'USDC/day',
+    aboveLimit: 'Above that, it asks you',
+    noPayments: 'No payments yet',
+    /** Shown in both tiles when the revocation list is damaged or unreadable, so no status can be derived. */
+    unknownCount: '?',
+    checkAgents: 'Open Agents to check.',
+    /** Owner row and install strip (wallet-ghost-polish 8.4). */
+    ownerLabel: 'Your fingerprint',
+    credentialPill: 'Person credential',
+    installStrip: 'Get alerts on this phone',
+    installAction: 'Install',
+  },
+  /**
+   * "What I do" page (wallet-ghost-polish 8.5). Copied from docs/design/home/HOME.md. Text inside `**` is
+   * emphasis. The card bodies are longer than the usual 20-word limit, so messages.test.ts allows them more.
+   */
+  explain: {
+    title: 'What I do',
+    back: '\u2190 Home',
+    headline: 'Superpowers for your Kiro agent',
+    intro: 'An identity, x402 payments and your fingerprint on every risky move.',
+    howTitle: 'How it works',
+    step1Title: 'You sign a permission slip.',
+    step1Body: '"This agent is mine. It may spend up to 0.20 USDC a day."',
+    step2Title: 'Your agent shows it to the shop.',
+    step2Body: 'Like an ID card, every time it buys.',
+    step3Title: 'The shop checks your signature.',
+    step3Body: 'Valid slip: it serves the agent. Fake or taken back: it says no.',
+    card1Title: 'I stop risky commands.',
+    card1Body:
+      'When your Kiro agent wants to run something sensitive, like **git push**, I alert this phone. Nothing runs until you approve with your fingerprint.',
+    card2Title: 'I let it pay for you, within your limits.',
+    card2Body:
+      'Your agent buys from shops that speak **x402**, the web\'s "payment required" protocol, in USDC. You set the limits once: per payment, per day and which shops. Anything above that comes to you first.',
+    card3Title: "I prove it's really your agent.",
+    card3Body: "Shops don't take its word for it. They verify that **you** signed for this agent and its limits.",
+    card4Title: 'You can take it all back.',
+    card4Body: 'One tap in Agents and the access is gone. Shops see it on their next check.',
+    card5Title: 'Even if they steal your chat.',
+    card5Body:
+      "Someone with your Telegram can talk to your agent, but they don't have your fingerprint. I still ask you.",
+    footer: 'Demo uses test USDC on Base Sepolia.',
+  },
   identity: {
     title: 'Your identity',
     didLabel: 'Your DID (owner)',
     fingerprintLabel: 'Owner fingerprint',
     copied: 'Copied to the clipboard.',
     noCredential: 'No credential yet. Get one from the Registry.',
-    hasCredential: 'Your person credential is ready.',
   },
   offer: {
     title: 'A credential is waiting',

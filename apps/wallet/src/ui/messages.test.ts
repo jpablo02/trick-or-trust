@@ -19,6 +19,9 @@ import {
 
 const words = (s: string): string[] => s.trim().split(/\s+/).filter(Boolean);
 
+/** Word limit for the "What I do" card bodies (wallet-ghost-polish 8.5). Their copy is fixed by HOME.md. */
+const MAX_WORDS_EXPLAIN_CARD = 40;
+
 const short = [...flatten(labels, 'labels'), ...flatten(text, 'text')];
 const long = [...flatten(explanations, 'explanations'), ...flatten(errors, 'errors')];
 const all = [...short, ...long];
@@ -29,7 +32,12 @@ describe('messages', () => {
   });
 
   it(`keeps labels and text within ${MAX_WORDS_TEXT} words`, () => {
-    for (const [path, s] of short) expect(words(s).length, path).toBeLessThanOrEqual(MAX_WORDS_TEXT);
+    // The "What I do" card bodies are copied word for word from HOME.md, so they get their own limit.
+    const isCardBody = (path: string): boolean => /^text\.explain\.card\d+Body$/.test(path);
+    for (const [path, s] of short) {
+      const limit = isCardBody(path) ? MAX_WORDS_EXPLAIN_CARD : MAX_WORDS_TEXT;
+      expect(words(s).length, path).toBeLessThanOrEqual(limit);
+    }
   });
 
   it(`keeps errors and explanations within ${MAX_WORDS_LONG} words`, () => {
