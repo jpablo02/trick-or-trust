@@ -22,12 +22,13 @@ It is decorative (`aria-hidden`). A small mono label "HOW IT FEELS" sits at the 
 1. "Your agent wants to run" / **git push origin main**.
    - A fingerprint circle pulses on the right.
    - Then the wax seal drops in its place, and a green line appears: "✓ Approved with your fingerprint".
-2. "Your agent wants to pay" / **0.15 USDC · Lab Library**.
-   - An accent line: "Above your daily limit, so it asks you".
-   - Then the same fingerprint, seal and green line: "✓ Paid with your OK".
-3. "Your agent paid" / **0.001 USDC · FX rates API**: a third-party x402 shop on the open web, not ours.
-   - An accent line: "Any x402 shop on the web".
-   - Then only the green line, with no fingerprint or seal: "✓ Within your limit. No need to ask you."
+2. "Your agent paid" / **0.01 USDC · Lab Library**.
+   - Only the green line, with no fingerprint or seal: "✓ Within your limit. No need to ask you."
+3. "Your agent wants to pay" / **0.001 USDC · FX rates API**: a third-party x402 shop on the open web, with no mandate yet.
+   - An accent line: "A new shop, so it asks you first".
+   - Then the fingerprint, seal and green line: "✓ Paid with your OK".
+
+These match the real rules: a shop with a signed mandate is paid within its limits, and a shop with no mandate asks the Owner.
 
 The card keeps the **same height in all three cases**, so nothing jumps. The seal stays inside its 52 px slot, within the card.
 

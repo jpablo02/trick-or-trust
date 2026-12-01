@@ -678,18 +678,17 @@ export const demoCard = {
       approved: 'Approved with your fingerprint',
     },
     {
-      title: 'Your agent wants to pay',
-      line: '0.15 USDC \u00B7 Lab Library',
-      warning: 'Above your daily limit, so it asks you',
-      fingerprint: true,
-      approved: 'Paid with your OK',
-    },
-    {
       title: 'Your agent paid',
-      line: '0.001 USDC \u00B7 FX rates API',
-      warning: 'Any x402 shop on the web',
+      line: '0.01 USDC \u00B7 Lab Library',
       fingerprint: false,
       approved: 'Within your limit. No need to ask you.',
+    },
+    {
+      title: 'Your agent wants to pay',
+      line: '0.001 USDC \u00B7 FX rates API',
+      warning: 'A new shop, so it asks you first',
+      fingerprint: true,
+      approved: 'Paid with your OK',
     },
   ],
 } as const;

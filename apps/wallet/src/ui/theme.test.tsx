@@ -687,7 +687,7 @@ describe('demo card at 360 px (wallet-ghost-polish 12.2)', () => {
     expect(declsOf('.demo-seal')).toMatch(/height\s*:\s*52px\s*;/);
   });
 
-  it('hides the empty seal slot of case 3 with visibility, not display, so its space stays', () => {
+  it('hides the empty seal slot of case 2 with visibility, not display, so its space stays', () => {
     const empty = declsOf('.demo-visual--empty');
     expect(empty).toMatch(/visibility\s*:\s*hidden\s*;/);
     expect(empty).not.toMatch(/display\s*:\s*none/);

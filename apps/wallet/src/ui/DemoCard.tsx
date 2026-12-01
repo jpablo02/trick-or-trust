@@ -103,7 +103,7 @@ export function DemoCard(): JSX.Element {
               <p className={withMotion('demo-warning', 'demo-warning--fade')}>{current.warning}</p>
             ) : null}
           </div>
-          {/* The seal slot is always in the layout. Without a fingerprint (case 3) it stays empty and hidden, so the
+          {/* The seal slot is always in the layout. Without a fingerprint (case 2) it stays empty and hidden, so the
               green line keeps the same place in every case. */}
           {current.fingerprint ? (
             <div className="demo-visual">

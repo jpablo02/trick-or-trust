@@ -2029,7 +2029,7 @@ textarea {
    set the layout only. The motion classes (--pulse, --drop, --fade) are added by DemoCard only when motion is on.
    Each case restarts its animations because its element is keyed by the case index. ---- */
 /* The card has one fixed height, so it stays the same in all three cases. 200 px is enough for the tallest case
-   (case 2, whose accent line wraps to two lines at 360 px). The label sits at the top and the green line at the
+   (case 3, whose accent line wraps to two lines at 360 px). The label sits at the top and the green line at the
    bottom. The case in between takes the rest. */
 .demo-card {
   display: flex;
@@ -2125,7 +2125,7 @@ textarea {
   height: 52px;
 }
 
-/* Case 3 has no fingerprint or seal. Its slot keeps the 52 px space, but it is hidden. visibility is used, not
+/* Case 2 has no fingerprint or seal. Its slot keeps the 52 px space, but it is hidden. visibility is used, not
    display, so the green line stays in the same place. */
 .demo-visual--empty {
   visibility: hidden;
@@ -2186,23 +2186,23 @@ textarea {
   animation: demo-line-fade 0.45s ease-out 2s both;
 }
 
-/* Case 2: the accent line shows first, then the circle pulses at 0.7 s, the seal drops at 2.1 s and the green line
+/* Case 2 has no circle or seal. Only the green line fades in, at 0.3 s. */
+.demo-case--2 .demo-approved--fade {
+  animation-delay: 0.3s;
+}
+
+/* Case 3: the accent line shows first, then the circle pulses at 0.7 s, the seal drops at 2.1 s and the green line
    fades in at 2.6 s. */
-.demo-case--2 .demo-fingerprint--pulse {
+.demo-case--3 .demo-fingerprint--pulse {
   animation-delay: 0.7s;
 }
 
-.demo-case--2 .demo-seal--drop {
+.demo-case--3 .demo-seal--drop {
   animation-delay: 2.1s;
 }
 
-.demo-case--2 .demo-approved--fade {
-  animation-delay: 2.6s;
-}
-
-/* Case 3 has no circle or seal. Its accent line shows first, then only the green line fades in, at 0.3 s. */
 .demo-case--3 .demo-approved--fade {
-  animation-delay: 0.3s;
+  animation-delay: 2.6s;
 }
 
 @keyframes demo-fingerprint-pulse {

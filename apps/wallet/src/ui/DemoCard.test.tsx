@@ -45,74 +45,96 @@ describe('DemoCard cases (wallet-ghost-polish 12.2)', () => {
     expect(container.querySelector('.demo-warning')).toBeNull();
   });
 
-  it('shows case 2 with the accent line, the fingerprint, the seal and "Paid with your OK"', () => {
+  it('shows case 2 with its title, the bold line and the green line, and no accent line, fingerprint or seal', () => {
     const { container } = render(<DemoCard />);
     advance(DEMO_STEP_MS);
-    expect(screen.getByText('Your agent wants to pay').classList.contains('demo-title')).toBe(true);
-    expect(screen.getByText('0.15 USDC \u00B7 Lab Library').tagName).toBe('STRONG');
-    const warning = screen.getByText('Above your daily limit, so it asks you');
-    expect(warning.classList.contains('demo-warning')).toBe(true);
-    expect(container.querySelector('.demo-fingerprint--pulse')).not.toBeNull();
-    expect(container.querySelector('.demo-seal--drop')).not.toBeNull();
-    expect(screen.getByText('Paid with your OK').closest('.demo-approved')).not.toBeNull();
-  });
-
-  it('shows case 3 with its title, the bold line, the accent line and the green line, and no fingerprint or seal', () => {
-    const { container } = render(<DemoCard />);
-    advance(DEMO_STEP_MS * 2);
     expect(screen.getByText('Your agent paid').classList.contains('demo-title')).toBe(true);
-    expect(screen.getByText('0.001 USDC \u00B7 FX rates API').tagName).toBe('STRONG');
-    const accent = screen.getByText('Any x402 shop on the web');
-    expect(accent.classList.contains('demo-warning')).toBe(true);
+    expect(screen.getByText('0.01 USDC \u00B7 Lab Library').tagName).toBe('STRONG');
+    expect(container.querySelector('.demo-warning')).toBeNull();
     expect(screen.getByText('Within your limit. No need to ask you.').closest('.demo-approved')).not.toBeNull();
+    expect(container.querySelector('.demo-check')?.getAttribute('aria-hidden')).toBe('true');
     expect(container.querySelector('.demo-fingerprint')).toBeNull();
     expect(container.querySelector('.demo-seal')).toBeNull();
   });
 
-  it('keeps an empty, hidden seal slot in case 3, so the green line stays in the same place', () => {
+  it('shows case 3 with the accent line, the fingerprint, the seal and "Paid with your OK"', () => {
     const { container } = render(<DemoCard />);
     advance(DEMO_STEP_MS * 2);
+    expect(screen.getByText('Your agent wants to pay').classList.contains('demo-title')).toBe(true);
+    expect(screen.getByText('0.001 USDC \u00B7 FX rates API').tagName).toBe('STRONG');
+    const accent = screen.getByText('A new shop, so it asks you first');
+    expect(accent.classList.contains('demo-warning')).toBe(true);
+    expect(container.querySelector('.demo-fingerprint--pulse')).not.toBeNull();
+    expect(container.querySelector('.demo-seal--drop')).not.toBeNull();
+    expect(screen.getByText('Paid with your OK').closest('.demo-approved')).not.toBeNull();
+    expect(container.querySelector('.demo-check')?.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('keeps an empty, hidden seal slot in case 2, so the green line stays in the same place', () => {
+    const { container } = render(<DemoCard />);
+    advance(DEMO_STEP_MS);
     const slot = container.querySelector('.demo-visual');
     expect(slot).not.toBeNull();
     expect(slot?.classList.contains('demo-visual--empty')).toBe(true);
     expect(slot?.children.length).toBe(0);
   });
 
-  it('keeps a filled seal slot in cases 1 and 2, and the same card layout in every case', () => {
+  it('keeps a filled seal slot in cases 1 and 3, an empty one in case 2, and one card layout', () => {
     const { container } = render(<DemoCard />);
+    const slotIsEmpty = (): boolean | undefined =>
+      container.querySelector('.demo-visual')?.classList.contains('demo-visual--empty');
     const layoutOk = (): void => {
       const kase = container.querySelector('.demo-case');
       expect(kase?.lastElementChild?.classList.contains('demo-approved')).toBe(true);
     };
-    expect(container.querySelector('.demo-visual')?.classList.contains('demo-visual--empty')).toBe(false);
+    expect(slotIsEmpty()).toBe(false);
     layoutOk();
     advance(DEMO_STEP_MS);
-    expect(container.querySelector('.demo-visual')?.classList.contains('demo-visual--empty')).toBe(false);
+    expect(slotIsEmpty()).toBe(true);
     layoutOk();
     advance(DEMO_STEP_MS);
+    expect(slotIsEmpty()).toBe(false);
     layoutOk();
   });
 
-  it('keeps the case texts in messages.ts with the expected parts', () => {
+  it('hides the seal slot in case 2 and shows the seal in case 3', () => {
+    const { container } = render(<DemoCard />);
+    advance(DEMO_STEP_MS);
+    expect(container.querySelector('.demo-visual--empty')).not.toBeNull();
+    expect(container.querySelector('.demo-visual--empty .demo-seal')).toBeNull();
+    advance(DEMO_STEP_MS);
+    expect(container.querySelector('.demo-visual--empty')).toBeNull();
+    expect(container.querySelector('.demo-visual .demo-seal')).not.toBeNull();
+  });
+
+  it('keeps the case texts in messages.ts with the expected parts, in the order 1, 2, 3', () => {
     expect(demoCard.cases.map((c) => c.title)).toEqual([
       'Your agent wants to run',
-      'Your agent wants to pay',
       'Your agent paid',
+      'Your agent wants to pay',
     ]);
-    expect(demoCard.cases.map((c) => c.fingerprint)).toEqual([true, true, false]);
+    expect(demoCard.cases.map((c) => c.fingerprint)).toEqual([true, false, true]);
     expect(demoCard.cases.map((c) => c.approved)).toEqual([
       'Approved with your fingerprint',
-      'Paid with your OK',
       'Within your limit. No need to ask you.',
+      'Paid with your OK',
     ]);
+  });
+
+  it('sets the case 2 copy: the Lab Library line and the green line, with no accent line', () => {
+    const second = demoCard.cases[1];
+    expect(second?.title).toBe('Your agent paid');
+    expect(second?.line).toBe('0.01 USDC \u00B7 Lab Library');
+    expect(second).not.toHaveProperty('warning');
+    expect(second?.approved).toBe('Within your limit. No need to ask you.');
   });
 
   it('sets the case 3 copy: the FX rates line, the accent line and the green line', () => {
     const third = demoCard.cases[2];
-    expect(third?.title).toBe('Your agent paid');
+    expect(third?.title).toBe('Your agent wants to pay');
     expect(third?.line).toBe('0.001 USDC \u00B7 FX rates API');
-    expect(third?.warning).toBe('Any x402 shop on the web');
-    expect(third?.approved).toBe('Within your limit. No need to ask you.');
+    expect(third?.warning).toBe('A new shop, so it asks you first');
+    expect(third?.approved).toBe('Paid with your OK');
   });
 });
 
@@ -123,9 +145,9 @@ describe('DemoCard cycle (wallet-ghost-polish 12.2)', () => {
     advance(DEMO_STEP_MS - 1);
     expect(shownTitle()).toBe('Your agent wants to run');
     advance(1);
-    expect(shownTitle()).toBe('Your agent wants to pay');
-    advance(DEMO_STEP_MS);
     expect(shownTitle()).toBe('Your agent paid');
+    advance(DEMO_STEP_MS);
+    expect(shownTitle()).toBe('Your agent wants to pay');
     advance(DEMO_STEP_MS);
     expect(shownTitle()).toBe('Your agent wants to run');
   });
