@@ -80,6 +80,8 @@ export function AppProvider({
   const [failed, setFailed] = useState(false);
   const online = useOnline();
 
+  // `env` is read once, at mount, and is not a dependency. The default `import.meta.env` is a new object on every
+  // render in a production build, so depending on it rebuilt the services in an endless render loop.
   useEffect(() => {
     if (given !== undefined) {
       setServices(given);
@@ -97,7 +99,7 @@ export function AppProvider({
     return () => {
       live = false;
     };
-  }, [given, env]);
+  }, [given]);
 
   const value = useMemo<AppValue | undefined>(
     () => (services === undefined ? undefined : { services, online, issuance: issuanceGate(services.config, online) }),
