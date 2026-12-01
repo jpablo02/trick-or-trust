@@ -248,6 +248,66 @@ Rules for every task:
     - Add or update 360 px checks for each point above, following the existing 360 px pattern
     - Run the Wallet test and typecheck scripts, confirm inline-style.property.test.ts passes unchanged and no test was deleted
     - _Requirements: 4.1, 4.2, 4.3, 4.4_
+- [x] 12. Welcome screen
+  - [x] 12.1 Restyle the first-run welcome layout
+    - Follow `docs/design/welcome/WELCOME.md` and `welcome.png`. Restyle only the first-run setup screen; keep its setup flow, passkey steps, stores and test ids unchanged
+    - The Ghost is large (about 104 px), centered and idle, with its aura and floating motion. A speech cloud sits at its upper right, like the Home cloud, with the text "Hi boss! I'm your agent's bodyguard."
+    - The wordmark "Trick or Trust" is large, with "or" in the accent color. The slogan "Give your Kiro agent superpowers." sits below it
+    - Free space, then the demo card (sub-task 12.2) above the button, with a clear gap between the card and the button
+    - "Create my key" is a normal full-width primary button with a simple fingerprint line icon (nested arcs) on the left of the label. It starts the existing setup
+    - One small muted line under the button: "Your key never leaves this phone · Install the app". "Install the app" is in the accent color and uses the existing install action (`useInstallPrompt`). It shows only when install is available; otherwise only the first part shows
+    - Remove the old large "Install the Wallet" button from this screen
+    - _Requirements: 4.1, 4.4_
+
+  - [x] 12.2 Add the cycling "How it feels" demo card
+    - Decorative (aria-hidden). A small mono label "HOW IT FEELS" at the top left, and three small dots at the top right that show which case is playing
+    - Cycle three cases, about 4.6 s each, looping: (1) "Your agent wants to run" / "git push origin main", a fingerprint circle pulsing on the right, then the wax seal drops in its place and a green line "Approved with your fingerprint" appears; (2) "Your agent wants to pay" / "0.15 USDC · Lab Library", an accent line "Above your daily limit, so it asks you", then the same fingerprint, seal and green line "Paid with your OK"; (3) "Your agent paid" / "0.01 USDC · Lab Library", only the green line "Within your limit. No need to ask you.", with no fingerprint or seal
+    - With reduce motion on, show case 1 in its final state (seal and green line) and do not cycle
+    - Put the cases in messages.ts. Keep the cycle timer injectable so tests are deterministic
+    - _Requirements: 4.1, 4.3, 4.4_
+
+  - [x] 12.3 Show the waiting and done looks during setup
+    - While checking, registering and saving, the Ghost uses its waiting look (orange aura, "o" mouth) and the bubble says "Touch the sensor, boss."
+    - The demo card and the button are hidden. The existing status text shows centered under the slogan, with three small pulsing dots
+    - Done: the Ghost uses its approved look (happy eyes, green aura) and the bubble says "Key's safe. Let's get to work." The existing done text shows centered: "All set! Your key is ready."
+    - Keep the existing behavior that continues by itself to the next step. Add a full-width "Continue" button only if the user has to act
+    - _Requirements: 4.1, 4.4_
+
+  - [x] 12.4 Checkpoint - Welcome tests and ensure all tests pass
+    - Add example tests for the three demo cases, the reduce-motion final state, the waiting look (Ghost, bubble, hidden card and button, status text with pulsing dots) and the done look (Ghost, bubble, done text). Check the 360 px layout: nothing overlaps and the bubble stays outside the Ghost's face
+    - Update only the tests these changes affect. Never delete a test
+    - Run `pnpm --filter @trick-or-trust/wallet test` and `pnpm --filter @trick-or-trust/wallet typecheck`, and confirm `inline-style.property.test.ts` passes unchanged
+    - _Requirements: 4.1, 4.2, 4.3, 4.4_
+- [x] 13. Registry and Library pages
+  - [x] 13.1 Restyle the Registry sign-in page and its result and error pages
+    - Follow `docs/design/pages/PAGES.md` (section "Registry") and `registry.png`. Change looks only in `apps/registry`: the HTML and CSS of the sign-in page, its result page and its error page
+    - Use the Wallet's dark tokens and fonts, self-hosted or a system font stack. No web fonts or images from other hosts
+    - From top to bottom: a small outlined "REGISTRY" pill; the Ghost (the art from `docs/design/ghost/ghost.svg`, about 96 px, centered) in place of the emoji row; the wordmark "Trick or Trust" with "or" in the accent color; the title "Get your person credential" with the muted line "Put on your mask. Prove who you are, so shops can trust your agent."; a card with the full-width primary button "Sign in with GitHub" (a simple GitHub mark on the left) and the line "You come back to your Wallet with the credential."; a small footer "Trick or Trust · Registry"
+    - Place the card near the bottom of the screen on phones. Apply the same look to the result and error pages
+    - Keep routes, OAuth, verification, the credential issuance, content and every test id unchanged
+    - _Requirements: 4.1, 4.4_
+
+  - [x] 13.2 Restyle the Library home page as a reading room
+    - Follow `docs/design/pages/PAGES.md` (section "Library") and `library.png`. Change looks only in `apps/gatekeeper`, on the Library home page. The Library must not look like the Wallet
+    - Colors: paper background #F3EDE1 with cards #FBF8F2; ink #2A221B, soft text #6E6152, rules #DCD2C1; deep green #24564A for the top band and the price tags; brass #A9813F for the testnet note border; ok green #2E7D4F and red #B23A3A for the decisions. Serif headings (a system serif stack such as Georgia) and a sans body
+    - From top to bottom: a green top band with a small book icon and "MEMBERS' READING ROOM", the title "The Lab Library" in serif, the line "Field notes for people who build with AI agents. Agents may read here if their owner signed for them.", and a light pill "Verified by Trick or Trust" with a tiny Ghost; a testnet note with a dashed brass border, "Testnet only. Prices are in test USDC with no value."; the "At the desk today" card with the existing recent decisions log, newest first, one row each with a green check or red cross circle, one plain line, a muted line with the short agent fingerprint (first two groups) and the time, and the amount in USDC on the right ("-" when nothing was paid), using only the fields the log already has, and the empty state "Nothing yet. The ghost librarian is waiting at the desk."
+    - One card per shelf: the serif shelf title with "Shelf · 0.03 USDC" on the right (the amount in USDC, see below); each note is a row with the bold title, a green price tag, and the one-line description. Hide the internal paths and docs references; the routes keep working
+    - "Technical details", collapsed: the Library origin; the network shown as "Base Sepolia (eip155:84532)"; the asset shown as "USDC · " plus the short address
+    - Show every price in USDC (base units divided by 1,000,000) with the existing formatter, not as base units
+    - Keep routes, x402 behavior, the decision log, the content and every test id unchanged
+    - _Requirements: 4.1, 4.4_
+
+  - [x] 13.3 Restyle the paid note pages with the paper style
+    - If the paid notes are rendered as HTML pages, give them the same paper style as the Library home page, with a "← Back to the Library" link at the top
+    - If the paid notes are not HTML, report that this sub-task has no work and skip it
+    - Keep routes, the x402 payment gate and the content unchanged
+    - _Requirements: 4.1, 4.4_
+
+  - [x] 13.4 Checkpoint - 360 px checks and ensure all tests pass
+    - Check each page at 360 px: no horizontal scroll (no fixed widths wider than the screen, long URLs and addresses wrap), no external request (no remote fonts, images or scripts), no animation under reduce motion
+    - Add or update tests for the changed looks, following the existing pattern in each app. Update only the affected tests. Never delete a test
+    - Run the test and typecheck scripts of `@trick-or-trust/registry` and `@trick-or-trust/gatekeeper` only, and confirm no test was deleted
+    - _Requirements: 4.1, 4.2, 4.3, 4.4_
 ## Notes
 
 - Sub-tasks marked with `*` are optional and can be skipped.
@@ -293,7 +353,15 @@ Rules for every task:
     { "id": 31, "tasks": ["10.7"] },
     { "id": 32, "tasks": ["11.1"] },
     { "id": 33, "tasks": ["11.2"] },
-    { "id": 34, "tasks": ["11.3"] }
+    { "id": 34, "tasks": ["11.3"] },
+    { "id": 35, "tasks": ["12.1"] },
+    { "id": 36, "tasks": ["12.2"] },
+    { "id": 37, "tasks": ["12.3"] },
+    { "id": 38, "tasks": ["12.4"] },
+    { "id": 39, "tasks": ["13.1"] },
+    { "id": 40, "tasks": ["13.2"] },
+    { "id": 41, "tasks": ["13.3"] },
+    { "id": 42, "tasks": ["13.4"] }
   ]
 }
 ```

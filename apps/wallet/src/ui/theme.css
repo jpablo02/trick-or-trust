@@ -1867,3 +1867,385 @@ textarea {
   flex-direction: column;
   gap: var(--gap-button);
 }
+
+/* ---- Welcome screen (wallet-ghost-polish 12.1). The first-run setup in its idle look. The Ghost is 104 px and
+   sits in the Home header row, so its speech cloud takes the same upper-right place. The free space above the
+   demo card slot (margin-top auto) pushes the card slot and the button to the foot of the screen. The slot keeps
+   a gap above the button. ---- */
+.welcome-screen {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.welcome-ghost {
+  width: 104px;
+  height: 104px;
+}
+
+/* The cloud is text only, so it does not take the pointer cursor of the Home cloud button. Its text is bold
+   (wallet-ghost-polish 12.1). */
+.welcome-bubble {
+  cursor: default;
+  font-weight: 700;
+}
+
+.welcome-screen > h1 {
+  margin: var(--space-4) 0 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* On the welcome view the title is not shown. It stays in the page as the heading for screen readers, clipped to
+   nothing (wallet-ghost-polish 12.1). */
+.welcome-screen.welcome-idle > h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  border: 0;
+}
+
+.welcome-intro {
+  margin: var(--space-2) 0 0;
+  font-size: 0.95rem;
+  text-align: center;
+  color: var(--color-text-muted);
+}
+
+/* The demo card (sub-task 12.2) goes inside this slot. flex: 1 gives the slot the free space between the slogan
+   and the button. justify-content: center puts the card in the middle of that space, so the space above and below
+   the card is equal. The earlier fixed 72 px bottom gap is removed (wallet-ghost-polish 12.2). */
+.welcome-demo-slot {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  justify-content: center;
+  margin-block: auto;
+}
+
+.welcome-create {
+  width: 100%;
+  min-height: var(--button-height);
+  font-size: 1.05rem;
+}
+
+.welcome-fingerprint {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+
+.welcome-note {
+  margin: var(--space-3) 0 0;
+  font-size: 0.85rem;
+  text-align: center;
+  color: var(--color-text-muted);
+}
+
+/* "Install the app" is a text action inside the muted line. It keeps the 48 px tap target. */
+.welcome-install {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-min);
+  padding: 0 var(--space-1);
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* The first-run Continue button after setup is full width (wallet-ghost-polish 12.3). */
+.welcome-continue {
+  width: 100%;
+  min-height: var(--button-height);
+  font-size: 1.05rem;
+}
+
+/* ---- Setup looks (wallet-ghost-polish 12.3). While the setup runs, the demo card slot and the Create button keep
+   their space but are invisible. Visibility is used, not display or the hidden attribute, so the layout does not
+   jump and the button stays in the accessibility tree for its busy state. ---- */
+.welcome-hidden {
+  visibility: hidden;
+}
+
+/* The status line is centered under the slogan. */
+.welcome-status {
+  margin: var(--space-2) 0 0;
+  font-size: 0.95rem;
+  text-align: center;
+  color: var(--color-text-muted);
+}
+
+.welcome-dots {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+
+.welcome-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  animation: welcome-dot-pulse 1.2s ease-in-out infinite;
+}
+
+.welcome-dot:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.welcome-dot:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes welcome-dot-pulse {
+  0%,
+  100% {
+    opacity: 0.3;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+/* Reduced motion: the dots stay still, fully visible. */
+@media (prefers-reduced-motion: reduce) {
+  .welcome-dot {
+    animation: none;
+  }
+}
+
+/* ---- "How it feels" demo card (wallet-ghost-polish 12.2). Decorative. It uses the card-v2 look. The base rules
+   set the layout only. The motion classes (--pulse, --drop, --fade) are added by DemoCard only when motion is on.
+   Each case restarts its animations because its element is keyed by the case index. ---- */
+/* The card has one fixed height, so it stays the same in all three cases. 200 px is enough for the tallest case
+   (case 3, whose accent line wraps to two lines at 360 px). The label sits at the top and the green line at the
+   bottom. The case in between takes the rest. */
+.demo-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  height: 200px;
+  padding: var(--space-3) var(--space-4);
+  text-align: left;
+  font-family: var(--font-body-video);
+}
+
+.demo-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.demo-label {
+  font-family: var(--font-mono-video);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  color: var(--color-text-muted);
+}
+
+.demo-dots {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.demo-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-text-muted);
+  opacity: 0.5;
+}
+
+.demo-dot--on {
+  background: var(--color-accent);
+  opacity: 1;
+}
+
+/* One case: the body takes the free height, and the green line is its last row. */
+.demo-case {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.demo-body {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.demo-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.demo-title {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
+.demo-line {
+  margin: 0;
+  font-family: var(--font-mono-video);
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+
+.demo-warning {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--color-accent);
+}
+
+/* The fingerprint circle and the wax seal share one 52 px box on the right, so the seal lands where the circle was.
+   The box is the same size in every case. */
+.demo-visual {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 52px;
+}
+
+/* Case 2 has no fingerprint or seal. Its slot keeps the 52 px space, but it is hidden. visibility is used, not
+   display, so the green line stays in the same place. */
+.demo-visual--empty {
+  visibility: hidden;
+}
+
+.demo-fingerprint {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--color-accent);
+  border-radius: 50%;
+  color: var(--color-accent);
+}
+
+.demo-fingerprint svg {
+  width: 28px;
+  height: 28px;
+}
+
+.demo-seal {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 52px;
+  height: 52px;
+  transform: rotate(-12deg);
+}
+
+.demo-approved {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--color-positive);
+}
+
+.demo-check {
+  font-weight: 700;
+}
+
+/* Motion. Case 1: the circle pulses from 0 s, the seal drops at 1.4 s, the green line fades in at 2 s. */
+.demo-fingerprint--pulse {
+  animation: demo-fingerprint-pulse 1.4s ease-in-out 0s 1 both;
+}
+
+.demo-seal--drop {
+  animation: seal-drop 0.55s cubic-bezier(0.3, 1.3, 0.5, 1) 1.4s both;
+}
+
+.demo-warning--fade {
+  animation: demo-line-fade 0.45s ease-out 0s both;
+}
+
+.demo-approved--fade {
+  animation: demo-line-fade 0.45s ease-out 2s both;
+}
+
+/* Case 2 has no circle or seal. Only the green line fades in, at 0.3 s. */
+.demo-case--2 .demo-approved--fade {
+  animation-delay: 0.3s;
+}
+
+/* Case 3: the accent line shows first, then the circle pulses at 0.7 s, the seal drops at 2.1 s and the green line
+   fades in at 2.6 s. */
+.demo-case--3 .demo-fingerprint--pulse {
+  animation-delay: 0.7s;
+}
+
+.demo-case--3 .demo-seal--drop {
+  animation-delay: 2.1s;
+}
+
+.demo-case--3 .demo-approved--fade {
+  animation-delay: 2.6s;
+}
+
+@keyframes demo-fingerprint-pulse {
+  0% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  20% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+  80% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+@keyframes demo-line-fade {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Reduced motion: the demo card has no movement. The motion classes are not added in this mode, and this rule
+   covers the classes if a motion class is ever present. Case 1 shows its seal and green line at once. */
+@media (prefers-reduced-motion: reduce) {
+  .demo-fingerprint--pulse,
+  .demo-seal--drop,
+  .demo-warning--fade,
+  .demo-approved--fade {
+    animation: none;
+  }
+}

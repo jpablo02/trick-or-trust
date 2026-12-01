@@ -578,3 +578,156 @@ describe('Delete all Wallet data confirm buttons at 360 px (wallet-ghost-polish 
     expect(declsOf('.card-button')).toMatch(/(?:^|;|\s)width\s*:\s*100%\s*;/);
   });
 });
+
+describe('welcome screen at 360 px (wallet-ghost-polish 12.1)', () => {
+  /** Declarations of every rule whose selector list includes `selector` exactly, such as `.welcome-create`. */
+  function declsOf(selector: string): string {
+    const rule = /([^{}]+)\{([^}]*)\}/g;
+    return [...css.matchAll(rule)]
+      .filter((m) => (m[1] as string).split(',').map((s) => s.trim()).includes(selector))
+      .map((m) => m[2] as string)
+      .join('\n');
+  }
+
+  it('makes "Create my key" 100% wide, so it spans the content width at 360 px', () => {
+    expect(declsOf('.welcome-create')).toMatch(/(?:^|;|\s)width\s*:\s*100%\s*;/);
+  });
+
+  it('caps the speech cloud at 120 px and keeps it inside the screen at 360 px', () => {
+    const cloud = declsOf('.home-ghost-bubble');
+    const maxWidth = Number(/max-width\s*:\s*(\d+)px/.exec(cloud)?.[1]);
+    expect(maxWidth).toBe(120);
+    // The content is 360 px minus the 16 px shell padding on each side. The cloud's right edge sits at
+    // 50% + the px offset + max-width, so the offset plus the max-width must fit in half the content width.
+    const left = Number(/left\s*:\s*calc\(50%\s*\+\s*(\d+)px\)/.exec(cloud)?.[1]);
+    expect(left + maxWidth).toBeLessThanOrEqual((360 - 2 * 16) / 2);
+  });
+
+  it('keeps the 104 px Ghost inside the 360 px width', () => {
+    const size = Number(/width\s*:\s*(\d+)px/.exec(declsOf('.welcome-ghost'))?.[1]);
+    expect(size).toBe(104);
+    expect(size).toBeLessThanOrEqual(360);
+  });
+
+  it('starts the speech cloud outside the Ghost face at 360 px, past the 104 px Ghost body reach', () => {
+    const left = Number(/left\s*:\s*calc\(50%\s*\+\s*(\d+)px\)/.exec(declsOf('.home-ghost-bubble'))?.[1]);
+    // ghost.svg draws the body up to x 82 of 96 units, and the art fills the 104 px box, so the body reaches
+    // 82 / 96 * 104 - 52 px right of the Ghost's center.
+    const bodyReach = (82 / 96) * 104 - 52;
+    expect(left).toBeGreaterThan(bodyReach);
+  });
+
+  it('centers the demo card slot in the free space with equal auto block margins, and has no fixed 72 px bottom margin', () => {
+    // flex: 1 gives the slot the free space between the slogan and the button. The auto block margins split it equally.
+    const slot = declsOf('.welcome-demo-slot');
+    expect(slot).toMatch(/margin-block\s*:\s*auto\s*;/);
+    expect(slot).toMatch(/(?:^|;|\s)flex\s*:\s*1\s/);
+    expect(slot).not.toMatch(/72px/);
+  });
+
+  it('sets the speech cloud text on the welcome screen in font-weight 700', () => {
+    expect(declsOf('.welcome-bubble')).toMatch(/font-weight\s*:\s*700\s*;/);
+  });
+
+  it('hides the welcome title visually while it stays in the page for screen readers', () => {
+    const title = declsOf('.welcome-screen.welcome-idle > h1');
+    expect(title).toMatch(/position\s*:\s*absolute\s*;/);
+    expect(title).toMatch(/clip-path\s*:\s*inset\(50%\)\s*;/);
+  });
+});
+
+describe('demo card at 360 px (wallet-ghost-polish 12.2)', () => {
+  /** Declarations of every rule whose selector list includes `selector` exactly, such as `.demo-line`. */
+  function declsOf(selector: string): string {
+    const rule = /([^{}]+)\{([^}]*)\}/g;
+    return [...css.matchAll(rule)]
+      .filter((m) => (m[1] as string).split(',').map((s) => s.trim()).includes(selector))
+      .map((m) => m[2] as string)
+      .join('\n');
+  }
+
+  /** Bodies of every @media (prefers-reduced-motion: reduce) block in theme.css. */
+  const reducedMotionBlocks = [...css.matchAll(/@media \(prefers-reduced-motion: reduce\)\s*\{([\s\S]*?)\n\}/g)].map(
+    (m) => m[1] as string,
+  );
+
+  it('sets animation none for each demo motion class in the reduced-motion rule', () => {
+    const block = reducedMotionBlocks.find((b) => b.includes('.demo-fingerprint--pulse'));
+    expect(block).toBeDefined();
+    for (const cls of ['.demo-fingerprint--pulse', '.demo-seal--drop', '.demo-warning--fade', '.demo-approved--fade']) {
+      expect(block).toContain(cls);
+    }
+    expect(block).toMatch(/animation:\s*none;/);
+  });
+
+  it('lets a long demo line wrap inside the 296 px content width', () => {
+    expect(declsOf('.demo-line')).toMatch(/overflow-wrap\s*:\s*anywhere\s*;/);
+  });
+
+  it('keeps the active dot in the accent color', () => {
+    expect(declsOf('.demo-dot--on')).toMatch(/background\s*:\s*var\(--color-accent\)\s*;/);
+  });
+
+  it('gives the card one fixed pixel height, so it is the same height in all three cases', () => {
+    const card = declsOf('.demo-card');
+    expect(card).toMatch(/(?:^|;|\s)height\s*:\s*\d+px\s*;/);
+    expect(card).not.toMatch(/(?:^|;|\s)height\s*:\s*auto/);
+  });
+
+  it('lays the card out as a column, with the label on top, the case in the middle and the green line at the bottom', () => {
+    expect(declsOf('.demo-card')).toMatch(/flex-direction\s*:\s*column\s*;/);
+    expect(declsOf('.demo-case')).toMatch(/flex\s*:\s*1\s+1\s+auto\s*;/);
+    expect(declsOf('.demo-body')).toMatch(/flex\s*:\s*1\s+1\s+auto\s*;/);
+  });
+
+  it('reserves a 52 px seal slot, and the seal fills that box', () => {
+    expect(declsOf('.demo-visual')).toMatch(/width\s*:\s*52px\s*;/);
+    expect(declsOf('.demo-visual')).toMatch(/height\s*:\s*52px\s*;/);
+    expect(declsOf('.demo-seal')).toMatch(/width\s*:\s*52px\s*;/);
+    expect(declsOf('.demo-seal')).toMatch(/height\s*:\s*52px\s*;/);
+  });
+
+  it('hides the empty seal slot of case 2 with visibility, not display, so its space stays', () => {
+    const empty = declsOf('.demo-visual--empty');
+    expect(empty).toMatch(/visibility\s*:\s*hidden\s*;/);
+    expect(empty).not.toMatch(/display\s*:\s*none/);
+  });
+});
+describe('setup looks at 360 px (wallet-ghost-polish 12.3)', () => {
+  /** Declarations of every rule whose selector list includes `selector` exactly, such as `.welcome-dot`. */
+  function declsOf(selector: string): string {
+    const rule = /([^{}]+)\{([^}]*)\}/g;
+    return [...css.matchAll(rule)]
+      .filter((m) => (m[1] as string).split(',').map((s) => s.trim()).includes(selector))
+      .map((m) => m[2] as string)
+      .join('\n');
+  }
+
+  /** Bodies of every @media (prefers-reduced-motion: reduce) block in theme.css. */
+  const reducedMotionBlocks = [...css.matchAll(/@media \(prefers-reduced-motion: reduce\)\s*\{([\s\S]*?)\n\}/g)].map(
+    (m) => m[1] as string,
+  );
+
+  it('pulses each status dot while motion is allowed', () => {
+    expect(declsOf('.welcome-dot')).toMatch(/animation\s*:\s*welcome-dot-pulse\s/);
+  });
+
+  it('turns the status dot pulse off under reduce motion', () => {
+    const block = reducedMotionBlocks.find((b) => b.includes('.welcome-dot'));
+    expect(block).toBeDefined();
+    expect(block).toMatch(/\.welcome-dot\s*\{\s*animation\s*:\s*none;\s*\}/);
+  });
+
+  it('hides the demo slot and the Create button with visibility, so their space stays and nothing jumps', () => {
+    expect(declsOf('.welcome-hidden')).toMatch(/visibility\s*:\s*hidden\s*;/);
+  });
+
+  it('centers the status text under the slogan', () => {
+    expect(declsOf('.welcome-status')).toMatch(/text-align\s*:\s*center\s*;/);
+  });
+
+  it('makes the Continue button after setup span the full width', () => {
+    expect(declsOf('.welcome-continue')).toMatch(/(?:^|;|\s)width\s*:\s*100%\s*;/);
+  });
+});
+

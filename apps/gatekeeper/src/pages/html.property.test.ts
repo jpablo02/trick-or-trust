@@ -40,6 +40,16 @@ const view = (text: string, entries: LogEntry[]): JudgesView => {
 
 const tagCount = (html: string): number => (html.match(/</g) ?? []).length;
 
+/** The opening tags of the page's own icons in html.ts (the book, the check, the cross and the small Ghost). Nothing else may be an svg. */
+const OWN_ICON_TAGS: readonly string[] = [
+  '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">',
+  '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">',
+  '<svg class="ghost" viewBox="0 0 96 96" aria-hidden="true" focusable="false">',
+];
+
+/** Every complete svg element in the page, opening tag through closing tag. */
+const svgBlocks = (html: string): string[] => html.match(/<svg\b[\s\S]*?<\/svg>/g) ?? [];
+
 describe('Feature: gatekeeper, Property 23: HTML escaping', () => {
   it('esc output holds no markup characters and no raw ampersand', () => {
     fc.assert(
@@ -59,8 +69,11 @@ describe('Feature: gatekeeper, Property 23: HTML escaping', () => {
         const html = renderJudgesPage(view(s, [entry]));
         const neutral = renderJudgesPage(view('x', [entry]));
         expect(tagCount(html)).toBe(tagCount(neutral));
-        expect(html).not.toMatch(/<(script|img|iframe|svg|b)\b/i);
+        expect(html).not.toMatch(/<(script|img|iframe|b)\b/i);
         expect(html).not.toMatch(/<[^>]*\son\w+=/i);
+        const svgs = svgBlocks(html);
+        for (const block of svgs) expect(OWN_ICON_TAGS).toContain(block.match(/^<svg\b[^>]*>/)?.[0]);
+        expect(svgs).toEqual(svgBlocks(neutral));
       }),
       { numRuns: NUM_RUNS },
     );
@@ -77,7 +90,7 @@ describe('judges page (Requirements 10.1, 10.6, 10.10)', () => {
 
   it('names the art slot and the testnet notice, and is free of banned terms', () => {
     expect(html).toContain('class="art-slot"');
-    expect(html).toContain('Testnet only. Test USDC has no value.');
+    expect(html).toContain('Testnet only. Prices are in test USDC with no value.');
     expect(html).toContain('ghost librarian');
     expect(bannedTermsIn(html.replace(/<[^>]*>/g, ' '))).toEqual([]);
   });
