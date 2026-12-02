@@ -48,7 +48,11 @@ describe('createServices: built-in hosts', () => {
       VITE_REGISTRY_DID: did,
       VITE_DEMO_HOSTS: 'https://relay.example',
     });
-    expect([...(services.hostList?.() ?? [])].sort()).toEqual(['https://registry.example', 'https://relay.example']);
+    expect([...(services.hostList?.() ?? [])].sort()).toEqual([
+      'https://base-sepolia.blockscout.com',
+      'https://registry.example',
+      'https://relay.example',
+    ]);
     expect(await services.store.getHosts()).toEqual([]);
   });
 });

@@ -6,6 +6,7 @@ import { approveChallenge, denyChallenge, expireChallenge } from '../../flows/ch
 import type { PendingChallenge } from '../../flows/challenge.js';
 import { postRelayResponse } from '../../flows/relay.js';
 import { canApprove, canDeny, deliveryView, needsAcknowledgement } from '../approval-gate.js';
+import { notifyRequestApproved } from '../../pocket/usePocket.js';
 import { challengeErrorMessage, relayFailureMessage } from '../challenge-errors.js';
 import { removeIncomingChallenge } from '../challenge-inbox.js';
 import { pickBubbleLine, type RandomSource } from '../ghost-bubble.js';
@@ -204,6 +205,7 @@ export function GuardApproval({ challenge, relay, random }: GuardApprovalProps):
       signed.current = r.value.response;
       decisionRef.current = 'approved';
       setDecision('approved');
+      notifyRequestApproved();
       void deliver();
     } catch {
       setError(errors.challenge.failed);

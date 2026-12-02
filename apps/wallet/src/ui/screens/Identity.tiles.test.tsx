@@ -6,6 +6,7 @@ import {
   formatUsdc,
   ownerFingerprint,
   PAYMENT_ACTION,
+  PAYMENT_ASSET,
   revoke,
   serializeRevocationList,
   type Did,
@@ -25,6 +26,7 @@ vi.mock('@simplewebauthn/browser', () => ({
 
 const DAY = 86_400_000;
 const PAYER = '0x1111111111111111111111111111111111111111';
+const OTHER = '0x2222222222222222222222222222222222222222';
 
 const paymentLimits = (maxAmountPerDay: number): PaymentMandateLimits => ({
   action: PAYMENT_ACTION,
@@ -43,17 +45,61 @@ function listWithRevoked(id: string): string {
   return serializeRevocationList(r.value);
 }
 
-async function renderHome(seed: (rig: UiRig) => Promise<void> = async () => undefined): Promise<void> {
+/** What the fake explorer serves for the payer: one balance and the outgoing transfers, newest first. */
+interface Chain {
+  balance: string;
+  /** Outgoing test USDC transfers: amount in base units and timestamp in epoch milliseconds. */
+  sent: Array<{ amount: string; at: number }>;
+  down: boolean;
+}
+
+/** A fake explorer. Every call is recorded, so a test can check how often the Home screen reads it. */
+function fakeExplorer(chain: Chain): { fetch: typeof fetch; balanceReads: () => number } {
+  const json = (body: unknown): Response => new Response(JSON.stringify(body), { status: 200 });
+  const calls: string[] = [];
+  const fn = async (input: string | URL | Request): Promise<Response> => {
+    const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url);
+    calls.push(url.pathname);
+    if (chain.down) throw new TypeError('offline');
+    if (url.pathname.endsWith('/token-balances')) {
+      return json([{ token: { address_hash: PAYMENT_ASSET, decimals: '6' }, value: chain.balance }]);
+    }
+    const items = chain.sent.map((s, i) => ({
+      from: { hash: PAYER },
+      to: { hash: OTHER },
+      timestamp: new Date(s.at).toISOString().replace('.000Z', '.000000Z'),
+      token: { address_hash: PAYMENT_ASSET },
+      total: { decimals: '6', value: s.amount },
+      transaction_hash: `0x${(i + 1).toString(16).padStart(64, '0')}`,
+    }));
+    return json({ items, next_page_params: null });
+  };
+  return {
+    fetch: fn as unknown as typeof fetch,
+    balanceReads: () => calls.filter((p) => p.endsWith('/token-balances')).length,
+  };
+}
+
+interface RenderOptions {
+  seed?: (rig: UiRig) => Promise<void>;
+  chain?: Chain;
+  /** The element that shows the screen once its data is in. */
+  readyTestId: 'home-pocket' | 'home-pocket-empty';
+}
+
+async function renderHome(opts: RenderOptions): Promise<{ explorer: { balanceReads: () => number } }> {
   const rig = makeUiRig(true);
   await setUpOwner(rig);
-  await seed(rig);
+  await opts.seed?.(rig);
+  const explorer = fakeExplorer(opts.chain ?? { balance: '0', sent: [], down: false });
+  rig.services.fetch = explorer.fetch;
   render(
     <AppProvider services={rig.services}>
       <Identity />
     </AppProvider>,
   );
-  // The tiles render once their data is loaded, so this waits for the load.
-  await screen.findByTestId('home-tile-agents');
+  await screen.findByTestId(opts.readyTestId);
+  return { explorer };
 }
 
 beforeEach(() => {
@@ -64,139 +110,159 @@ afterEach(() => {
   cleanup();
 });
 
-describe('Home tiles: Agents connected', () => {
-  it('shows the count of agents with an active binding and the newest agent fingerprint', async () => {
-    const older = await generateTestKey();
-    const newer = await generateTestKey();
-    const gone = await generateTestKey();
-    await renderHome(async ({ store }) => {
-      const expiresAt = Date.now() + DAY;
-      await store.putBinding({ id: 'b-old', agentDid: older.did as Did, expiresAt, credential: 'x', createdAt: 1 });
-      await store.putBinding({ id: 'b-new', agentDid: newer.did as Did, expiresAt, credential: 'x', createdAt: 5 });
-      // A revoked binding is the newest of all, but it is not active, so it does not count.
-      await store.putBinding({ id: 'b-gone', agentDid: gone.did as Did, expiresAt, credential: 'x', createdAt: 9 });
-      await store.setRevocationListText(listWithRevoked('b-gone'));
+describe('Home pocket: the card for an active payment mandate', () => {
+  it('shows the balance, the budget today, the per-payment limit and the agent fingerprint', async () => {
+    const agent = await generateTestKey();
+    const fp = await ownerFingerprint(agent.did);
+    if (!fp.ok) throw new Error('no fingerprint for the test agent');
+    const { explorer } = await renderHome({
+      readyTestId: 'home-pocket',
+      seed: async ({ store }) => {
+        const expiresAt = Date.now() + DAY;
+        await store.putBinding({ id: 'b1', agentDid: agent.did as Did, expiresAt, credential: 'x', createdAt: 1 });
+        await store.putMandate({ id: 'm1', agentDid: agent.did as Did, limits: paymentLimits(200_000), expiresAt, credential: 'x', createdAt: 2 });
+      },
+      chain: { balance: '19848000', sent: [{ amount: '20000', at: Date.now() - 3_600_000 }], down: false },
     });
 
-    expect(screen.getByTestId('home-agents-count').textContent).toBe('2');
-    const fp = await ownerFingerprint(newer.did);
-    if (!fp.ok) throw new Error('no fingerprint for the test agent');
-    // The tile shows only the first two of the four groups of the fingerprint.
-    const twoGroups = fp.value.split('-').slice(0, 2).join('-');
-    expect(screen.getByTestId('home-agents-newest').textContent).toBe(`${text.agents.agentWord} ${twoGroups}`);
-    const shown = screen.getByTestId('home-agents-newest').textContent ?? '';
-    expect(shown.slice(`${text.agents.agentWord} `.length).split('-')).toHaveLength(2);
-    expect(screen.getByTestId('home-agents-newest').classList.contains('home-tile-newest')).toBe(true);
+    await vi.waitFor(() => expect(screen.getByTestId('home-pocket-balance').textContent).toContain('19.84'));
+    expect(screen.getByTestId('home-pocket-balance').textContent).toBe('19.84 USDC');
+    expect(screen.getByTestId('home-pocket-spent').textContent).toBe(formatUsdc(20_000));
+    expect(screen.getByTestId('home-pocket-budget').textContent).toBe(
+      `${text.pocket.budgetToday}${formatUsdc(20_000)} of ${formatUsdc(200_000)} USDC`,
+    );
+    expect(screen.getByTestId('home-pocket-per-payment').textContent).toBe(
+      `${text.pocket.upTo} ${formatUsdc(50_000)} ${text.pocket.perPayment}`,
+    );
+    expect(screen.getByTestId('home-pocket-agent').textContent).toBe(
+      `${text.agents.agentWord} ${fp.value.split('-').slice(0, 2).join('-')}`,
+    );
+    expect(explorer.balanceReads()).toBe(1);
   });
 
-  it('shows 0, no fingerprint, and a Connect an agent link to Scan when no agent is active', async () => {
-    await renderHome();
+  it('puts the balance directly above the budget line, with no sentence between them', async () => {
+    const agent = await generateTestKey();
+    await renderHome({
+      readyTestId: 'home-pocket',
+      seed: async ({ store }) => {
+        const expiresAt = Date.now() + DAY;
+        await store.putBinding({ id: 'b1', agentDid: agent.did as Did, expiresAt, credential: 'x', createdAt: 1 });
+        await store.putMandate({ id: 'm1', agentDid: agent.did as Did, limits: paymentLimits(200_000), expiresAt, credential: 'x', createdAt: 2 });
+      },
+    });
 
-    expect(screen.getByTestId('home-agents-count').textContent).toBe('0');
-    expect(screen.queryByTestId('home-agents-newest')).toBeNull();
+    expect(screen.getByTestId('home-pocket-balance').nextElementSibling).toBe(screen.getByTestId('home-pocket-budget'));
+    expect(screen.getByText(text.pocket.title)).toBeTruthy();
+    expect(screen.getByText(text.pocket.tag)).toBeTruthy();
+  });
+
+  it('shows a dash for the balance and the spend before any read has succeeded, and no error banner', async () => {
+    const agent = await generateTestKey();
+    await renderHome({
+      readyTestId: 'home-pocket',
+      seed: async ({ store }) => {
+        const expiresAt = Date.now() + DAY;
+        await store.putBinding({ id: 'b1', agentDid: agent.did as Did, expiresAt, credential: 'x', createdAt: 1 });
+        await store.putMandate({ id: 'm1', agentDid: agent.did as Did, limits: paymentLimits(200_000), expiresAt, credential: 'x', createdAt: 2 });
+      },
+      chain: { balance: '0', sent: [], down: true },
+    });
+
+    await vi.waitFor(() => expect(screen.getByTestId('home-pocket')).toBeTruthy());
+    expect(screen.getByTestId('home-pocket-balance').textContent).toBe(`${text.pocket.unknown} USDC`);
+    expect(screen.getByTestId('home-pocket-spent').textContent).toBe(text.pocket.unknown);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('turns the budget bar red from 90 percent, and not before', async () => {
+    const agent = await generateTestKey();
+    const seedFor = (maxAmountPerDay: number) => async (rig: UiRig) => {
+      const expiresAt = Date.now() + DAY;
+      await rig.store.putBinding({ id: 'b1', agentDid: agent.did as Did, expiresAt, credential: 'x', createdAt: 1 });
+      await rig.store.putMandate({ id: 'm1', agentDid: agent.did as Did, limits: paymentLimits(maxAmountPerDay), expiresAt, credential: 'x', createdAt: 2 });
+    };
+    const sent = [{ amount: '180000', at: Date.now() - 60_000 }];
+
+    const { explorer } = await renderHome({ readyTestId: 'home-pocket', seed: seedFor(200_000), chain: { balance: '1000000', sent, down: false } });
+    await vi.waitFor(() => expect(explorer.balanceReads()).toBeGreaterThan(0));
+    await vi.waitFor(() => expect(screen.getByTestId('home-pocket-spent').textContent).toBe('0.18'));
+    // 180000 of 200000 is 90 percent: red.
+    expect(screen.getByTestId('home-pocket-bar').classList.contains('pocket-bar--alert')).toBe(true);
+    expect((screen.getByTestId('home-pocket-bar') as HTMLProgressElement).value).toBe(90);
+  });
+
+  it('keeps the bar in the accent color below 90 percent', async () => {
+    const agent = await generateTestKey();
+    const { explorer } = await renderHome({
+      readyTestId: 'home-pocket',
+      seed: async ({ store }) => {
+        const expiresAt = Date.now() + DAY;
+        await store.putBinding({ id: 'b1', agentDid: agent.did as Did, expiresAt, credential: 'x', createdAt: 1 });
+        await store.putMandate({ id: 'm1', agentDid: agent.did as Did, limits: paymentLimits(200_000), expiresAt, credential: 'x', createdAt: 2 });
+      },
+      chain: { balance: '1000000', sent: [{ amount: '160000', at: Date.now() - 60_000 }], down: false },
+    });
+    await vi.waitFor(() => expect(explorer.balanceReads()).toBeGreaterThan(0));
+    await vi.waitFor(() => expect(screen.getByTestId('home-pocket-spent').textContent).toBe('0.16'));
+    expect(screen.getByTestId('home-pocket-bar').classList.contains('pocket-bar--alert')).toBe(false);
+  });
+});
+
+describe('Home pocket: no active payment mandate', () => {
+  it('keeps the No payments yet wording and shows no card, and reads nothing', async () => {
+    const agent = await generateTestKey();
+    const { explorer } = await renderHome({
+      readyTestId: 'home-pocket-empty',
+      seed: async ({ store }) => {
+        await store.putBinding({ id: 'b1', agentDid: agent.did as Did, expiresAt: Date.now() + DAY, credential: 'x', createdAt: 1 });
+      },
+    });
+
+    expect(screen.getByTestId('home-payments-empty').textContent).toBe(text.home.noPayments);
+    expect(screen.queryByTestId('home-pocket')).toBeNull();
+    expect(explorer.balanceReads()).toBe(0);
+  });
+
+  it('links to Scan to connect an agent when no agent is connected', async () => {
+    await renderHome({ readyTestId: 'home-pocket-empty' });
+
     const link = screen.getByRole('link', { name: text.home.connectAgent });
     expect(link.getAttribute('href')).toBe('#/scan');
-
     fireEvent.click(link);
     expect(window.location.hash).toBe('#/scan');
   });
 
-  it('opens Agents when the count is tapped with no agent connected', async () => {
-    await renderHome();
-
-    fireEvent.click(screen.getByTestId('home-agents-count'));
-    expect(window.location.hash).toBe('#/agents');
-  });
-});
-
-describe('Home tiles: Payments', () => {
-  it('shows the daily maximum of the newest active payment mandate', async () => {
-    const agent = await generateTestKey();
-    await renderHome(async ({ store }) => {
-      const expiresAt = Date.now() + DAY;
-      await store.putBinding({ id: 'b1', agentDid: agent.did as Did, expiresAt, credential: 'x', createdAt: 1 });
-      await store.putMandate({
-        id: 'm-old',
-        agentDid: agent.did as Did,
-        limits: paymentLimits(400_000),
-        expiresAt,
-        credential: 'x',
-        createdAt: 2,
-      });
-      await store.putMandate({
-        id: 'm-new',
-        agentDid: agent.did as Did,
-        limits: paymentLimits(200_000),
-        expiresAt,
-        credential: 'x',
-        createdAt: 3,
-      });
+  it('says to open Agents to check when the revocation list cannot be read', async () => {
+    await renderHome({
+      readyTestId: 'home-pocket-empty',
+      seed: async ({ store }) => {
+        await store.setRevocationListText('not a list');
+      },
     });
 
-    // formatUsdc drops trailing zeros, so 200000 base units show as "0.2" (the mockup's "0.20" is an example).
-    expect(screen.getByTestId('home-payments-amount').textContent).toBe(`${formatUsdc(200_000)} ${text.home.perDayUnit}`);
-    expect(screen.queryByTestId('home-payments-empty')).toBeNull();
-    // The number and the unit are separate elements: the unit is a sibling, not a child of the number.
-    const valueEl = screen.getByTestId('home-payments-value');
-    const unitEl = screen.getByTestId('home-payments-unit');
-    expect(valueEl.textContent).toBe(formatUsdc(200_000));
-    expect(unitEl.textContent).toBe(text.home.perDayUnit);
-    expect(valueEl.contains(unitEl)).toBe(false);
-    expect(unitEl.contains(valueEl)).toBe(false);
-    expect(valueEl.parentElement).toBe(unitEl.parentElement);
-    expect(valueEl.textContent).not.toContain('USDC');
-    const tile = screen.getByTestId('home-tile-payments');
-    expect(within(tile).getByText(text.home.x402)).toBeTruthy();
-    expect(within(tile).getByText(text.home.paymentsLabel)).toBeTruthy();
-    expect(within(tile).getByText(text.home.aboveLimit)).toBeTruthy();
+    expect(screen.getByText(text.home.checkAgents)).toBeTruthy();
+    expect(screen.queryByTestId('home-pocket')).toBeNull();
   });
 
-  it('shows No payments yet in place of the amount when no payment mandate exists', async () => {
+  it('ignores a payment mandate whose agent has been taken back', async () => {
     const agent = await generateTestKey();
-    await renderHome(async ({ store }) => {
-      await store.putBinding({
-        id: 'b1',
-        agentDid: agent.did as Did,
-        expiresAt: Date.now() + DAY,
-        credential: 'x',
-        createdAt: 1,
-      });
+    await renderHome({
+      readyTestId: 'home-pocket-empty',
+      seed: async ({ store }) => {
+        const expiresAt = Date.now() + DAY;
+        await store.putBinding({ id: 'b-gone', agentDid: agent.did as Did, expiresAt, credential: 'x', createdAt: 1 });
+        await store.putMandate({ id: 'm1', agentDid: agent.did as Did, limits: paymentLimits(200_000), expiresAt, credential: 'x', createdAt: 2 });
+        await store.setRevocationListText(listWithRevoked('b-gone'));
+      },
     });
 
     expect(screen.getByTestId('home-payments-empty').textContent).toBe(text.home.noPayments);
-    expect(screen.queryByTestId('home-payments-amount')).toBeNull();
-    expect(screen.queryByText(text.home.aboveLimit)).toBeNull();
+    expect(screen.queryByTestId('home-pocket')).toBeNull();
   });
 });
 
-describe('Home tiles: navigation', () => {
-  it('opens Agents when the Agents tile or the Payments tile is tapped', async () => {
-    const agent = await generateTestKey();
-    await renderHome(async ({ store }) => {
-      const expiresAt = Date.now() + DAY;
-      await store.putBinding({ id: 'b1', agentDid: agent.did as Did, expiresAt, credential: 'x', createdAt: 1 });
-      await store.putMandate({
-        id: 'm1',
-        agentDid: agent.did as Did,
-        limits: paymentLimits(200_000),
-        expiresAt,
-        credential: 'x',
-        createdAt: 2,
-      });
-    });
-
-    window.location.hash = '#/identity';
-    fireEvent.click(screen.getByTestId('home-tile-agents'));
-    expect(window.location.hash).toBe('#/agents');
-
-    window.location.hash = '#/identity';
-    fireEvent.click(screen.getByTestId('home-tile-payments'));
-    expect(window.location.hash).toBe('#/agents');
-  });
-});
-
-describe('Home tiles: layout at 360 px (stylesheet check)', () => {
-  // jsdom does not lay out boxes, so these checks read the rules that theme.css gives the tile classes.
+describe('Home pocket: layout (stylesheet check)', () => {
+  // jsdom does not lay out boxes, so these checks read the rules that theme.css gives the pocket classes.
   // Vitest runs with the package root (apps/wallet) as the working directory.
   const css = readFileSync(join(process.cwd(), 'src', 'ui', 'theme.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 
@@ -209,25 +275,27 @@ describe('Home tiles: layout at 360 px (stylesheet check)', () => {
   /** The font size in rem that a rule declares. */
   const remOf = (declarations: string): number => Number(/font-size\s*:\s*([\d.]+)rem/.exec(declarations)?.[1]);
 
-  it('stacks the payments number and unit: the amount is a column, and the unit is a smaller block', () => {
-    expect(rule('.home-tile-amount')).toMatch(/display\s*:\s*flex/);
-    expect(rule('.home-tile-amount')).toMatch(/flex-direction\s*:\s*column/);
-    expect(rule('.home-tile-amount-value')).toMatch(/display\s*:\s*block/);
-    expect(rule('.home-tile-amount-unit')).toMatch(/display\s*:\s*block/);
-    expect(remOf(rule('.home-tile-amount-unit'))).toBeLessThan(remOf(rule('.home-tile-amount-value')));
-    for (const selector of ['.home-tile-amount-value', '.home-tile-amount-unit']) {
-      expect(rule(selector)).not.toMatch(/anywhere|break-word|break-all/);
-    }
+  it('draws the balance as the largest figure on the card, about 62 px', () => {
+    expect(rule('.pocket-balance-value')).toMatch(/font-size\s*:\s*62px\s*;/);
+    expect(rule('.pocket-balance-value')).toMatch(/letter-spacing\s*:\s*-2px\s*;/);
+    expect(rule('.pocket-balance-unit')).toMatch(/font-size\s*:\s*20px\s*;/);
   });
 
-  it('lets each tile take its share of the row, so a long line cannot push the other tile out', () => {
-    expect(rule('.home-tiles')).toMatch(/grid-template-columns\s*:\s*minmax\(0,\s*1fr\)\s+minmax\(0,\s*1fr\)/);
-    expect(rule('.home-tile')).toMatch(/min-width\s*:\s*0/);
+  it('makes the budget bar 10 px tall, in the accent color, and red when it alerts', () => {
+    expect(rule('.pocket-bar')).toMatch(/height\s*:\s*10px\s*;/);
+    expect(rule('.pocket-bar::-webkit-progress-value')).toMatch(/var\(--color-accent\)/);
+    expect(rule('.pocket-bar--alert::-webkit-progress-value')).toMatch(/var\(--color-error\)/);
+    expect(rule('.pocket-bar--alert::-moz-progress-bar')).toMatch(/var\(--color-error\)/);
   });
 
-  it('wraps the Agents fingerprint only between groups, never inside a group', () => {
-    const newest = rule('.home-tile-newest');
-    expect(newest).toMatch(/overflow-wrap\s*:\s*normal/);
-    expect(newest).not.toMatch(/anywhere|break-word|break-all/);
+  it('sets the pocket card below the status card with more room than the owner row has above it', () => {
+    expect(rule('.pocket-card')).toMatch(/margin-top\s*:\s*50px\s*;/);
+    expect(rule('.identity-fingerprint-card')).toMatch(/margin-top\s*:\s*0\s*;/);
+  });
+
+  it('keeps the owner fingerprint in small monospace', () => {
+    const value = rule('.identity-fingerprint-card .fingerprint-display');
+    expect(value).toMatch(/font-family\s*:\s*var\(--font-mono-video\)/);
+    expect(remOf(value)).toBeLessThanOrEqual(0.85);
   });
 });

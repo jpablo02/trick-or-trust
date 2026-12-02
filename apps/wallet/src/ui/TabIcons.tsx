@@ -1,9 +1,17 @@
 import type { JSX } from 'react';
 
-export type TabIconName = 'home' | 'scan' | 'requests' | 'agents' | 'settings';
+export type TabIconName = 'home' | 'scan' | 'requests' | 'agents' | 'settings' | 'shop';
 
 /** Line art for each tab, drawn on a 24 by 24 grid. All shapes share one stroke so the bar reads as one set. */
 const SHAPES: Record<TabIconName, JSX.Element> = {
+  shop: (
+    <>
+      <path d="M4 9.5 5.5 4.5h13L20 9.5" />
+      <path d="M4 9.5h16" />
+      <path d="M5.5 9.5v10h13v-10" />
+      <path d="M10 19.5v-4.5h4v4.5" />
+    </>
+  ),
   home: (
     <>
       <path d="M3.5 11 12 4l8.5 7" />

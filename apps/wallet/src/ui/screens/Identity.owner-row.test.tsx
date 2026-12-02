@@ -77,7 +77,7 @@ describe('Identity: Owner row', () => {
     const value = screen.getByTestId('owner-fingerprint');
     expect(value.textContent).toBe(expected.value);
     const row = value.closest('.identity-fingerprint-card') as HTMLElement;
-    expect(row.textContent).toContain(text.home.ownerLabel);
+    expect(row.getAttribute('aria-label')).toBe(text.home.ownerLabel);
 
     const pill = screen.getByTestId('owner-credential-pill');
     expect(row.contains(pill)).toBe(true);
@@ -127,31 +127,29 @@ describe('Identity: install strip', () => {
   });
 });
 describe('Identity: Owner row and Technical details layout (wallet-ghost-polish 9.3)', () => {
-  it('puts the label and the Person credential pill on one top line, in a flex row', async () => {
+  it('puts the full fingerprint and the Person credential pill on one row, in a flex row', async () => {
     await renderHome('owner-row-top', true);
 
     const top = screen.getByTestId('owner-row-top');
-    expect(screen.getByText(text.home.ownerLabel).parentElement).toBe(top);
+    expect(screen.getByTestId('owner-fingerprint').parentElement).toBe(top);
     expect(screen.getByTestId('owner-credential-pill').parentElement).toBe(top);
-    expect(top.contains(screen.getByTestId('owner-fingerprint'))).toBe(false);
+    expect(screen.queryByText(text.home.ownerLabel)).toBeNull();
   });
 
-  it('keeps the label alone on the top line when there is no credential pill', async () => {
+  it('shows the fingerprint alone on the row when there is no credential pill', async () => {
     await renderHome('owner-row-top-missing', false);
 
     const top = screen.getByTestId('owner-row-top');
-    expect(screen.getByText(text.home.ownerLabel).parentElement).toBe(top);
+    expect(screen.getByTestId('owner-fingerprint').parentElement).toBe(top);
     expect(screen.queryByTestId('owner-credential-pill')).toBeNull();
   });
 
-  it('puts the full fingerprint in its own element, below the top line, as one piece', async () => {
+  it('puts the full fingerprint in one code element, inside the Owner row', async () => {
     await renderHome('owner-row-fingerprint-line', true);
 
     const value = screen.getByTestId('owner-fingerprint');
-    const top = screen.getByTestId('owner-row-top');
     expect(value.tagName).toBe('CODE');
-    expect(value.parentElement?.classList.contains('identity-fingerprint-card')).toBe(true);
-    expect(top.compareDocumentPosition(value) & Node.DOCUMENT_POSITION_FOLLOWING).toBeGreaterThan(0);
+    expect(value.closest('.identity-fingerprint-card')).not.toBeNull();
     expect(value.textContent).toMatch(/^[0-9A-F]{4}(-[0-9A-F]{4}){3}$/);
   });
 
@@ -202,13 +200,12 @@ describe('Identity Owner row and Technical details: layout at 360 px (stylesheet
   /** Advance width of a monospace glyph, in em. */
   const MONO_ADVANCE_EM = 0.6;
 
-  it('lays the top line out as one flex row with the label and pill spread apart', () => {
+  it('lays the row out as one flex row, with the fingerprint and the pill spread apart', () => {
     const top = rule('.owner-row-top');
     expect(top).toMatch(/display\s*:\s*flex/);
     expect(top).toMatch(/align-items\s*:\s*center/);
     expect(top).toMatch(/justify-content\s*:\s*space-between/);
     expect(top).toMatch(/min-width\s*:\s*0/);
-    expect(rule('.identity-fingerprint-label')).toMatch(/min-width\s*:\s*0/);
   });
 
   it('fits the full fingerprint on one line at 360 px, without wrapping inside a group', () => {

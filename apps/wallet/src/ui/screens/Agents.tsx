@@ -31,7 +31,10 @@ import { routeHash } from '../router.js';
 import { TabIcon } from '../TabIcons.js';
 import { useFlow, type FlowOutcome } from '../useFlow.js';
 import { groupBindingsByAgent } from './agents-grouping.js';
-import { shortFingerprint } from './home-tiles.js';
+import { computeHomeTiles, shortFingerprint, type PaymentTile, type TileMandate } from './home-tiles.js';
+import { formatUsdcCents } from '../../pocket/format.js';
+import { usePocket } from '../../pocket/usePocket.js';
+import { PocketBar, PurchasesCard } from '../Pocket.js';
 import { ScreenFrame } from './ScreenFrame.js';
 
 interface Item {
@@ -126,6 +129,24 @@ function buildCards(items: readonly Item[], list: RevocationList | undefined, no
   }
   const rank = (c: AgentCard): number => (c.newest === undefined ? 1 : 0);
   return cards.sort((a, b) => rank(a) - rank(b) || (b.newest?.createdAt ?? 0) - (a.newest?.createdAt ?? 0));
+}
+
+/**
+ * The pocket of the Agents list: the payment tile Home shows for the same bindings, mandates and revocation list.
+ * Undefined when no payment mandate of a connected agent is active. Pure.
+ */
+function pocketFrom(items: readonly Item[], list: RevocationList, now: number): PaymentTile | undefined {
+  const bindings = items
+    .filter((i) => i.kind === 'binding')
+    .map((i) => ({ id: i.id, agentDid: i.agentDid, expiresAt: i.expiresAt, createdAt: i.createdAt }));
+  const mandates: TileMandate[] = [];
+  for (const i of items) {
+    if (i.kind === 'mandate' && i.limits !== undefined) {
+      mandates.push({ id: i.id, agentDid: i.agentDid, expiresAt: i.expiresAt, createdAt: i.createdAt, limits: i.limits });
+    }
+  }
+  const tiles = computeHomeTiles({ bindings, mandates, list, now });
+  return tiles.state === 'ready' ? tiles.payment : undefined;
 }
 
 /** Bindings and mandates with their derived status, revocation and the revocation list (Requirements 13.x). */
@@ -303,6 +324,9 @@ export function Agents(): JSX.Element {
 
   const now = clock();
   const items = loaded.state === 'ready' || loaded.state === 'damaged' ? loaded.items : [];
+  // The pocket is the payment mandate Home shows. Its balance and spend are read only while there is one.
+  const pocketPayment = loaded.state === 'ready' ? pocketFrom(items, loaded.list, now) : undefined;
+  const pocket = usePocket(services, pocketPayment?.payer);
   const hasMandates = (agentDid: Did): boolean => items.some((i) => i.kind === 'mandate' && i.agentDid === agentDid);
   const ready = loaded.state === 'ready' || loaded.state === 'damaged';
   const cards = ready ? buildCards(items, loaded.state === 'ready' ? loaded.list : undefined, now) : [];
@@ -421,7 +445,28 @@ export function Agents(): JSX.Element {
                             <time dateTime={new Date(card.newest.expiresAt).toISOString()}>{dateOf(card.newest.expiresAt)}</time>
                           </dd>
                         </div>
+                        {pocketPayment !== undefined && card.agentDid === pocketPayment.agentDid ? (
+                          <>
+                            <div className="agent-tile" data-testid="agent-tile-pocket">
+                              <dt>{text.pocket.pocketLabel}</dt>
+                              <dd data-testid="agent-pocket-balance">
+                                {pocket.balance === undefined ? text.pocket.unknown : formatUsdcCents(pocket.balance)}{' '}
+                                <span className="agent-tile-unit">{text.pocket.usdc}</span>
+                              </dd>
+                            </div>
+                            <div className="agent-tile" data-testid="agent-tile-spent">
+                              <dt>{text.pocket.spentToday}</dt>
+                              <dd data-testid="agent-spent-today">
+                                {pocket.spentToday === undefined ? text.pocket.unknown : formatUsdc(pocket.spentToday)}{' '}
+                                <span className="agent-tile-unit">{`${text.pocket.of} ${formatUsdc(pocketPayment.maxAmountPerDay)}`}</span>
+                              </dd>
+                            </div>
+                          </>
+                        ) : null}
                       </dl>
+                      {pocketPayment !== undefined && card.agentDid === pocketPayment.agentDid ? (
+                        <PocketBar spent={pocket.spentToday} max={pocketPayment.maxAmountPerDay} testId="agent-pocket-bar" />
+                      ) : null}
                     </div>
                     <p className="agent-note">{text.agents.replaceNote}</p>
                     <div className="agent-actions">
@@ -486,6 +531,7 @@ export function Agents(): JSX.Element {
         </ul>
       ) : null}
 
+      {ready && pocketPayment !== undefined ? <PurchasesCard transfers={pocket.transfers} now={now} /> : null}
       {ready && !cards.some((c) => c.state === 'taken_back') ? (
         <section className="card-v2 agents-nothing-taken" data-testid="nothing-taken-back">
           <h2 className="agent-title">{text.agents.nothingTitle}</h2>

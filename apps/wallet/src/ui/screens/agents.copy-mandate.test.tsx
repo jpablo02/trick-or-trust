@@ -13,6 +13,9 @@ vi.mock('@simplewebauthn/browser', () => ({
   platformAuthenticatorIsAvailable: async () => true,
 }));
 const NOW = 1_000_000;
+const offlineExplorer = (async () => {
+  throw new TypeError('offline in tests: the pocket read is not under test here');
+}) as unknown as typeof fetch;
 const AGENT = 'did:jwk:agent-a' as Did;
 const OTHER = 'did:jwk:agent-b' as Did;
 const CREDENTIAL = 'header.payload.signature~disclosure~';
@@ -39,7 +42,7 @@ async function setup(writeText: (t: string) => Promise<void>) {
     gate,
     port: {} as never,
     clock: () => NOW,
-    fetch: globalThis.fetch,
+    fetch: offlineExplorer,
     config: loadWalletConfig({}),
     refreshHosts: async () => {},
   };

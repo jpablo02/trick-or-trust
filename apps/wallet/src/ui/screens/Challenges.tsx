@@ -22,6 +22,7 @@ import { reviewHash } from '../review-target.js';
 import { GhostSpeech } from '../SpeechBubble.js';
 import { TimeBar } from '../TimeBar.js';
 import { useFlow, type FlowOutcome } from '../useFlow.js';
+import { notifyRequestApproved } from '../../pocket/usePocket.js';
 import {
   MandateFields,
   NO_CONFIRMATIONS,
@@ -192,6 +193,7 @@ function DecisionCard({
         signed.current = r.value.response;
         setResponse(JSON.stringify(r.value.response));
         setDecision('approved');
+        notifyRequestApproved();
         void deliver();
         return { ok: true };
       }
@@ -204,6 +206,7 @@ function DecisionCard({
       signed.current = r.value.response;
       setResponse(JSON.stringify(r.value.response));
       setDecision('approved');
+      notifyRequestApproved();
       void deliver();
       return { ok: true };
     }

@@ -24,6 +24,9 @@ vi.mock('@simplewebauthn/browser', () => ({
 }));
 
 const NOW = 1_000_000;
+const offlineExplorer = (async () => {
+  throw new TypeError('offline in tests: the pocket read is not under test here');
+}) as unknown as typeof fetch;
 const AGENT = 'did:jwk:agent-a' as Did;
 const OTHER = 'did:jwk:agent-b' as Did;
 
@@ -68,7 +71,7 @@ async function setup(
     gate,
     port: {} as never,
     clock: () => NOW,
-    fetch: globalThis.fetch,
+    fetch: offlineExplorer,
     config: loadWalletConfig({}),
     refreshHosts: async () => {},
   };
@@ -100,7 +103,7 @@ async function renderEmpty(): Promise<void> {
     gate,
     port: {} as never,
     clock: () => NOW,
-    fetch: globalThis.fetch,
+    fetch: offlineExplorer,
     config: loadWalletConfig({}),
     refreshHosts: async () => {},
   };
@@ -478,11 +481,11 @@ describe('Agents screen: wallet polish (friendly card, Advanced row)', () => {
     expect(spend.textContent).toBe(`${formatUsdc(paymentLimits.maxAmountPerDay)} ${text.agents.usdc} ${text.agents.aDay}`);
   });
 
-  it('shows two small tiles, Per payment and Valid until, with USDC next to the Per payment amount', async () => {
+  it('shows the small tiles, Per payment and Valid until, then Pocket and Spent today, with USDC next to the Per payment amount', async () => {
     await setup({ seed: seedPaymentMandate });
     const tiles = card(0).querySelector('.agent-tiles') as HTMLElement;
     const labels_ = Array.from(tiles.querySelectorAll('dt')).map((dt) => dt.textContent);
-    expect(labels_).toEqual([text.agents.perPayment, text.agents.validUntil]);
+    expect(labels_).toEqual([text.agents.perPayment, text.agents.validUntil, text.pocket.pocketLabel, text.pocket.spentToday]);
     expect(within(tiles).getByTestId('limit-per-payment').textContent).toBe(formatUsdc(paymentLimits.maxAmountPerPayment));
     expect(within(tiles).getByTestId('limit-per-payment').parentElement?.textContent).toBe(
       `${formatUsdc(paymentLimits.maxAmountPerPayment)} ${text.agents.usdc}`,

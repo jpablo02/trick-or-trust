@@ -227,11 +227,9 @@ describe('Home header layout (wallet-ghost-polish 9.1)', () => {
     return [...css.matchAll(rule)].map((m) => m[1] as string).join('\n');
   }
 
-  it('gives the Home header top padding above zero, using a spacing token', () => {
+  it('gives the Home header top padding above zero, at the 20 px of the Home spacing numbers', () => {
     const header = ruleBody('\\.home-ghost');
-    const m = /padding-top\s*:\s*var\(--(space-\d)\)/.exec(header);
-    expect(m).not.toBeNull();
-    expect(Number.parseFloat(token(m?.[1] as string))).toBeGreaterThan(0);
+    expect(header).toMatch(/padding-top\s*:\s*20px\s*;/);
   });
 
   it('centers the Ghost in the Home header and makes the header the positioning context for the speech cloud', () => {
@@ -378,7 +376,7 @@ describe('global form, pill, long-text and button rules at 360 px (wallet-ghost-
   it('spaces every card list with one gap token, defined once', () => {
     expect(css.match(/--gap-card\s*:/g)).toHaveLength(1);
     expect(token('gap-card')).toBe('var(--space-3)');
-    for (const selector of ['.agent-list', '.connect-stack', '.home-tiles']) {
+    for (const selector of ['.agent-list', '.connect-stack']) {
       expect(declsOf(selector)).toMatch(/(?:^|;|\s)gap\s*:\s*var\(--gap-card\)\s*;/);
     }
   });

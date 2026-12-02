@@ -456,6 +456,7 @@ textarea {
 
 /* The pill sits behind the icon and label of the current tab. It is a column: icon on top, label below. */
 .tab-pill {
+  position: relative;
   flex: none;
   display: flex;
   flex-direction: column;
@@ -465,6 +466,23 @@ textarea {
   max-width: 100%;
   padding: var(--space-1);
   border-radius: 999px;
+}
+
+/* The Requests tab badge: the number waiting, on an accent fill with dark text. */
+.tab-badge {
+  position: absolute;
+  top: 0;
+  left: calc(50% + 6px);
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
 }
 
 .tab-icon {
@@ -1282,7 +1300,10 @@ textarea {
    360 px. The DID is in the Technical details section, which uses the .agent-details pattern from the Agents
    screen. ---- */
 .identity-fingerprint-card {
-  margin-top: var(--space-3);
+  margin-top: 0;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: #1f1a26;
   text-align: left;
 }
 
@@ -1294,19 +1315,13 @@ textarea {
   min-width: 0;
 }
 
-.identity-fingerprint-label {
-  flex: 1 1 auto;
-  min-width: 0;
-  margin: 0;
-  font-size: 0.8rem;
-  color: var(--color-text-muted);
-}
 
 .identity-fingerprint-card .fingerprint-display {
   display: block;
   min-width: 0;
   margin: 0;
-  font-size: 1.25rem;
+  font-family: var(--font-mono-video);
+  font-size: 0.8rem;
   font-weight: 700;
   color: var(--color-text);
   overflow-wrap: normal;
@@ -1391,6 +1406,20 @@ textarea {
    it. The speech cloud is absolutely positioned, so it takes no layout space and the Ghost stays centered.
    The cloud starts 40 px right of the Ghost's center. The Ghost body reaches about 34 px right of center, so the
    cloud never covers the face. The cloud sits above the Ghost's top edge. It is a real button with no motion. ---- */
+/* Home spacing (the Home reference numbers). Home is the only screen without the shell's side padding, so its own
+   screen padding is exact. The bottom keeps the room for the tab bar. Blocks are 12 px apart, plus each block's margin. */
+.shell--home {
+  padding-top: 0;
+  padding-inline: 0;
+}
+
+.home-screen {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 22px 18px 0;
+}
+
 .home-ghost {
   position: relative;
   display: flex;
@@ -1398,7 +1427,7 @@ textarea {
   justify-content: center;
   width: 100%;
   margin-inline: auto;
-  padding-top: var(--space-5);
+  padding-top: 20px;
 }
 
 .home-ghost > .ghost {
@@ -1443,9 +1472,34 @@ textarea {
   font-weight: 700;
 }
 
+/* The request announcement (POCKET.md): the bubble is violet with an accent border and a soft glow that pulses.
+   Reduced motion keeps the glow still. */
+.home-ghost-bubble--request {
+  background: #2a1a3a;
+  border: 1.5px solid var(--color-accent);
+  box-shadow: 0 0 12px rgba(255, 154, 77, 0.35);
+  animation: home-bubble-glow 1.6s ease-in-out infinite;
+}
+
+@keyframes home-bubble-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 12px rgba(255, 154, 77, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 24px rgba(255, 154, 77, 0.75);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-ghost-bubble--request {
+    animation: none;
+  }
+}
+
 .home-wordmark {
-  margin: var(--space-3) 0 0;
-  font-size: 2rem;
+  margin: 16px 0 0;
+  font-size: 38px;
   font-weight: 800;
   line-height: 1.1;
   text-align: center;
@@ -1457,8 +1511,8 @@ textarea {
 }
 
 .home-slogan {
-  margin: var(--space-2) 0 0;
-  font-size: 1rem;
+  margin: 8px 0 0;
+  font-size: 16px;
   font-weight: 700;
   text-align: center;
   color: var(--color-text);
@@ -1467,8 +1521,10 @@ textarea {
 /* ---- Home status card (wallet-ghost-polish 8.2). A gray dot when nothing waits. An orange pulsing dot and an
    orange border when a request waits. The pulse is off under reduced motion. ---- */
 .home-status {
-  margin-top: var(--space-4);
+  margin-top: 40px;
+  padding: 12px 16px;
   border: 1px solid rgba(185, 178, 196, 0.25);
+  border-radius: 20px;
 }
 
 .home-status--waiting {
@@ -1533,48 +1589,17 @@ textarea {
   }
 }
 
-/* ---- Home tiles (wallet-ghost-polish 8.3). Two cards side by side under the status card. The whole tile opens
-   Agents; the Connect link inside the Agents tile opens Scan. The tile button is a plain text button. ---- */
-.home-tiles {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--gap-card);
-  margin-top: var(--space-3);
-}
-
-.home-tile {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: 0;
-  border: 1px solid rgba(185, 178, 196, 0.25);
-  cursor: pointer;
-}
-
-.home-tile-open {
+/* ---- Home: the agent pocket (docs/design/pocket/POCKET.md). The money card, the budget bar and the thin
+   owner row. The bar is a native progress element, so no inline style is needed for its width. ---- */
+.home-pocket-empty {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-1);
-  width: 100%;
   min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
+  margin-top: 50px;
 }
 
-.home-tile-open:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 4px;
-  border-radius: var(--radius);
-}
-
-.home-tile-label,
 .home-tile-note,
 .home-tile-empty {
   display: block;
@@ -1583,48 +1608,6 @@ textarea {
   line-height: 1.3;
   color: var(--color-text-muted);
   overflow-wrap: anywhere;
-}
-
-.home-tile-count {
-  display: block;
-  font-size: 2rem;
-  font-weight: 800;
-  line-height: 1.1;
-  color: var(--color-text);
-}
-
-/* The payments amount is a column: the number on the first line, the unit ("USDC/day") below it at a smaller
-   size. Each part is a block, so the unit is never inline with the number, and no word is split. */
-.home-tile-amount {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  min-width: 0;
-}
-
-.home-tile-amount-value {
-  display: block;
-  font-size: 1.5rem;
-  font-weight: 800;
-  line-height: 1.1;
-  color: var(--color-text);
-  overflow-wrap: normal;
-}
-
-.home-tile-amount-unit {
-  display: block;
-  font-size: 0.85rem;
-  font-weight: 700;
-  line-height: 1.3;
-  color: var(--color-text-muted);
-  overflow-wrap: normal;
-}
-
-/* The Agents tile note ("Agent DCF9-8ADD"). It may wrap only at the space and the hyphen between groups, never
-   inside a group, so it does not use the anywhere rule of the shared note above. */
-.home-tile-newest {
-  overflow-wrap: normal;
-  word-break: normal;
 }
 
 .home-tile-empty {
@@ -1654,6 +1637,146 @@ textarea {
   color: var(--color-accent);
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+.pocket-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  margin-top: 50px;
+  padding: 24px 22px 22px;
+  border: 1.5px solid rgba(255, 154, 77, 0.55);
+  border-radius: 26px;
+  background: linear-gradient(180deg, #2c2234 0%, #241f2b 100%);
+}
+
+.pocket-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.pocket-title {
+  margin: 0;
+  min-width: 0;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--color-text-muted);
+}
+
+/* The balance, very large, with the unit smaller beside it. */
+.pocket-balance {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0;
+  min-width: 0;
+}
+
+.pocket-balance-value {
+  font-size: 62px;
+  font-weight: 800;
+  letter-spacing: -2px;
+  line-height: 1;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.pocket-balance-unit {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--color-text-muted);
+}
+
+.pocket-budget {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 6px 0 0;
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+}
+
+.pocket-budget-value {
+  font-family: var(--font-mono-video);
+  color: var(--color-text);
+  overflow-wrap: normal;
+}
+
+.pocket-spent {
+  font-weight: 700;
+  color: var(--color-accent);
+}
+
+/* The 10 px budget bar. Accent fill; red from 90 percent (.pocket-bar--alert). */
+.pocket-bar {
+  appearance: none;
+  -webkit-appearance: none;
+  display: block;
+  width: 100%;
+  height: 10px;
+  margin: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-surface-raised);
+  overflow: hidden;
+}
+
+.pocket-bar::-webkit-progress-bar {
+  background: var(--color-surface-raised);
+  border-radius: 999px;
+}
+
+.pocket-bar::-webkit-progress-value {
+  background: var(--color-accent);
+  border-radius: 999px;
+}
+
+.pocket-bar::-moz-progress-bar {
+  background: var(--color-accent);
+  border-radius: 999px;
+}
+
+.pocket-bar--alert::-webkit-progress-value {
+  background: var(--color-error);
+}
+
+.pocket-bar--alert::-moz-progress-bar {
+  background: var(--color-error);
+}
+
+.pocket-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
+.pocket-agent {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-family: var(--font-mono-video);
+  color: var(--color-text);
+}
+
+.pocket-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--color-positive);
 }
 
 /* ---- "What I do" page (wallet-ghost-polish 8.5). Static copy, no motion. ---- */
@@ -2646,6 +2769,119 @@ textarea {
 }
 .agents-nothing-taken > .agent-title {
   margin: 0;
+}
+
+/* ---- Agent pocket on Agents (docs/design/pocket/POCKET.md): the unit in a tile, the bar under the tiles, and the
+   PURCHASES card from the public chain. ---- */
+.agent-tile-unit {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.agent-limits .pocket-bar {
+  margin-top: var(--space-2);
+}
+
+.purchases-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.purchases-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.purchases-head > .agent-title {
+  margin: 0;
+}
+
+.purchases-tag {
+  flex: none;
+  display: inline-block;
+  padding: 0 var(--space-2);
+  border: 1px solid rgba(185, 178, 196, 0.4);
+  border-radius: 999px;
+  font-family: var(--font-mono-video);
+  font-size: 0.75rem;
+  line-height: 1.6;
+  color: var(--color-text-muted);
+}
+
+.purchases-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.purchase-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-2) 0;
+  border-top: 1px solid rgba(185, 178, 196, 0.2);
+}
+
+.purchase-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.purchase-main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* The receiver is a short address in monospace; it never wraps inside the address. */
+.purchase-to {
+  font-family: var(--font-mono-video);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--color-text);
+  overflow-wrap: normal;
+}
+
+.purchase-time {
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
+.purchase-amount {
+  flex: none;
+  font-family: var(--font-mono-video);
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.purchase-link {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-min);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* ---- Settings screen (wallet polish): groups, warning box, built-in hosts, dashed add button, danger card. ---- */
