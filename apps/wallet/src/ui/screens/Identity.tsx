@@ -190,6 +190,7 @@ export function Identity(): JSX.Element {
   const waiting = incoming.filter(
     (i) => !isExpired(i.challenge, now) && !(decided?.has(i.challenge.nonce) ?? false),
   );
+  const firstWaiting = waiting[0];
   const [tileData, setTileData] = useState<TileData | undefined>(undefined);
 
   // The pocket reads the payer of the active payment mandate. Nothing is read while there is no such mandate.
@@ -266,13 +267,26 @@ export function Identity(): JSX.Element {
   }, [services]);
 
   return (
-    <section data-testid="screen-identity" aria-labelledby="screen-identity-title">
+    <section data-testid="screen-identity" aria-labelledby="screen-identity-title" className="home-screen">
       {state.kind === 'ready' ? (
         <div className="home-ghost">
           <Ghost state={waiting.length > 0 ? 'waiting' : 'idle'} />
-          <button type="button" className="home-ghost-bubble" onClick={openExplain}>
-            {text.home.bubble} <span className="home-ghost-bubble-accent">{text.home.bubbleAction}</span>
-          </button>
+          {firstWaiting !== undefined ? (
+            <button
+              type="button"
+              className="home-ghost-bubble home-ghost-bubble--request"
+              data-testid="home-ghost-bubble"
+              onClick={() => {
+                window.location.hash = reviewHash(firstWaiting);
+              }}
+            >
+              {text.home.requestBubble}
+            </button>
+          ) : (
+            <button type="button" className="home-ghost-bubble" data-testid="home-ghost-bubble" onClick={openExplain}>
+              {text.home.bubble} <span className="home-ghost-bubble-accent">{text.home.bubbleAction}</span>
+            </button>
+          )}
         </div>
       ) : null}
       <h1 id="screen-identity-title" className="home-wordmark">

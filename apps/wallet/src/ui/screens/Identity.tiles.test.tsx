@@ -276,8 +276,9 @@ describe('Home pocket: layout (stylesheet check)', () => {
   const remOf = (declarations: string): number => Number(/font-size\s*:\s*([\d.]+)rem/.exec(declarations)?.[1]);
 
   it('draws the balance as the largest figure on the card, about 62 px', () => {
-    expect(remOf(rule('.pocket-balance-value'))).toBeGreaterThanOrEqual(3.8);
-    expect(remOf(rule('.pocket-balance-value'))).toBeGreaterThan(remOf(rule('.pocket-balance-unit')));
+    expect(rule('.pocket-balance-value')).toMatch(/font-size\s*:\s*62px\s*;/);
+    expect(rule('.pocket-balance-value')).toMatch(/letter-spacing\s*:\s*-2px\s*;/);
+    expect(rule('.pocket-balance-unit')).toMatch(/font-size\s*:\s*20px\s*;/);
   });
 
   it('makes the budget bar 10 px tall, in the accent color, and red when it alerts', () => {
@@ -288,8 +289,8 @@ describe('Home pocket: layout (stylesheet check)', () => {
   });
 
   it('sets the pocket card below the status card with more room than the owner row has above it', () => {
-    expect(rule('.pocket-card')).toMatch(/margin-top\s*:\s*var\(--space-5\)/);
-    expect(rule('.identity-fingerprint-card')).toMatch(/margin-top\s*:\s*var\(--space-3\)/);
+    expect(rule('.pocket-card')).toMatch(/margin-top\s*:\s*50px\s*;/);
+    expect(rule('.identity-fingerprint-card')).toMatch(/margin-top\s*:\s*0\s*;/);
   });
 
   it('keeps the owner fingerprint in small monospace', () => {

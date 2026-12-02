@@ -1282,8 +1282,10 @@ textarea {
    360 px. The DID is in the Technical details section, which uses the .agent-details pattern from the Agents
    screen. ---- */
 .identity-fingerprint-card {
-  margin-top: var(--space-3);
-  padding: var(--space-2) var(--space-3);
+  margin-top: 0;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: #1f1a26;
   text-align: left;
 }
 
@@ -1386,6 +1388,20 @@ textarea {
    it. The speech cloud is absolutely positioned, so it takes no layout space and the Ghost stays centered.
    The cloud starts 40 px right of the Ghost's center. The Ghost body reaches about 34 px right of center, so the
    cloud never covers the face. The cloud sits above the Ghost's top edge. It is a real button with no motion. ---- */
+/* Home spacing (the Home reference numbers). Home is the only screen without the shell's side padding, so its own
+   screen padding is exact. The bottom keeps the room for the tab bar. Blocks are 12 px apart, plus each block's margin. */
+.shell--home {
+  padding-top: 0;
+  padding-inline: 0;
+}
+
+.home-screen {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 22px 18px 0;
+}
+
 .home-ghost {
   position: relative;
   display: flex;
@@ -1393,7 +1409,7 @@ textarea {
   justify-content: center;
   width: 100%;
   margin-inline: auto;
-  padding-top: var(--space-5);
+  padding-top: 20px;
 }
 
 .home-ghost > .ghost {
@@ -1438,9 +1454,34 @@ textarea {
   font-weight: 700;
 }
 
+/* The request announcement (POCKET.md): the bubble is violet with an accent border and a soft glow that pulses.
+   Reduced motion keeps the glow still. */
+.home-ghost-bubble--request {
+  background: #2a1a3a;
+  border: 1.5px solid var(--color-accent);
+  box-shadow: 0 0 12px rgba(255, 154, 77, 0.35);
+  animation: home-bubble-glow 1.6s ease-in-out infinite;
+}
+
+@keyframes home-bubble-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 12px rgba(255, 154, 77, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 24px rgba(255, 154, 77, 0.75);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-ghost-bubble--request {
+    animation: none;
+  }
+}
+
 .home-wordmark {
-  margin: var(--space-3) 0 0;
-  font-size: 2rem;
+  margin: 16px 0 0;
+  font-size: 38px;
   font-weight: 800;
   line-height: 1.1;
   text-align: center;
@@ -1452,8 +1493,8 @@ textarea {
 }
 
 .home-slogan {
-  margin: var(--space-2) 0 0;
-  font-size: 1rem;
+  margin: 8px 0 0;
+  font-size: 16px;
   font-weight: 700;
   text-align: center;
   color: var(--color-text);
@@ -1462,8 +1503,10 @@ textarea {
 /* ---- Home status card (wallet-ghost-polish 8.2). A gray dot when nothing waits. An orange pulsing dot and an
    orange border when a request waits. The pulse is off under reduced motion. ---- */
 .home-status {
-  margin-top: var(--space-4);
+  margin-top: 40px;
+  padding: 12px 16px;
   border: 1px solid rgba(185, 178, 196, 0.25);
+  border-radius: 20px;
 }
 
 .home-status--waiting {
@@ -1536,7 +1579,7 @@ textarea {
   align-items: flex-start;
   gap: var(--space-1);
   min-width: 0;
-  margin-top: var(--space-5);
+  margin-top: 50px;
 }
 
 .home-tile-note,
@@ -1581,9 +1624,13 @@ textarea {
 .pocket-card {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: 10px;
   min-width: 0;
-  margin-top: var(--space-5);
+  margin-top: 50px;
+  padding: 24px 22px 22px;
+  border: 1.5px solid rgba(255, 154, 77, 0.55);
+  border-radius: 26px;
+  background: linear-gradient(180deg, #2c2234 0%, #241f2b 100%);
 }
 
 .pocket-head {
@@ -1614,15 +1661,16 @@ textarea {
 }
 
 .pocket-balance-value {
-  font-size: 3.875rem;
+  font-size: 62px;
   font-weight: 800;
+  letter-spacing: -2px;
   line-height: 1;
   color: var(--color-text);
   font-variant-numeric: tabular-nums;
 }
 
 .pocket-balance-unit {
-  font-size: 1.125rem;
+  font-size: 20px;
   font-weight: 700;
   color: var(--color-text-muted);
 }
@@ -1633,7 +1681,7 @@ textarea {
   justify-content: space-between;
   align-items: baseline;
   gap: var(--space-2);
-  margin: 0;
+  margin: 6px 0 0;
   font-size: 0.9rem;
   color: var(--color-text-muted);
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState, type JSX } from 'react';
 import { AppProvider, useApp, type AppServices } from './app-context.js';
+import { useRequestAnnouncements } from './ui/request-announce.js';
 import { publishDepsFrom, syncOnOpen } from './flows/revocation-triggers.js';
 import { InstallButton } from './ui/InstallButton.js';
 import { labels, text } from './ui/messages.js';
@@ -51,6 +52,8 @@ function tabFor(route: Route): Route {
 
 function Shell(): JSX.Element {
   const { services, online, issuance } = useApp();
+  // A request the service worker announces is listed on whatever screen is open.
+  useRequestAnnouncements(services);
   const [route, navigate] = useRoute();
   const [hasOwner, setHasOwner] = useState<boolean | undefined>(undefined);
   const [ownerVersion, setOwnerVersion] = useState(0);
@@ -115,7 +118,7 @@ function Shell(): JSX.Element {
           ))}
         </nav>
       ) : null}
-      <div className="shell">
+      <div className={active === 'identity' ? 'shell shell--home' : 'shell'}>
         <main>
           <Screen />
         </main>

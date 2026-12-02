@@ -697,7 +697,7 @@ describe('Home status card (wallet-ghost-polish 8.2)', () => {
     expect(card.classList.contains('home-status--waiting')).toBe(true);
     expect(card.querySelector('.home-status-dot--waiting')).not.toBeNull();
     expect(screen.getByText('1 request waiting').tagName).toBe('P');
-    expect(screen.getByText('Your agent wants to run a command.')).toBeTruthy();
+    expect(screen.getByText('Your agent wants to pay.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Review' }).classList.contains('btn-video-primary')).toBe(true);
     expect(document.querySelector('.ghost--waiting')).not.toBeNull();
     expect(document.querySelector('.ghost--idle')).toBeNull();

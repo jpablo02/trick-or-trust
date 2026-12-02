@@ -101,6 +101,8 @@ export const text = {
   home: {
     bubble: 'Want to know more?',
     bubbleAction: 'Tap me',
+    /** The speech bubble while a request waits (POCKET.md, request announcement). */
+    requestBubble: 'New request, boss.',
     wordmarkStart: 'Trick',
     wordmarkAccent: 'or',
     wordmarkEnd: 'Trust',
@@ -110,7 +112,7 @@ export const text = {
     quietLine: 'Nothing is waiting for your signature.',
     waitingOne: '1 request waiting',
     waitingMany: 'N requests waiting',
-    waitingLine: 'Your agent wants to run a command.',
+    waitingLine: 'Your agent wants to pay.',
     review: 'Review',
     connectAgent: 'Connect an agent',
     noPayments: 'No payments yet',
