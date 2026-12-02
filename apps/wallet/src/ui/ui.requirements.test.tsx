@@ -86,7 +86,7 @@ describe('PrfLossNotice (Requirements 2.14, 2.15)', () => {
     expect(explanations.prfLossNotice.toLowerCase()).toMatch(/reset the wallet/);
   });
 
-  it('appears in PRF_Mode on setup and settings, and in Policy_Mode on neither', async () => {
+  it('appears in PRF_Mode on setup only, and in Policy_Mode on neither', async () => {
     const prf = makeUiRig(true);
     mount(prf, <Onboarding />);
     fireEvent.click(await screen.findByRole('button', { name: labels.startSetup }));
@@ -97,7 +97,7 @@ describe('PrfLossNotice (Requirements 2.14, 2.15)', () => {
     await setUpOwner(prfSettings);
     mount(prfSettings, <Settings />);
     await waitFor(() => expect(screen.getByTestId('unlock-mode').textContent).toBe(labels.unlockMode.prf));
-    expect(screen.getByTestId('prf-loss-notice')).toBeTruthy();
+    expect(screen.queryByTestId('prf-loss-notice')).toBeNull();
     cleanup();
 
     const policy = makeUiRig(false);

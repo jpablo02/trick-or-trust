@@ -47,6 +47,9 @@ interface Item {
 }
 
 const dateOf = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
+/** The short fingerprint of an agent, or the unknown label while it is still loading. */
+const fingerprintLabel = (fp: string | undefined): string =>
+  fp !== undefined ? shortFingerprint(fp) : text.agents.unknownFingerprint;
 
 type Loaded =
   | { state: 'loading' }
@@ -304,6 +307,8 @@ export function Agents(): JSX.Element {
   const ready = loaded.state === 'ready' || loaded.state === 'damaged';
   const cards = ready ? buildCards(items, loaded.state === 'ready' ? loaded.list : undefined, now) : [];
 
+  // Connected agents whose active mandate can be copied. Their Copy mandate buttons sit in the one Advanced row.
+  const copyable = cards.filter((c) => c.state === 'connected' && c.mandateActive && c.mandate?.credential !== undefined);
   const agentKey = cards.map((c) => c.agentDid).join('|');
   useEffect(() => {
     let live = true;
@@ -388,7 +393,9 @@ export function Agents(): JSX.Element {
                       {payment !== undefined ? (
                         <p className="agent-spend">
                           <span data-testid="limit-per-day">{formatUsdc(payment.maxAmountPerDay)}</span>{' '}
-                          <span className="agent-spend-unit">{text.agents.aDay}</span>
+                          <span className="agent-spend-unit">
+                            {text.agents.usdc} {text.agents.aDay}
+                          </span>
                         </p>
                       ) : (
                         <p className="agent-note">{text.agents.noLimits}</p>
@@ -402,7 +409,10 @@ export function Agents(): JSX.Element {
                         {payment !== undefined ? (
                           <div className="agent-tile">
                             <dt>{text.agents.perPayment}</dt>
-                            <dd data-testid="limit-per-payment">{formatUsdc(payment.maxAmountPerPayment)}</dd>
+                            <dd>
+                              <span data-testid="limit-per-payment">{formatUsdc(payment.maxAmountPerPayment)}</span>{' '}
+                              <span className="agent-tile-unit">{text.agents.usdc}</span>
+                            </dd>
                           </div>
                         ) : null}
                         <div className="agent-tile">
@@ -424,17 +434,6 @@ export function Agents(): JSX.Element {
                         />
                       ) : null}
                     </div>
-                    {card.state === 'connected' && card.mandateActive && card.mandate?.credential !== undefined ? (
-                      <details className="agent-details" data-testid="card-advanced">
-                        <summary>{text.agents.advanced}</summary>
-                        <ProgressButton
-                          label={paymentUi.copyMandate}
-                          variant="secondary"
-                          className="card-button"
-                          onClick={() => void copyMandate(card.mandate?.credential as string)}
-                        />
-                      </details>
-                    ) : null}
                     {card.older.length > 0 || card.olderMandates.length > 0 ? (
                       <details data-testid="older-connections" className="agent-details">
                         <summary>{text.agents.olderTitle}</summary>
@@ -494,34 +493,50 @@ export function Agents(): JSX.Element {
         </section>
       ) : null}
 
-      {loaded.state === 'ready' ? (
+      {copyable.length > 0 || loaded.state === 'ready' ? (
         <details className="agent-details" data-testid="advanced-list">
           <summary>{text.agents.advanced}</summary>
-        <section aria-labelledby="revocation-list-title" className="card-v2 taken-back-list">
-          <h2 id="revocation-list-title" className="agent-title">{text.agents.listHeading}</h2>
-          <PublishStatus state={pub} version={pubVersion} busy={pubBusy} failed={pubFailed} onRetry={() => void retry()} />
-          <details data-testid="technical-details" className="agent-details">
-            <summary>{text.agents.technicalDetails}</summary>
-            <p className="muted-label">{text.revocation.listTitle}</p>
-            <pre data-testid="revocation-list-text" className="list-text">
-              {loaded.listText}
-            </pre>
-            <div className="list-actions">
+          {copyable.map((card) => (
+            <div key={card.agentDid} className="agent-advanced-copy" data-testid="card-advanced">
+              <p className="agent-note">
+                {text.agents.agentName}{' '}
+                <code className="agent-fingerprint">{fingerprintLabel(fingerprints[card.agentDid])}</code>
+              </p>
               <ProgressButton
-                label={labels.copyList}
+                label={paymentUi.copyMandate}
                 variant="secondary"
                 className="card-button"
-                onClick={() => void copyList(loaded.listText)}
-              />
-              <ProgressButton
-                label={labels.exportList}
-                variant="secondary"
-                className="card-button"
-                onClick={() => exportList(loaded.listText)}
+                onClick={() => void copyMandate(card.mandate?.credential as string)}
               />
             </div>
-          </details>
-        </section>
+          ))}
+          {loaded.state === 'ready' ? (
+            <section aria-labelledby="revocation-list-title" className="card-v2 taken-back-list">
+            <h2 id="revocation-list-title" className="agent-title">{text.agents.listHeading}</h2>
+            <PublishStatus state={pub} version={pubVersion} busy={pubBusy} failed={pubFailed} onRetry={() => void retry()} />
+            <details data-testid="technical-details" className="agent-details">
+              <summary>{text.agents.technicalDetails}</summary>
+              <p className="muted-label">{text.revocation.listTitle}</p>
+              <pre data-testid="revocation-list-text" className="list-text">
+                {loaded.listText}
+              </pre>
+              <div className="list-actions">
+                <ProgressButton
+                  label={labels.copyList}
+                  variant="secondary"
+                  className="card-button"
+                  onClick={() => void copyList(loaded.listText)}
+                />
+                <ProgressButton
+                  label={labels.exportList}
+                  variant="secondary"
+                  className="card-button"
+                  onClick={() => exportList(loaded.listText)}
+                />
+              </div>
+            </details>
+            </section>
+          ) : null}
         </details>
       ) : null}
 

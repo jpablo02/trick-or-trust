@@ -141,14 +141,15 @@ export function Connect({ payload, alerts }: { payload?: string; alerts?: AlertP
   const [draftDays, setDraftDays] = useState('');
   const [draftInvalid, setDraftInvalid] = useState<string[]>([]);
   const [partial, setPartial] = useState(false);
-  const [done, setDone] = useState<string | undefined>(undefined);
+  /** True once the connection is sent and the Owner still has to check the PC (the Last check screen). */
+  const [done, setDone] = useState(false);
   /** The Owner pressed "All set" on the Last check screen. Only the screen changes; nothing is sent. */
   const [confirmed, setConfirmed] = useState(false);
   const [ownerFp, setOwnerFp] = useState<string | undefined>(undefined);
 
   // The Owner's own fingerprint, from the local store, for the Last check comparison.
   useEffect(() => {
-    if (done === undefined) return undefined;
+    if (!done) return undefined;
     let live = true;
     void services.store
       .getOwner()
@@ -255,7 +256,7 @@ export function Connect({ payload, alerts }: { payload?: string; alerts?: AlertP
       if (result.bindingDelivered) setPartial(true);
       return { ok: false, reason: deliverErrorMessage(result.error) };
     }
-    setDone(connectUi.connectedSuccess(view.fingerprint, maxPerDayText(limits)));
+    setDone(true);
     return { ok: true };
   });
 
@@ -268,7 +269,7 @@ export function Connect({ payload, alerts }: { payload?: string; alerts?: AlertP
     });
     if (!result.ok) return { ok: false, reason: deliverErrorMessage(result.error) };
     setPartial(false);
-    setDone(connectUi.connectedSuccess(view.fingerprint, maxPerDayText(limits)));
+    setDone(true);
     return { ok: true };
   });
 
@@ -306,7 +307,7 @@ export function Connect({ payload, alerts }: { payload?: string; alerts?: AlertP
   };
 
   const failure =
-    done !== undefined || partial
+    done || partial
       ? undefined
       : connectFlow.status.state === 'failed'
         ? connectFlow.status.reason
@@ -315,7 +316,7 @@ export function Connect({ payload, alerts }: { payload?: string; alerts?: AlertP
   const bindingDays = parseDays(daysText);
 
   /** Ask: the offer. Check: sent, waiting for the Owner's look at the PC. Connected: the Owner pressed All set. */
-  const stage = done === undefined ? 'ask' : confirmed ? 'connected' : 'check';
+  const stage = !done ? 'ask' : confirmed ? 'connected' : 'check';
   const title =
     stage === 'check' ? connectUi.lastCheckTitle : stage === 'connected' ? connectUi.connectedTitle : connectUi.whosKnocking;
 
@@ -332,7 +333,7 @@ export function Connect({ payload, alerts }: { payload?: string; alerts?: AlertP
         </>
       ) : null}
 
-      {view.kind === 'ready' && limits !== undefined && done === undefined ? (
+      {view.kind === 'ready' && limits !== undefined && !done ? (
         <div className="connect-stack">
           <div className="card-v2 card-positive connect-fingerprint-card">
             <p className="connect-label">{bindScreen.agentFingerprint}</p>
@@ -486,11 +487,8 @@ export function Connect({ payload, alerts }: { payload?: string; alerts?: AlertP
         </div>
       ) : null}
 
-      {done !== undefined && !confirmed ? (
-        <div className="connect-check">
-          <p role="status" data-testid="connect-done">
-            {done}
-          </p>
+      {done && !confirmed ? (
+        <div className="connect-check" data-testid="connect-done">
           <GhostSpeech state="waiting" bubble={connectUi.lastCheckBubble} />
           <ol className="card-v2 connect-steps">
             <li className="connect-step connect-step--done">
@@ -526,7 +524,7 @@ export function Connect({ payload, alerts }: { payload?: string; alerts?: AlertP
         </div>
       ) : null}
 
-      {done !== undefined && confirmed && view.kind === 'ready' && limits !== undefined ? (
+      {done && confirmed && view.kind === 'ready' && limits !== undefined ? (
         <div className="connect-connected">
           <GhostSpeech state="approved" bubble={connectUi.connectedBubble} />
           <section className="card-v2 card-positive connect-summary" data-testid="connect-summary">

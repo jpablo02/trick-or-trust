@@ -524,10 +524,30 @@ describe('Requests screen (wallet-ghost-polish 10.4)', () => {
     const empty = await screen.findByTestId('requests-empty');
     const recent = await within(empty).findByText(text.requests.recentTitle);
     const card = recent.closest('.card-v2');
-    expect(card?.textContent).toContain(`${text.requests.recentDenied} Book a visit`);
+    // "Book a visit" is not a payment purpose, so the line shows only the label, never the raw purpose.
+    expect(card?.textContent).toContain(text.requests.recentDenied);
+    expect(card?.textContent).not.toContain('Book a visit');
     expect(card?.querySelector('.requests-recent-mark')?.getAttribute('aria-hidden')).toBe('true');
   });
 
+  it('shows a payment decision in RECENTLY as the label, amount and shop, never the raw purpose', async () => {
+    const rig = await makeRig(true);
+    const purpose =
+      'ttt-pay/2 s=https://library.pablodrum.xyz p=0x1111111111111111111111111111111111111111 a=30000 t=0x036CbD53842c5426634e7929541eC2318f3dCF7e n=eip155:84532 r=over_payment_limit k=abc';
+    await rig.store.putChallenge({ ...challengeAt(rig, 60_000, 'paid-1'), purpose, state: 'pending' });
+    await rig.store.recordChallengeOutcome('paid-1', 'denied', rig.now(), {
+      at: rig.now(),
+      kind: 'denied',
+      audience: 'Dr. Frankenstein',
+      purpose,
+    });
+    show(rig);
+    const recent = await screen.findByText(text.requests.recentTitle);
+    const card = recent.closest('.card-v2') as HTMLElement;
+    expect(within(card).getByText(`${text.requests.recentDenied} 0.03 USDC \u00B7 library.pablodrum.xyz`)).toBeTruthy();
+    expect(card.textContent).not.toContain('ttt-pay');
+    expect(card.textContent).not.toContain('p=0x');
+  });
   it('shows the orange count pill and the "One for you, boss." bubble for one request, and the first card has the orange border', async () => {
     const rig = await makeRig(true);
     addIncomingChallenge({ challenge: challengeAt(rig, 60_000) });

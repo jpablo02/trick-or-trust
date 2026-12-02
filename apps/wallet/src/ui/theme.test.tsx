@@ -731,3 +731,32 @@ describe('setup looks at 360 px (wallet-ghost-polish 12.3)', () => {
   });
 });
 
+describe('final polish: update notice, bottom room, dashed add button, host rows', () => {
+  /** Declarations of every rule whose selector list includes selector exactly. Comments are already stripped from css. */
+  function declsOf(selector: string): string {
+    const rule = /([^{}]+)\{([^}]*)\}/g;
+    return [...css.matchAll(rule)]
+      .filter((m) => (m[1] as string).split(',').map((s) => s.trim()).includes(selector))
+      .map((m) => m[2] as string)
+      .join('\n');
+  }
+  it('fixes the update notice just above the tab bar, so Update now can always be tapped', () => {
+    const banner = declsOf('.update-banner');
+    expect(banner).toMatch(/position\s*:\s*fixed\s*;/);
+    expect(banner).toMatch(/bottom\s*:\s*var\(--tab-bar-height\)\s*;/);
+  });
+  it('leaves bottom room for the tab bar in the shared screen container', () => {
+    expect(declsOf('.shell')).toMatch(/padding\s*:\s*var\(--space-4\)\s+var\(--space-4\)\s+calc\(\s*var\(--tab-bar-height\)/);
+  });
+  it('gives the dashed add button an accent dashed outline and light text, also when disabled', () => {
+    const add = declsOf('.button-dashed');
+    expect(add).toMatch(/border\s*:\s*2px dashed var\(--color-accent\)\s*;/);
+    expect(add).toMatch(/color\s*:\s*var\(--color-text\)\s*;/);
+    expect(declsOf('.button-dashed:disabled')).toMatch(/color\s*:\s*var\(--color-text\)\s*;/);
+  });
+  it('sets each host in mono and stacks the host name above it', () => {
+    expect(declsOf('.host-text')).toMatch(/font-family\s*:\s*var\(--font-mono-video\)\s*;/);
+    const details = declsOf('.host-details');
+    expect(details).toMatch(/flex-direction\s*:\s*column\s*;/);
+  });
+});

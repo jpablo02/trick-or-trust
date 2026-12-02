@@ -52,6 +52,9 @@ async function setup(writeText: (t: string) => Promise<void>) {
   await waitFor(() => expect(screen.getAllByTestId('agent-card').length).toBe(2));
   await waitFor(() => expect(screen.getAllByTestId('agent-status').length).toBe(2));
 }
+/** The one Advanced row at the foot of the screen, where Copy mandate now sits. */
+const advancedRow = (): HTMLElement => screen.getByTestId('advanced-list');
+
 /** Both agents are connected with equal creation times, so card 0 is AGENT and card 1 is OTHER. */
 const cardOf = (index: number): HTMLElement => {
   const el = screen.getAllByTestId('agent-card')[index];
@@ -63,12 +66,14 @@ describe('Copy mandate', () => {
   it('copies the stored mandate of an active mandate and says so', async () => {
     const writeText = vi.fn(async () => undefined);
     await setup(writeText);
-    fireEvent.click(within(cardOf(0)).getByRole('button', { name: paymentUi.copyMandate }));
+    fireEvent.click(within(advancedRow()).getByRole('button', { name: paymentUi.copyMandate }));
     await screen.findByText(paymentUi.mandateCopied);
     expect(writeText).toHaveBeenCalledWith(CREDENTIAL);
   });
   it('shows no Copy mandate for an agent whose mandate expired', async () => {
     await setup(async () => undefined);
+    // Only the connected agent with an active mandate has a Copy mandate button, and the expired one has none.
+    expect(within(advancedRow()).getAllByRole('button', { name: paymentUi.copyMandate }).length).toBe(1);
     expect(within(cardOf(1)).queryByRole('button', { name: paymentUi.copyMandate })).toBeNull();
     expect(within(cardOf(1)).getByRole('button', { name: labels.revoke })).toBeTruthy();
     expect(within(cardOf(1)).getByTestId('agent-status').textContent).toBe(text.agents.pillConnected);
@@ -78,7 +83,7 @@ describe('Copy mandate', () => {
       throw new Error('denied');
     });
     await setup(writeText);
-    fireEvent.click(within(cardOf(0)).getByRole('button', { name: paymentUi.copyMandate }));
+    fireEvent.click(within(advancedRow()).getByRole('button', { name: paymentUi.copyMandate }));
     await screen.findByText(paymentUi.copyFailed);
   });
 });
