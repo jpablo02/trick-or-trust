@@ -119,6 +119,12 @@ pnpm ttt-doctor
 
 Add `--online` to also check the running services. Each failed check prints a `fix:` line that tells you what to do. The command is called `ttt-doctor` because `pnpm doctor` is a built-in pnpm command.
 
+## AI assistance disclosure
+
+All product code in this repository was written with Kiro (the IDE and Kiro Crew), from specs, steering and hooks. Kiro itself runs on Claude models.
+
+A separate tool, Claude Code, was used **outside the product code**: for visual reference mockups (`docs/design`), code review, diagnosis of the live deployment, and drafting documentation such as this README. The owner reviewed and approved every change, and Kiro implemented every screen and fix from those references.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
