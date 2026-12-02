@@ -1,0 +1,17 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "block-npx",
+      "description": "Dev helper: block npx in shell commands; this repo uses pnpm",
+      "trigger": "PreToolUse",
+      "matcher": "shell",
+      "action": {
+        "type": "command",
+        "command": "node -e \"try{const i=JSON.parse(require('fs').readFileSync(0,'utf8'));const s=[];const c=(v,d)=>{if(d>8)return;if(typeof v==='string')s.push(v);else if(v&&typeof v==='object')for(const x of Object.values(v))c(x,d+1)};c(i.tool_input,0);if(s.length===0)throw new Error('empty');if(/(^|[^\\w.-])npx(?![\\w-])/i.test(s.join('\\n'))){require('fs').writeSync(2,'Blocked: this repo uses pnpm. Use pnpm exec or pnpm dlx instead.\\n');process.exit(2)}process.exit(0)}catch(e){require('fs').writeSync(2,'Blocked: the safety check could not run. Ask the owner.\\n');process.exit(2)}\""
+      },
+      "timeout": 10,
+      "enabled": true
+    }
+  ]
+}
