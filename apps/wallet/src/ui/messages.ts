@@ -112,7 +112,7 @@ export const text = {
     quietLine: 'Nothing is waiting for your signature.',
     waitingOne: '1 request waiting',
     waitingMany: 'N requests waiting',
-    waitingLine: 'Your agent wants to pay.',
+    waitingLine: 'Your agent needs your OK.',
     review: 'Review',
     connectAgent: 'Connect an agent',
     noPayments: 'No payments yet',

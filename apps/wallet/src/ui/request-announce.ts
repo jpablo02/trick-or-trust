@@ -8,6 +8,9 @@ import { addIncomingChallenge } from './challenge-inbox.js';
 /** The message the service worker posts to open Wallet windows when a request arrives (`push-sw.js`). */
 export const REQUEST_MESSAGE = 'ttt:request';
 
+/** The message the Wallet sends back to the worker once it has registered the request (`push-sw.js`). */
+export const ACK_MESSAGE = 'ttt:request-ack';
+
 export type AnnounceOutcome = 'listed' | 'skipped';
 
 /**
@@ -34,9 +37,36 @@ export async function registerPushedRequest(
   return listed ? 'listed' : 'skipped';
 }
 
+function isPostable(value: unknown): value is { postMessage: (message: unknown) => void } {
+  return typeof value === 'object' && value !== null && typeof (value as { postMessage?: unknown }).postMessage === 'function';
+}
+
+/**
+ * Sends the acknowledgement to the worker that posted the request. The message event names its sender, which is the
+ * worker, so that is the first choice. The controller and the active worker are the fallbacks. A failure to send is
+ * ignored: the worker then shows the system notification, which is the safe side.
+ */
+function acknowledge(source: unknown, container: ServiceWorkerContainer, id: string): void {
+  const message = { type: ACK_MESSAGE, id };
+  try {
+    if (isPostable(source)) {
+      source.postMessage(message);
+    } else if (container.controller !== null && container.controller !== undefined) {
+      container.controller.postMessage(message);
+    } else {
+      void container.ready
+        .then((registration) => registration.active?.postMessage(message))
+        .catch(() => undefined);
+    }
+  } catch {
+    // Nothing to answer with. The worker's timeout shows the notification.
+  }
+}
+
 /**
  * Listens for the messages the service worker posts when a request arrives, so a request is registered on any screen
  * of an open Wallet. Only a message of the request type with a URL is used; the URL is checked again when it is parsed.
+ * Once the request is listed, the window acknowledges it to the worker, which then shows no system notification.
  */
 export function useRequestAnnouncements(services: AppServices): void {
   useEffect(() => {
@@ -45,9 +75,15 @@ export function useRequestAnnouncements(services: AppServices): void {
     const onMessage = (event: Event): void => {
       const data: unknown = (event as MessageEvent<unknown>).data;
       if (typeof data !== 'object' || data === null) return;
-      const message = data as { type?: unknown; url?: unknown };
+      const message = data as { type?: unknown; url?: unknown; id?: unknown };
       if (message.type !== REQUEST_MESSAGE) return;
-      void registerPushedRequest(message.url, services).catch((): AnnounceOutcome => 'skipped');
+      const source: unknown = (event as MessageEvent<unknown>).source;
+      const id = typeof message.id === 'string' ? message.id : undefined;
+      void registerPushedRequest(message.url, services)
+        .then((outcome) => {
+          if (outcome === 'listed' && id !== undefined) acknowledge(source, container, id);
+        })
+        .catch(() => undefined);
     };
     container.addEventListener('message', onMessage);
     return () => container.removeEventListener('message', onMessage);

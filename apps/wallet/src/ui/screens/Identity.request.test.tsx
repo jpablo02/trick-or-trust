@@ -65,14 +65,14 @@ describe('Home: a request waits', () => {
     expect(document.querySelector('[data-face="waiting"]')).not.toBeNull();
   });
 
-  it('shows "1 request waiting" with "Your agent wants to pay." and the Review button in the status card', async () => {
+  it('shows "1 request waiting" with "Your agent needs your OK." and the Review button in the status card', async () => {
     await renderHome();
     act(() => announce('n-1'));
 
     const status = screen.getByTestId('home-status');
     expect(status.getAttribute('data-state')).toBe('waiting');
     expect(status.textContent).toContain(text.home.waitingOne);
-    expect(status.textContent).toContain('Your agent wants to pay.');
+    expect(status.textContent).toContain('Your agent needs your OK.');
     expect(screen.getByRole('button', { name: text.home.review })).toBeTruthy();
   });
 

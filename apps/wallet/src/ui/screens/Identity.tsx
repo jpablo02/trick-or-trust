@@ -1,11 +1,11 @@
 import { useEffect, useState, type JSX, type MouseEvent } from 'react';
 import { ownerFingerprint, type Did } from '@trick-or-trust/seal';
 import { useApp } from '../../app-context.js';
-import { isExpired } from '../../flows/challenge.js';
 import { loadRevocationState } from '../../flows/revocation.js';
 import { usePocket, type PocketView } from '../../pocket/usePocket.js';
 import type { KeyStore, UnlockMode } from '../../store/types.js';
-import { useIncomingChallenges, type IncomingChallenge } from '../challenge-inbox.js';
+import type { IncomingChallenge } from '../challenge-inbox.js';
+import { useWaitingRequests } from '../waiting-requests.js';
 import { errors, labels, text } from '../messages.js';
 import { Ghost } from '../Ghost.js';
 import { useInstallPrompt } from '../InstallButton.js';
@@ -27,29 +27,6 @@ type State =
       /** Short fingerprint of the Owner DID; undefined when it cannot be computed. */
       readonly fingerprint: string | undefined;
     };
-
-/**
- * Nonces of the listed requests the store has already decided (approved, denied or expired). A decision
- * is only recorded against a stored challenge, so a listed request with no stored record is still waiting.
- * A read that fails leaves the request counted, so a store error never hides a pending request.
- */
-async function decidedNonces(
-  store: Pick<KeyStore, 'getChallenge'>,
-  nonces: readonly string[],
-): Promise<ReadonlySet<string>> {
-  const records = await Promise.all(
-    nonces.map(async (nonce) => {
-      try {
-        return { nonce, record: await store.getChallenge(nonce) };
-      } catch {
-        return { nonce, record: undefined };
-      }
-    }),
-  );
-  return new Set(
-    records.filter((r) => r.record !== undefined && r.record.state !== 'pending').map((r) => r.nonce),
-  );
-}
 
 /**
  * Status card under the slogan (wallet-ghost-polish 8.2). Gray dot when nothing waits. With one or more
@@ -162,34 +139,8 @@ export function Identity(): JSX.Element {
   const { services } = useApp();
   const [state, setState] = useState<State>({ kind: 'loading' });
   const [copy, setCopy] = useState<'idle' | 'copied' | 'failed'>('idle');
-  // The pending requests are the same list the Requests tab shows (the challenge inbox).
-  const incoming = useIncomingChallenges();
-  const [, setTick] = useState(0);
-
-  // While requests are listed, re-render each second so a request that expires leaves the count.
-  useEffect(() => {
-    if (incoming.length === 0) return undefined;
-    const id = setInterval(() => setTick((n) => n + 1), 1000);
-    return () => clearInterval(id);
-  }, [incoming.length]);
-
-  // Which listed requests the store has already decided. Undefined until the first read finishes.
-  const [decided, setDecided] = useState<ReadonlySet<string> | undefined>(undefined);
-  useEffect(() => {
-    let live = true;
-    void decidedNonces(services.store, incoming.map((i) => i.challenge.nonce)).then((set) => {
-      if (live) setDecided(set);
-    });
-    return () => {
-      live = false;
-    };
-  }, [services, incoming]);
-
-  // Waiting means not expired and not decided in the store. Closing a request removes it from the list.
-  const now = services.clock();
-  const waiting = incoming.filter(
-    (i) => !isExpired(i.challenge, now) && !(decided?.has(i.challenge.nonce) ?? false),
-  );
+  // The requests still waiting for the Owner. The Requests tab badge reads the same list.
+  const { waiting, loaded } = useWaitingRequests(services);
   const firstWaiting = waiting[0];
   const [tileData, setTileData] = useState<TileData | undefined>(undefined);
 
@@ -294,7 +245,7 @@ export function Identity(): JSX.Element {
         {text.home.wordmarkEnd}
       </h1>
       {state.kind === 'ready' ? <p className="home-slogan">{text.home.slogan}</p> : null}
-      {state.kind === 'ready' && decided !== undefined ? <HomeStatus waiting={waiting} /> : null}
+      {state.kind === 'ready' && loaded ? <HomeStatus waiting={waiting} /> : null}
       {state.kind === 'ready' && tileData !== undefined ? <HomePocket data={tileData} pocket={pocket} /> : null}
       {state.kind === 'loading' ? <p role="status">{text.progress.working}</p> : null}
       {state.kind === 'error' ? <p role="alert">{errors.unlock.keyMissing}</p> : null}

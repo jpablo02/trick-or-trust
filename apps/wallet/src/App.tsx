@@ -1,6 +1,7 @@
 import { useEffect, useState, type JSX } from 'react';
 import { AppProvider, useApp, type AppServices } from './app-context.js';
 import { useRequestAnnouncements } from './ui/request-announce.js';
+import { useWaitingRequests } from './ui/waiting-requests.js';
 import { publishDepsFrom, syncOnOpen } from './flows/revocation-triggers.js';
 import { InstallButton } from './ui/InstallButton.js';
 import { labels, text } from './ui/messages.js';
@@ -48,6 +49,19 @@ const NAV: ReadonlyArray<readonly [Route, string, TabIconName]> = [
 /** The tab that is current on a route. The "What I do" page is opened from Home, so it highlights Home. */
 function tabFor(route: Route): Route {
   return route === 'explain' ? 'identity' : route;
+}
+
+/** The number of requests waiting, on the Requests tab. Hidden when none waits, so the tab label is unchanged then. */
+function RequestsBadge(): JSX.Element | null {
+  const { services } = useApp();
+  const { waiting } = useWaitingRequests(services);
+  if (waiting.length === 0) return null;
+  const count = waiting.length > 99 ? '99+' : String(waiting.length);
+  return (
+    <span className="tab-badge" data-testid="requests-tab-badge" aria-hidden="true">
+      {count}
+    </span>
+  );
 }
 
 function Shell(): JSX.Element {
@@ -113,6 +127,7 @@ function Shell(): JSX.Element {
               <span className="tab-pill">
                 <TabIcon name={icon} />
                 <span className="tab-label">{label}</span>
+                {target === 'challenges' ? <RequestsBadge /> : null}
               </span>
             </button>
           ))}
