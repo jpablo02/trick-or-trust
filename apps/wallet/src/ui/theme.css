@@ -206,6 +206,16 @@ textarea {
   border-bottom: 2px solid var(--color-pumpkin);
 }
 
+/* The update notice floats just above the tab bar, so "Update now" can always be tapped (wallet polish). */
+.update-banner {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: var(--tab-bar-height);
+  z-index: 25;
+  border-top: 2px solid var(--color-pumpkin);
+  border-bottom: 0;
+}
 .banner-online {
   border-bottom-color: var(--color-slime);
 }
@@ -221,7 +231,8 @@ textarea {
 .shell {
   max-width: var(--content-max-width);
   margin-inline: auto;
-  padding: var(--space-4) var(--space-4) 96px;
+  /* Bottom room is the fixed tab bar plus a margin, so the last element of every screen clears it. */
+  padding: var(--space-4) var(--space-4) calc(var(--tab-bar-height) + env(safe-area-inset-bottom, 0px) + 48px);
   font-family: var(--font-body-video);
 }
 
@@ -889,6 +900,8 @@ textarea {
   max-width: var(--content-max-width);
   margin-inline: auto;
   padding-inline: var(--space-4);
+  /* The install strip sits below the screen, so it also clears the tab bar. */
+  padding-bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom, 0px) + var(--space-4));
   font-family: var(--font-body-video);
 }
 .sheet-title {
@@ -1841,6 +1854,16 @@ textarea {
 .host-text {
   min-width: 0;
   overflow-wrap: anywhere;
+  font-family: var(--font-mono-video);
+  font-size: 0.85rem;
+}
+/* The name sits above the host, and the host wraps under its own name instead of beside Remove. */
+.host-details {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 
 /* Remove is a text action, not a card button: no fill or border, accent text, and it keeps its own width. */
@@ -2636,9 +2659,13 @@ textarea {
 .settings-danger {
   border: 2px solid var(--color-error);
 }
-.button-dashed {
-  border-style: dashed;
+/* The dashed "Add another place" button: an accent dashed outline and light text on the card, also when disabled.
+   It is a .btn-primary, so these rules set the text colour and fill that would otherwise be dark on pumpkin. */
+.button-dashed,
+.button-dashed:disabled {
+  border: 2px dashed var(--color-accent);
   background: transparent;
+  color: var(--color-text);
 }
 .host-check {
   flex: 0 0 auto;

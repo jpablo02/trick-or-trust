@@ -335,12 +335,13 @@ describe('Credentials issuer', () => {
 });
 
 describe('Settings', () => {
-  it('shows the active mode and the PrfLossNotice in PRF_Mode', async () => {
+  it('shows the active mode and no PrfLossNotice in PRF_Mode, only the lose-this-phone warning in the Security card', async () => {
     const rig = makeRig(true);
     await setUpOwner(rig);
     renderScreen(rig, <Settings />);
     await waitFor(() => expect(screen.getByTestId('unlock-mode').textContent).toBe(labels.unlockMode.prf));
-    expect(screen.getByTestId('prf-loss-notice')).toBeTruthy();
+    expect(screen.queryByTestId('prf-loss-notice')).toBeNull();
+    expect(screen.getByText(text.settings.lossWarning).classList.contains('settings-warning')).toBe(true);
   });
 
   it('shows the active mode and no PrfLossNotice in Policy_Mode', async () => {
@@ -463,7 +464,7 @@ describe('Settings layout (wallet-ghost-polish 10.6)', () => {
     const rig = makeRig(true);
     await setUpOwner(rig);
     renderScreen(rig, <Settings />);
-    const notice = await screen.findByTestId('prf-loss-notice');
+    const notice = await screen.findByText(text.settings.lossWarning);
     expect(screen.getByTestId('settings-security').contains(notice)).toBe(true);
     expect(screen.getByTestId('settings-hosts').contains(notice)).toBe(false);
   });

@@ -178,7 +178,7 @@ describe('Agents screen', () => {
     expect(screen.queryByTestId('policy-notice')).toBeNull();
   });
 
-  it('shows only the newest binding in the main card and the rest under Older connections', async () => {
+  it('shows only the newest binding in the main card and the rest under Earlier connections', async () => {
     await setup({
       seed: async (store) => {
         await store.putBinding({ id: 'b3', agentDid: AGENT, expiresAt: NOW + 9_000, credential: 'x', createdAt: 10 });
@@ -406,17 +406,19 @@ describe('Agents screen: card header, origin and list layout (wallet-ghost-polis
     expect(within(card(0)).getByText(text.agents.itCanSpend)).toBeTruthy();
   });
 
-  it('makes Take back access a full-width card button inside the card actions, and Copy mandate a card button under Advanced', async () => {
+  it('makes Take back access a full-width card button inside the card actions, and Copy mandate a card button in the one Advanced row', async () => {
     await setup({ seed: seedPaymentMandate });
     const actions = card(0).querySelector('.agent-actions') as HTMLElement;
     expect(actions).not.toBeNull();
     const revoke = within(actions).getByRole('button', { name: labels.revoke });
     expect(revoke.classList.contains('card-button')).toBe(true);
-    const advanced = within(card(0)).getByTestId('card-advanced');
+    const advanced = screen.getByTestId('advanced-list');
     expect(advanced.querySelector('summary')?.textContent).toBe(text.agents.advanced);
-    const copy = within(advanced).getByRole('button', { name: paymentUi.copyMandate });
+    const copyRow = within(advanced).getByTestId('card-advanced');
+    const copy = within(copyRow).getByRole('button', { name: paymentUi.copyMandate });
     expect(copy.classList.contains('card-button')).toBe(true);
-    expect(within(actions).queryByRole('button', { name: paymentUi.copyMandate })).toBeNull();
+    expect(within(card(0)).queryByRole('button', { name: paymentUi.copyMandate })).toBeNull();
+    expect(screen.getAllByRole('button', { name: paymentUi.copyMandate }).length).toBe(1);
   });
 
   it('uses the card title class for the Taken-back list heading', async () => {
@@ -469,19 +471,22 @@ describe('Agents screen: wallet polish (friendly card, Advanced row)', () => {
     expect(card(0).querySelector('.agent-icon-tile')?.getAttribute('aria-hidden')).toBe('true');
   });
 
-  it('shows the daily maximum large, with the unit "a day", under IT CAN SPEND', async () => {
+  it('shows the daily maximum large, with the unit "USDC a day", under IT CAN SPEND', async () => {
     await setup({ seed: seedPaymentMandate });
     const spend = within(card(0)).getByTestId('limit-per-day').parentElement as HTMLElement;
     expect(spend.classList.contains('agent-spend')).toBe(true);
-    expect(spend.textContent).toBe(`${formatUsdc(paymentLimits.maxAmountPerDay)} ${text.agents.aDay}`);
+    expect(spend.textContent).toBe(`${formatUsdc(paymentLimits.maxAmountPerDay)} ${text.agents.usdc} ${text.agents.aDay}`);
   });
 
-  it('shows two small tiles, Per payment and Valid until', async () => {
+  it('shows two small tiles, Per payment and Valid until, with USDC next to the Per payment amount', async () => {
     await setup({ seed: seedPaymentMandate });
     const tiles = card(0).querySelector('.agent-tiles') as HTMLElement;
     const labels_ = Array.from(tiles.querySelectorAll('dt')).map((dt) => dt.textContent);
     expect(labels_).toEqual([text.agents.perPayment, text.agents.validUntil]);
     expect(within(tiles).getByTestId('limit-per-payment').textContent).toBe(formatUsdc(paymentLimits.maxAmountPerPayment));
+    expect(within(tiles).getByTestId('limit-per-payment').parentElement?.textContent).toBe(
+      `${formatUsdc(paymentLimits.maxAmountPerPayment)} ${text.agents.usdc}`,
+    );
   });
 
   it('shows the "Nothing taken back" card when no agent has been taken back', async () => {

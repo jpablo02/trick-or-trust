@@ -7,7 +7,6 @@ import type { UnlockDenial } from '../../unlock/gate.js';
 import { errors, explanations, hostErrorMessage, labels, text } from '../messages.js';
 import { Ghost } from '../Ghost.js';
 import { OWNER_CHANGED_EVENT, routeHash } from '../router.js';
-import { PrfLossNotice } from '../PrfLossNotice.js';
 import { ProgressButton } from '../ProgressButton.js';
 import { ScreenFrame } from './ScreenFrame.js';
 
@@ -172,7 +171,6 @@ export function Settings(): JSX.Element {
           </p>
           {mode === 'prf' ? <p>{explanations.unlockModePrf}</p> : null}
           {mode === 'policy' ? <p>{explanations.unlockModePolicy}</p> : null}
-          {mode === 'prf' ? <PrfLossNotice /> : null}
           <p className="settings-warning" role="note">
             {text.settings.lossWarning}
           </p>
@@ -205,10 +203,12 @@ export function Settings(): JSX.Element {
                 <span className="host-check" aria-hidden="true">
                   {'\u2713'}
                 </span>
-                <span className="host-name">
-                  {origin === registryOrigin ? text.settings.registryName : text.settings.relayName}
+                <span className="host-details">
+                  <span className="host-name">
+                    {origin === registryOrigin ? text.settings.registryName : text.settings.relayName}
+                  </span>
+                  <code className="host-text">{origin}</code>
                 </span>
-                <code className="host-text">{origin}</code>
                 <span className="pill pill-muted">{text.settings.builtIn}</span>
               </li>
             ))}
@@ -217,8 +217,10 @@ export function Settings(): JSX.Element {
                 <span className="host-check" aria-hidden="true">
                   {'\u2713'}
                 </span>
-                <span className="host-name">{hostName(host)}</span>
-                <code className="host-text">{host}</code>
+                <span className="host-details">
+                  <span className="host-name">{hostName(host)}</span>
+                  <code className="host-text">{host}</code>
+                </span>
                 <button
                   type="button"
                   className="host-remove"

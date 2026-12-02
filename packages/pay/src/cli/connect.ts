@@ -94,7 +94,7 @@ export const CONNECT_MESSAGES = {
     'The agent is connected, but the limits were not received. Run "ttt-pay mandate receive" to get them. The binding was kept.',
   limitsRefused:
     'The agent is connected, but the limits were not stored. Run "ttt-pay mandate receive" to try again. The binding was kept.',
-  connected: 'Connected. The binding and the mandate are stored.',
+  connected: 'Connected! Now tap All set in your Wallet.',
   alertsTelegram: 'Alerts will go to Telegram.',
   alertsOn: 'Alerts on: approval requests go to your Wallet.',
 } as const;

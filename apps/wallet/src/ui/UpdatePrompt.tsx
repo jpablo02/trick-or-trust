@@ -14,7 +14,7 @@ export interface UpdatePromptProps {
 export function UpdatePrompt({ visible, onAccept, onDismiss }: UpdatePromptProps): JSX.Element | null {
   if (!visible) return null;
   return (
-    <div className="banner" role="status" data-testid="update-prompt">
+    <div className="banner update-banner" role="status" data-testid="update-prompt">
       <span>{pwaUi.updateAvailable}</span>{' '}
       <button type="button" className="btn btn-primary" onClick={onAccept}>
         {pwaUi.updateNow}

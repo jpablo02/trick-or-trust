@@ -226,6 +226,7 @@ describe('QR code and fingerprints (Requirements 1.6, 1.7)', () => {
     expect(payloadOf(r.stdout).did).toBe(agent.did);
     expect(r.stdout).toContain(CONNECT_MESSAGES.agentFingerprint(agentFp));
     expect(r.stdout).toContain(CONNECT_MESSAGES.connected);
+    expect(r.stdout).toContain('Connected! Now tap All set in your Wallet.');
   });
 
   it('still prints the payload line when no renderer exists or it returns nothing', async () => {

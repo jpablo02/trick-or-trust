@@ -308,16 +308,15 @@ describe('Connect, partial failure and success', () => {
     expect(screen.queryByTestId('connect-done')).toBeNull();
   });
 
-  it('names the agent and the maximum per day on success, and stores both credentials', async () => {
+  it('stores both credentials and shows the Last check screen without a sentence above the Ghost', async () => {
     const { rig, text } = await ready();
     const decoded = decodeConnectPayload(text);
     if (!decoded.ok) throw new Error('payload');
-    const fp = await ownerFingerprint(decoded.value.did);
-    if (!fp.ok) throw new Error('fingerprint');
     fireEvent.click(connectButton());
     const done = await screen.findByTestId('connect-done');
-    expect(done.textContent).toBe(connectUi.connectedSuccess(fp.value, PER_DAY));
-    expect(done.textContent).toBe(`Sent! Now type y on your PC to finish connecting ${fp.value}. It can pay up to ${PER_DAY} a day.`);
+    expect(screen.getByRole('heading', { name: connectUi.lastCheckTitle })).toBeTruthy();
+    expect(screen.queryByText(/Sent! Now type/)).toBeNull();
+    expect(within(done).getByText(connectUi.stepConnectedHelp)).toBeTruthy();
     expect(rig.posted).toEqual([BINDING_ID, MANDATE_ID]);
     expect(rig.request).toHaveBeenCalledTimes(1);
     expect(rig.request).toHaveBeenCalledWith(['binding', 'mandate']);

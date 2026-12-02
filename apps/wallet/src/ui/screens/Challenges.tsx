@@ -31,6 +31,7 @@ import {
   type FieldConfirmations,
   type MandateFormValues,
 } from './MandateForm.js';
+import { summarizeRequest } from '../recent-request.js';
 import { shortFingerprint } from './home-tiles.js';
 import { ScreenFrame } from './ScreenFrame.js';
 
@@ -539,9 +540,7 @@ export function Challenges(): JSX.Element {
                     <span className="requests-recent-mark" aria-hidden="true">
                       {entry.kind === 'approved' ? '\u2713' : '\u2715'}
                     </span>
-                    <span className="requests-recent-text">
-                      {`${recentLabel(entry.kind)} ${entry.purpose}`}
-                    </span>
+                    <span className="requests-recent-text">{recentLine(entry)}</span>
                     <span className="requests-recent-time">{agoLabel(entry.at, now)}</span>
                   </li>
                 ))}
@@ -567,4 +566,14 @@ function recentLabel(kind: ActivityEntry['kind']): string {
   if (kind === 'approved') return text.requests.recentApproved;
   if (kind === 'denied') return text.requests.recentDenied;
   return text.requests.recentExpired;
+}
+
+/**
+ * "Denied 0.03 USDC · library.pablodrum.xyz" for a payment request. When the stored purpose cannot be read,
+ * only the label, so the raw challenge text never reaches the screen.
+ */
+function recentLine(entry: ActivityEntry): string {
+  const label = recentLabel(entry.kind);
+  const summary = summarizeRequest(entry.purpose);
+  return summary === undefined ? label : approvalsUi.recentLine(label, summary.amount, summary.shop);
 }
