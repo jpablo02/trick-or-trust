@@ -1,0 +1,17 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "block-force-push",
+      "description": "Dev helper: block git push with --force, -f or --force-with-lease in shell commands",
+      "trigger": "PreToolUse",
+      "matcher": "shell",
+      "action": {
+        "type": "command",
+        "command": "node -e \"try{const i=JSON.parse(require('fs').readFileSync(0,'utf8'));const s=[];const c=(v,d)=>{if(d>8)return;if(typeof v==='string')s.push(v);else if(v&&typeof v==='object')for(const x of Object.values(v))c(x,d+1)};c(i.tool_input,0);if(s.length===0)throw new Error('empty');const t=s.join('\\n');const p=[...t.matchAll(/\\bgit\\b[^;&|\\n]*\\bpush\\b([^;&|\\n]*)/g)];const f=p.some((m)=>m[1].split(/\\s+/).some((x)=>x==='-f'||x.startsWith('--force')||/^-[a-zA-Z]*f[a-zA-Z]*$/.test(x)));if(f){require('fs').writeSync(2,'Blocked: force push is not allowed in this repo. Ask the owner.\\n');process.exit(2)}process.exit(0)}catch(e){require('fs').writeSync(2,'Blocked: the safety check could not run. Ask the owner.\\n');process.exit(2)}\""
+      },
+      "timeout": 10,
+      "enabled": true
+    }
+  ]
+}
