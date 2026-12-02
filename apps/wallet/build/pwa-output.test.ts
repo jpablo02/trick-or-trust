@@ -8,6 +8,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { BASE_SEPOLIA_EXPLORER_ORIGIN } from '../src/hosts.js';
 
 const REGISTRY = 'https://registry.example.test';
 const DEMO_HOST = 'https://clinic.example.test';
@@ -35,6 +36,10 @@ const ALLOWED_TEXT_HOSTS = new Set([
   'github.com',
   'developer.mozilla.org',
   'registry.example.test',
+  // The explorer the Wallet reads the agent's pocket from (built in, listed in connect-src), and the transaction
+  // page the "view tx" link opens in a new tab.
+  'base-sepolia.blockscout.com',
+  'sepolia.basescan.org',
   'clinic.example.test',
 ]);
 
@@ -127,8 +132,8 @@ describe('Content-Security-Policy in index.html', () => {
     expect(csp()).not.toContain('unsafe-inline');
   });
 
-  it('limits connect-src to the Wallet, the Registry and the demo hosts', () => {
-    expect(directive('connect-src')).toEqual(["'self'", REGISTRY, DEMO_HOST]);
+  it('limits connect-src to the Wallet, the built-in explorer, the Registry and the demo hosts', () => {
+    expect(directive('connect-src')).toEqual(["'self'", BASE_SEPOLIA_EXPLORER_ORIGIN, REGISTRY, DEMO_HOST]);
   });
 
   it('serves every other asset type from the Wallet origin only', () => {

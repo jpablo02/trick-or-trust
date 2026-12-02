@@ -1,5 +1,6 @@
 import { didToJwk } from '@trick-or-trust/seal';
 import type { Did } from '@trick-or-trust/seal';
+import { BASE_SEPOLIA_EXPLORER_ORIGIN } from './hosts.js';
 
 export interface WalletConfig {
   registryOrigin: string;
@@ -58,9 +59,20 @@ export function loadWalletConfig(env: Record<string, unknown>): ConfigResult {
   return { ok: true, value: { registryOrigin, registryDid: did as Did, demoHosts: parseDemoHosts(env['VITE_DEMO_HOSTS'], registryOrigin) } };
 }
 
-/** The origins built into this deployment: the Registry and the demo hosts. Always allowed from the first run. */
+/**
+ * The origins built into this deployment: the Registry, the demo hosts and the explorer that serves the pocket.
+ * Always allowed from the first run.
+ */
 export function builtInHosts(config: WalletConfig): string[] {
-  return [...new Set([config.registryOrigin, ...(config.demoHosts ?? [])])];
+  return [...new Set([config.registryOrigin, ...(config.demoHosts ?? []), BASE_SEPOLIA_EXPLORER_ORIGIN])];
+}
+
+/**
+ * Built-in hosts for a config that may be invalid. The explorer stays built in, because the pocket does not
+ * depend on the Registry.
+ */
+export function builtInHostsFor(result: ConfigResult): string[] {
+  return result.ok ? builtInHosts(result.value) : [BASE_SEPOLIA_EXPLORER_ORIGIN];
 }
 
 /** Comma-separated VITE_DEMO_HOSTS. An entry that is not an allowed origin is skipped; the build already rejects it. */

@@ -112,16 +112,8 @@ export const text = {
     waitingMany: 'N requests waiting',
     waitingLine: 'Your agent wants to run a command.',
     review: 'Review',
-    /** Two tiles under the status card (wallet-ghost-polish 8.3). */
-    agentsLabel: 'Agents connected',
     connectAgent: 'Connect an agent',
-    paymentsLabel: 'Agent can pay',
-    x402: 'x402',
-    perDayUnit: 'USDC/day',
-    aboveLimit: 'Above that, it asks you',
     noPayments: 'No payments yet',
-    /** Shown in both tiles when the revocation list is damaged or unreadable, so no status can be derived. */
-    unknownCount: '?',
     checkAgents: 'Open Agents to check.',
     /** Owner row and install strip (wallet-ghost-polish 8.4). */
     ownerLabel: 'Your fingerprint',
@@ -268,6 +260,26 @@ export const text = {
     publishNone: 'Nothing published yet. All quiet.',
     publishSending: 'Sending the list...',
   },
+  /** The agent pocket: the Home card, the Agents tiles and the PURCHASES card (docs/design/pocket/POCKET.md). */
+  pocket: {
+    title: "YOUR AGENT'S POCKET",
+    tag: 'x402 \u00b7 TEST USDC',
+    usdc: 'USDC',
+    budgetToday: 'Budget today',
+    of: 'of',
+    upTo: 'Up to',
+    perPayment: 'per payment',
+    pocketLabel: 'Pocket',
+    spentToday: 'Spent today',
+    /** Shown in place of a figure that no successful read has produced yet. */
+    unknown: '\u2014',
+    purchasesTitle: 'PURCHASES',
+    purchasesTag: 'from the public chain',
+    viewTx: 'view tx \u2197',
+    today: 'today',
+    yesterday: 'yesterday',
+    noPurchases: 'No purchases yet.',
+  },
   /** Agents screen cards (video design, Requirement 5). */
   agents: {
     agentWord: 'Agent',
@@ -308,6 +320,7 @@ export const text = {
     builtIn: 'built in',
     registryName: 'Registry',
     relayName: 'Relay',
+    explorerName: 'Explorer',
     security: 'Security',
     unlockMode: 'Unlock mode',
     hosts: 'Allowed hosts',

@@ -24,8 +24,14 @@ export interface HomeTilesInput {
 }
 
 export interface PaymentTile {
+  /** The agent whose active payment mandate this is, and so whose pocket is shown. */
+  agentDid: Did;
+  /** The payer address of the mandate: the address the agent pays from. */
+  payer: string;
   /** Daily maximum in integer USDC base units (6 decimals). */
   maxAmountPerDay: number;
+  /** Per-payment maximum in integer USDC base units (6 decimals). */
+  maxAmountPerPayment: number;
 }
 
 export type HomeTiles =
@@ -66,7 +72,7 @@ export function computeHomeTiles(input: HomeTilesInput): HomeTiles {
   }
 
   // Same order as the Agents screen: createdAt descending, then id ascending.
-  let best: { createdAt: number; id: string; maxAmountPerDay: number } | undefined;
+  let best: { createdAt: number; id: string; payment: PaymentTile } | undefined;
   for (const mandate of mandates) {
     if (!groups.has(mandate.agentDid)) continue;
     const limits = mandate.limits;
@@ -76,13 +82,21 @@ export function computeHomeTiles(input: HomeTilesInput): HomeTiles {
       best === undefined ||
       mandate.createdAt > best.createdAt ||
       (mandate.createdAt === best.createdAt && mandate.id < best.id);
-    if (newer) best = { createdAt: mandate.createdAt, id: mandate.id, maxAmountPerDay: limits.maxAmountPerDay };
+    if (newer) {
+      const payment: PaymentTile = {
+        agentDid: mandate.agentDid,
+        payer: limits.payerAddress,
+        maxAmountPerDay: limits.maxAmountPerDay,
+        maxAmountPerPayment: limits.maxAmountPerPayment,
+      };
+      best = { createdAt: mandate.createdAt, id: mandate.id, payment };
+    }
   }
 
   return {
     state: 'ready',
     agentCount: groups.size,
     newestAgent,
-    payment: best === undefined ? undefined : { maxAmountPerDay: best.maxAmountPerDay },
+    payment: best?.payment,
   };
 }

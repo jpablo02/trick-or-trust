@@ -378,7 +378,7 @@ describe('global form, pill, long-text and button rules at 360 px (wallet-ghost-
   it('spaces every card list with one gap token, defined once', () => {
     expect(css.match(/--gap-card\s*:/g)).toHaveLength(1);
     expect(token('gap-card')).toBe('var(--space-3)');
-    for (const selector of ['.agent-list', '.connect-stack', '.home-tiles']) {
+    for (const selector of ['.agent-list', '.connect-stack']) {
       expect(declsOf(selector)).toMatch(/(?:^|;|\s)gap\s*:\s*var\(--gap-card\)\s*;/);
     }
   });

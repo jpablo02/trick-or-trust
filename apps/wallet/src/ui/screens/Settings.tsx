@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type JSX } from 'react';
 import { useApp } from '../../app-context.js';
-import { builtInHosts } from '../../config.js';
-import { parseHostOrigin } from '../../hosts.js';
+import { builtInHostsFor } from '../../config.js';
+import { BASE_SEPOLIA_EXPLORER_ORIGIN, parseHostOrigin } from '../../hosts.js';
 import type { UnlockMode } from '../../store/types.js';
 import type { UnlockDenial } from '../../unlock/gate.js';
 import { errors, explanations, hostErrorMessage, labels, text } from '../messages.js';
@@ -47,7 +47,7 @@ export function Settings(): JSX.Element {
 
   // The built-in hosts: the Registry and the Relay of this deployment. They are allowed without being stored.
   const config = services.config;
-  const builtIn = config.ok ? builtInHosts(config.value) : [];
+  const builtIn = builtInHostsFor(config);
   const registryOrigin = config.ok ? config.value.registryOrigin : undefined;
   const stored = hosts.filter((h) => !builtIn.includes(h));
 
@@ -205,7 +205,7 @@ export function Settings(): JSX.Element {
                 </span>
                 <span className="host-details">
                   <span className="host-name">
-                    {origin === registryOrigin ? text.settings.registryName : text.settings.relayName}
+                    {origin === registryOrigin ? text.settings.registryName : origin === BASE_SEPOLIA_EXPLORER_ORIGIN ? text.settings.explorerName : text.settings.relayName}
                   </span>
                   <code className="host-text">{origin}</code>
                 </span>

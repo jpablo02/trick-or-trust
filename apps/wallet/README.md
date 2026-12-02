@@ -35,7 +35,7 @@ Set these variables in the environment or in `apps/wallet/.env` (or `.env.local`
 | `VITE_REGISTRY_DID` | The Registry's identifier (`did:jwk:...`). The Wallet pins it, so credentials are accepted only from this issuer. |
 | `VITE_DEMO_HOSTS` | Comma-separated origins of the demo counterparties the Wallet may contact, for example `https://clinic.example.com,https://other.example.com`. Optional. Same origin rules as above. |
 
-`VITE_REGISTRY_ORIGIN` and `VITE_DEMO_HOSTS` also feed the Content-Security-Policy that the build writes into `index.html`. The Wallet may only connect to its own origin, the Registry and those hosts. An invalid value in either one stops the build or dev server with an error that names the variable.
+`VITE_REGISTRY_ORIGIN` and `VITE_DEMO_HOSTS` also feed the Content-Security-Policy that the build writes into `index.html`. The Wallet may only connect to its own origin, the public Base Sepolia explorer (`https://base-sepolia.blockscout.com`, read only, used for the agent's pocket), the Registry and those hosts. An invalid value in either one stops the build or dev server with an error that names the variable.
 
 If `VITE_REGISTRY_ORIGIN` or `VITE_REGISTRY_DID` is missing or invalid, the Wallet still runs, but issuing a person credential is switched off and the screen names the bad variable.
 

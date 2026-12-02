@@ -1,9 +1,10 @@
 /**
  * Content-Security-Policy builder (Requirements 3.4, 3.5). Pure: no I/O, no environment access.
  * Production policy: scripts and every asset type only from the Wallet origin, `connect-src` limited
- * to the Wallet origin, the Registry origin and the configured demo hosts, no `unsafe-eval`.
+ * to the Wallet origin, the built-in explorer that serves the agent's pocket, the Registry origin and the
+ * configured demo hosts, no `unsafe-eval`.
  */
-import { parseHostOrigin } from '../src/hosts.js';
+import { BASE_SEPOLIA_EXPLORER_ORIGIN, parseHostOrigin } from '../src/hosts.js';
 
 export interface CspInput {
   /** Absolute origin of the Registry (`VITE_REGISTRY_ORIGIN`). Empty means not configured: no Registry origin is listed. */
@@ -51,7 +52,7 @@ export function buildCsp(input: CspInput): string {
     if (!parsed.ok) throw new CspConfigError(`Demo host "${h}" is invalid: ${parsed.error}`);
     return parsed.value;
   });
-  const connect = ["'self'", ...(registry === '' ? [] : [registry]), ...hosts];
+  const connect = ["'self'", BASE_SEPOLIA_EXPLORER_ORIGIN, ...(registry === '' ? [] : [registry]), ...hosts];
   if (input.dev) connect.push('ws://localhost:*', 'http://localhost:*');
   const unique = (xs: string[]) => [...new Set(xs)];
   const directives: [string, string[]][] = [

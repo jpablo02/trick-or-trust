@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { jwkToDid, type Did } from '@trick-or-trust/seal';
-import { builtInHosts, loadWalletConfig } from './config.js';
+import { builtInHosts, builtInHostsFor, loadWalletConfig } from './config.js';
+import { BASE_SEPOLIA_EXPLORER_ORIGIN } from './hosts.js';
 
 const jwk = { kty: 'EC', crv: 'P-256', x: 'f83OJ3D2xF1Bg8vub9tLe1gHMzV76e8Tus9uPHvRVEU', y: 'x_FEzRu9m36HLN_tue659LNpXW6pCyStikYjKIWI5a0' } as const;
 
@@ -30,16 +31,25 @@ describe('loadWalletConfig', () => {
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.value.demoHosts).toEqual(['https://relay.example.com']);
-    expect(builtInHosts(r.value)).toEqual(['https://registry.example.com', 'https://relay.example.com']);
+    expect(builtInHosts(r.value)).toEqual(['https://registry.example.com', 'https://relay.example.com', BASE_SEPOLIA_EXPLORER_ORIGIN]);
   });
 
-  it('lists only the Registry when the config has no demo host', () => {
+  it('lists the Registry and the explorer when the config has no demo host', () => {
     const r = loadWalletConfig({});
     expect(r.ok).toBe(false);
     if (r.ok) return;
     expect(builtInHosts({ registryOrigin: 'https://x.example', registryDid: validDid() as Did, demoHosts: [] })).toEqual([
       'https://x.example',
+      BASE_SEPOLIA_EXPLORER_ORIGIN,
     ]);
+  });
+
+  it('builds in the explorer that serves the pocket, and keeps it when the config is invalid', () => {
+    expect(BASE_SEPOLIA_EXPLORER_ORIGIN).toBe('https://base-sepolia.blockscout.com');
+    const invalid = loadWalletConfig({});
+    expect(builtInHostsFor(invalid)).toEqual([BASE_SEPOLIA_EXPLORER_ORIGIN]);
+    const valid = loadWalletConfig({ VITE_REGISTRY_ORIGIN: 'https://registry.example.com', VITE_REGISTRY_DID: validDid() });
+    expect(builtInHostsFor(valid)).toEqual(['https://registry.example.com', BASE_SEPOLIA_EXPLORER_ORIGIN]);
   });
 
   it('accepts http on localhost', () => {

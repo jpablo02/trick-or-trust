@@ -4,6 +4,7 @@ import { ownerFingerprint, type Did } from '@trick-or-trust/seal';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppProvider, type AppServices } from '../../app-context.js';
 import { loadWalletConfig } from '../../config.js';
+import { BASE_SEPOLIA_EXPLORER_ORIGIN } from '../../hosts.js';
 import { MemoryKeyStore } from '../../store/memory-store.js';
 import { createWebAuthnDouble, deterministicPrf, type WebAuthnDouble } from '../../testing/webauthn-double.js';
 import { createUnlockGate } from '../../unlock/gate.js';
@@ -154,10 +155,10 @@ describe('Identity', () => {
     const rig = makeRig(true);
     await setUpOwner(rig);
     renderScreen(rig, <Identity />);
-    // The test id sits on the fingerprint value; the label is in the Owner row around it.
+    // The test id sits on the fingerprint value; the Owner row around it is labelled with the owner label.
     const value = await screen.findByTestId('owner-fingerprint');
     const row = value.closest('.identity-fingerprint-card');
-    expect(row?.textContent).toContain(text.home.ownerLabel);
+    expect(row?.getAttribute('aria-label')).toBe(text.home.ownerLabel);
     expect(value.textContent?.length ?? 0).toBeGreaterThan(0);
   });
 
@@ -173,7 +174,7 @@ describe('Identity', () => {
     expect(row).not.toBeNull();
     expect(value.classList.contains('fingerprint-display')).toBe(true);
     expect(value.textContent).toBe(expected.value);
-    expect(row?.textContent).toContain(text.home.ownerLabel);
+    expect(row?.getAttribute('aria-label')).toBe(text.home.ownerLabel);
     const ghost = document.querySelector('.ghost--idle');
     const order = ghost?.compareDocumentPosition(value) ?? 0;
     expect(order & Node.DOCUMENT_POSITION_FOLLOWING).toBeGreaterThan(0);
@@ -375,7 +376,7 @@ describe('Settings', () => {
     await waitFor(() => expect(screen.getByTestId('host-list').textContent).toContain('https://clinic.example'));
     expect(await rig.store.getHosts()).toEqual(['https://clinic.example']);
     fireEvent.click(screen.getByRole('button', { name: `${labels.removeHost}: https://clinic.example` }));
-    await waitFor(() => expect(screen.getByTestId('host-list').textContent).toBe(''));
+    await waitFor(() => expect(screen.getByTestId('host-list').textContent).not.toContain('https://clinic.example'));
     expect(await rig.store.getHosts()).toEqual([]);
   });
 
@@ -483,8 +484,9 @@ describe('Settings layout (wallet-ghost-polish 10.6)', () => {
     await rig.store.setHosts([HOST_A, HOST_B]);
     renderScreen(rig, <Settings />);
     const list = await screen.findByTestId('host-list');
-    await waitFor(() => expect(within(list).getAllByRole('listitem').length).toBe(2));
-    const rows = within(list).getAllByRole('listitem');
+    const storedRows = (): HTMLElement[] => within(list).getAllByRole('listitem').filter((li) => li.querySelector('button') !== null);
+    await waitFor(() => expect(storedRows().length).toBe(2));
+    const rows = storedRows();
     for (const [i, host] of [HOST_A, HOST_B].entries()) {
       const row = rows[i] as HTMLElement;
       expect(row.classList.contains('host-row')).toBe(true);
@@ -514,7 +516,7 @@ describe('Settings layout (wallet-ghost-polish 10.6)', () => {
     await rig.store.setHosts([HOST_A]);
     renderScreen(rig, <Settings />);
     const hostsCard = screen.getByTestId('settings-hosts');
-    await waitFor(() => expect(within(hostsCard).getAllByRole('listitem').length).toBe(1));
+    await waitFor(() => expect(within(hostsCard).getAllByRole('listitem').filter((li) => li.querySelector('button') !== null).length).toBe(1));
     const add = within(hostsCard).getByRole('button', { name: labels.addHost });
     const list = screen.getByTestId('host-list');
     expect(add.classList.contains('card-button')).toBe(true);
@@ -799,7 +801,7 @@ describe('Settings screen: wallet polish (groups, built-in places)', () => {
     expect(screen.getByTestId('settings-security').contains(warning)).toBe(true);
   });
 
-  it('lists the Registry and the Relay of this deployment as built in, with no Remove action', async () => {
+  it('lists the Registry, the Relay and the explorer of this deployment as built in, with no Remove action', async () => {
     const rig = makeRig(false);
     const registryDid = (await generateTestKey()).did;
     rig.services.config = loadWalletConfig({
@@ -812,10 +814,12 @@ describe('Settings screen: wallet polish (groups, built-in places)', () => {
     expect(rows.map((r) => r.querySelector('.host-name')?.textContent)).toEqual([
       text.settings.registryName,
       text.settings.relayName,
+      text.settings.explorerName,
     ]);
     expect(rows.map((r) => r.querySelector('.host-text')?.textContent)).toEqual([
       'https://registry.example',
       'https://relay.example',
+      BASE_SEPOLIA_EXPLORER_ORIGIN,
     ]);
     for (const row of rows) {
       expect(within(row).getByText(text.settings.builtIn).classList.contains('pill')).toBe(true);

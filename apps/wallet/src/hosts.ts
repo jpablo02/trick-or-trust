@@ -18,6 +18,12 @@ export type HostResult<T, E> =
 
 export const MAX_HOST_INPUT_LENGTH = 253;
 
+/**
+ * The public explorer API the Wallet reads the agent's pocket from (Base Sepolia, read only). Built in, like the
+ * Registry and the Relay: the host guard allows it and the CSP lists it in `connect-src`.
+ */
+export const BASE_SEPOLIA_EXPLORER_ORIGIN = 'https://base-sepolia.blockscout.com';
+
 const fail = (error: HostError): HostResult<string, HostError> => ({ ok: false, error });
 
 /** Accepts only an absolute `https` origin, or `http` on `localhost` when `dev` is true. */

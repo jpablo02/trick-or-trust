@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BASE_SEPOLIA_EXPLORER_ORIGIN } from '../src/hosts.js';
 import { buildCsp, CspConfigError, parseDemoHosts } from './csp.js';
 
 const REG = 'https://registry.example.com';
@@ -14,8 +15,8 @@ describe('buildCsp (production)', () => {
     expect(csp).not.toContain('unsafe-inline');
   });
 
-  it('lists only self, the Registry and the demo hosts in connect-src', () => {
-    expect(directive(csp, 'connect-src')).toEqual(["'self'", REG, 'https://clinic.example.com']);
+  it('lists self, the built-in explorer, the Registry and the demo hosts in connect-src, and nothing else', () => {
+    expect(directive(csp, 'connect-src')).toEqual(["'self'", BASE_SEPOLIA_EXPLORER_ORIGIN, REG, 'https://clinic.example.com']);
   });
 
   it('serves every asset type from self only', () => {
@@ -28,11 +29,11 @@ describe('buildCsp (production)', () => {
 
   it('normalizes origins and drops duplicates', () => {
     const c = buildCsp({ registryOrigin: REG, demoHosts: [REG, 'https://A.example.com'], dev: false });
-    expect(directive(c, 'connect-src')).toEqual(["'self'", REG, 'https://a.example.com']);
+    expect(directive(c, 'connect-src')).toEqual(["'self'", BASE_SEPOLIA_EXPLORER_ORIGIN, REG, 'https://a.example.com']);
   });
 
-  it('omits the Registry when it is not configured', () => {
-    expect(directive(buildCsp({ registryOrigin: '', demoHosts: [], dev: false }), 'connect-src')).toEqual(["'self'"]);
+  it('omits the Registry when it is not configured, and keeps the built-in explorer', () => {
+    expect(directive(buildCsp({ registryOrigin: '', demoHosts: [], dev: false }), 'connect-src')).toEqual(["'self'", BASE_SEPOLIA_EXPLORER_ORIGIN]);
   });
 
   it('rejects invalid origins, so nothing unsafe reaches a directive', () => {
