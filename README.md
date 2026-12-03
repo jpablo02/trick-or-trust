@@ -1,10 +1,35 @@
-# Trick or Trust
+<p align="center">
+  <img src="docs/design/ghost/ghost.svg" alt="The Trick or Trust ghost, the Wallet's bodyguard" width="110">
+</p>
 
-**Give your Kiro agent superpowers: it can spend money for you, and you stay in control with your fingerprint.**
+<h1 align="center">Trick or Trust</h1>
+
+<p align="center"><b>Give your Kiro agent superpowers: it can spend money for you, and you stay in control with your fingerprint.</b></p>
 
 Trick or Trust lets an AI agent prove **who it works for** and **what it is allowed to do**, so its owner, and the shops it talks to, can tell a trusted agent from an impostor. Testnet only: no real money moves.
 
 > Built for the Kiroween 2026 hackathon, category **Frankenstein**: passkeys, verifiable credentials, Kiro agents, Telegram and x402 stablecoin payments, stitched into one trust chain.
+
+## See it work
+
+Real screenshots from a physical Android phone, on the public deployment, with test USDC on Base Sepolia.
+
+<table>
+  <tr>
+    <td align="center" width="20%"><img src="docs/screens/1-pocket.png" alt="Home: the agent's pocket and today's budget"></td>
+    <td align="center" width="20%"><img src="docs/screens/2-request.png" alt="Home: the ghost announces a new request"></td>
+    <td align="center" width="20%"><img src="docs/screens/3-approve.png" alt="Approve or Deny with your passkey"></td>
+    <td align="center" width="20%"><img src="docs/screens/5-denied.png" alt="After Deny: the agent was told not to retry"></td>
+    <td align="center" width="20%"><img src="docs/screens/4-purchases.png" alt="Purchases read from the public chain"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>1.</b> What your agent has, and what it may spend today.</sub></td>
+    <td align="center"><sub><b>2.</b> It asks for more than its limit. The ghost calls you.</sub></td>
+    <td align="center"><sub><b>3.</b> You decide, and your fingerprint signs it.</sub></td>
+    <td align="center"><sub><b>4.</b> You say no. The agent is told not to retry.</sub></td>
+    <td align="center"><sub><b>5.</b> Every purchase, from the public chain.</sub></td>
+  </tr>
+</table>
 
 ## Summary for judges
 
@@ -69,7 +94,7 @@ A local end-to-end walkthrough is in [docs/local-e2e.md](docs/local-e2e.md).
 
 - **Specs:** every package started as a spec (requirements, design, tasks) in [`.kiro/specs`](.kiro/specs), including bugfix specs. Tasks were run one at a time from `tasks.md`.
 - **Steering:** [`.kiro/steering`](.kiro/steering) holds the product rules (fail closed, deterministic decisions, testnet only), the tech stack and the monorepo layout.
-- **Hooks:** the Guard is a Kiro hook. Ready-made configs for the IDE, CLI and Crew are in [`packages/guard/hooks`](packages/guard/hooks).
+- **Hooks:** the Guard is a Kiro hook. Ready-made configs for the IDE, CLI and Crew are in [`packages/guard/hooks`](packages/guard/hooks). Two small development hooks live in [`.kiro/hooks`](.kiro/hooks): they block `git push --force` and `npx` while we work on this repository.
 - **MCP:** `ttt-pay` is an MCP server used by Kiro Crew.
 - **Kiro Crew + Telegram:** the agent runs in Crew and talks through Telegram. A hijacked chat cannot approve anything without the owner's fingerprint.
 - **Property-based testing:** the security rules are written as fast-check properties (wrong signer always rejected, reused nonce always rejected, limits never exceeded, and more).
@@ -80,17 +105,19 @@ The full log, feature by feature, is in [docs/kiro-usage.md](docs/kiro-usage.md)
 
 We tested the public deployment on a physical Android phone and found three bugs that no automated test had caught: a public test facilitator that ran out of gas, a rate limit that was shared by every visitor behind a reverse proxy, and a render loop that only happened in the production build. Each was fixed, and the render loop got a regression test.
 
+A last round of phone tests, including a narrow 360 px screen, found three layout bugs: the ghost's speech bubble was cut off at the top of the approval sheet, a screen opened still scrolled from the previous tab, and the "new version" notice covered the whole screen. Each one was fixed and now has a test.
+
 ## Tests
 
-**4,469 tests pass across 544 test files, with 0 failures** (run on 2 Dec 2026 with `pnpm test`). Fifteen more are skipped by default because they need live services.
+**4,593 tests pass across 556 test files, with 0 failures** (run on 2 Dec 2026 with `pnpm test`). Fifteen more are skipped by default because they need live services.
 
 | Package | Tests passing |
 |---|---|
-| `apps/wallet` | 1,230 |
+| `apps/wallet` | 1,353 |
 | `packages/guard` | 1,323 |
 | `packages/seal` | 518 |
 | `packages/pay` | 514 |
-| `tools/doctor` | 303 |
+| `tools/doctor` | 304 |
 | `apps/gatekeeper` | 227 |
 | `apps/registry` | 164 |
 | `apps/relay` | 121 |
