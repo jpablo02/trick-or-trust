@@ -338,7 +338,7 @@ export function Connect({ payload, alerts }: { payload?: string; alerts?: AlertP
           <div className="card-v2 card-positive connect-fingerprint-card">
             <p className="connect-label">{bindScreen.agentFingerprint}</p>
             <p data-testid="connect-fingerprint" className="fingerprint-display">
-              <code>{view.fingerprint}</code>
+              <code className="fingerprint">{view.fingerprint}</code>
             </p>
           </div>
 
@@ -504,7 +504,7 @@ export function Connect({ payload, alerts }: { payload?: string; alerts?: AlertP
                 <div className="connect-compare-box">
                   <p className="connect-compare-label">{connectUi.ownerFingerprint}</p>
                   <p className="connect-compare-value" data-testid="connect-owner-fingerprint">
-                    <code>{ownerFp ?? NO_AMOUNT}</code>
+                    <code className="fingerprint">{ownerFp ?? NO_AMOUNT}</code>
                   </p>
                 </div>
                 <p className="connect-label">{connectUi.compareHelp}</p>
@@ -530,7 +530,7 @@ export function Connect({ payload, alerts }: { payload?: string; alerts?: AlertP
           <section className="card-v2 card-positive connect-summary" data-testid="connect-summary">
             <dl className="connect-summary-grid">
               <dt>{connectUi.summaryAgent}</dt>
-              <dd data-testid="summary-agent">{shortFingerprint(view.fingerprint)}</dd>
+              <dd data-testid="summary-agent"><span className="fingerprint">{shortFingerprint(view.fingerprint)}</span></dd>
               <dt>{connectUi.summaryPerPayment}</dt>
               <dd data-testid="summary-per-payment">{`${formatUsdc(limits.maxAmountPerPayment)} USDC`}</dd>
               <dt>{connectUi.summaryPerDay}</dt>

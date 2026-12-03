@@ -1,4 +1,4 @@
-import { useEffect, useState, type JSX } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type JSX } from 'react';
 import { AppProvider, useApp, type AppServices } from './app-context.js';
 import { useRequestAnnouncements } from './ui/request-announce.js';
 import { useWaitingRequests } from './ui/waiting-requests.js';
@@ -69,6 +69,14 @@ function Shell(): JSX.Element {
   // A request the service worker announces is listed on whatever screen is open.
   useRequestAnnouncements(services);
   const [route, navigate] = useRoute();
+  // A new screen opens at the top of the page, at once and without animation. Only a route change scrolls. State
+  // changes inside a screen, such as opening a section, keep the position. The first render keeps the browser's own.
+  const shownRoute = useRef(route);
+  useLayoutEffect(() => {
+    if (shownRoute.current === route) return;
+    shownRoute.current = route;
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, [route]);
   const [hasOwner, setHasOwner] = useState<boolean | undefined>(undefined);
   const [ownerVersion, setOwnerVersion] = useState(0);
 

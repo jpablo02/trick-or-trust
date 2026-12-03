@@ -254,7 +254,7 @@ export function Identity(): JSX.Element {
           {state.fingerprint !== undefined ? (
             <section className="card-v2 identity-fingerprint-card" aria-label={text.home.ownerLabel}>
               <div className="owner-row-top" data-testid="owner-row-top">
-                <code data-testid="owner-fingerprint" className="fingerprint-display">
+                <code data-testid="owner-fingerprint" className="fingerprint-display fingerprint">
                   {state.fingerprint}
                 </code>
                 {state.hasPerson ? (

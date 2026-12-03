@@ -63,6 +63,17 @@ describe('Scan screen header (wallet-ghost-polish 10.3, wallet polish 2)', () =>
     expect(command?.classList.contains('mono')).toBe(true);
   });
 
+  it('keeps the status line, the where card, the paste button and the link form in one stack with the card gap', () => {
+    const { container } = render(<Scan />);
+    const stack = container.querySelector('.scan-stack');
+    expect(stack).not.toBeNull();
+    expect([...(stack?.children ?? [])].map((el) => el.className)).toEqual([
+      'scan-status',
+      'card-v2 scan-where',
+      'btn btn-secondary card-button',
+      'card-v2 scan-form',
+    ]);
+  });
   it('moves the focus to the paste field from "Paste the link instead"', () => {
     render(<Scan />);
     fireEvent.click(screen.getByRole('button', { name: 'Paste the link instead' }));

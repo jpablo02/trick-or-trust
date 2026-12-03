@@ -393,7 +393,7 @@ export function Agents(): JSX.Element {
                   </span>
                   <h2 className="agent-title">
                     {text.agents.agentName}{' '}
-                    <code data-testid="agent-fingerprint" className="agent-fingerprint">
+                    <code data-testid="agent-fingerprint" className="agent-fingerprint fingerprint">
                       {fp !== undefined ? shortFingerprint(fp) : text.agents.unknownFingerprint}
                     </code>
                   </h2>
@@ -546,7 +546,7 @@ export function Agents(): JSX.Element {
             <div key={card.agentDid} className="agent-advanced-copy" data-testid="card-advanced">
               <p className="agent-note">
                 {text.agents.agentName}{' '}
-                <code className="agent-fingerprint">{fingerprintLabel(fingerprints[card.agentDid])}</code>
+                <code className="agent-fingerprint fingerprint">{fingerprintLabel(fingerprints[card.agentDid])}</code>
               </p>
               <ProgressButton
                 label={paymentUi.copyMandate}

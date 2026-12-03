@@ -134,7 +134,7 @@ export const text = {
     intro: 'An identity, x402 payments and your fingerprint on every risky move.',
     howTitle: 'How it works',
     step1Title: 'You sign a permission slip.',
-    step1Body: '"This agent is mine. It may spend up to 0.20 USDC a day."',
+    step1Body: '"This agent is mine. It may spend up to 0.50 USDC a day."',
     step2Title: 'Your agent shows it to the shop.',
     step2Body: 'Like an ID card, every time it buys.',
     step3Title: 'The shop checks your signature.',

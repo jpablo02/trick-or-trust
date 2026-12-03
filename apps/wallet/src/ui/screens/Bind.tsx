@@ -212,10 +212,10 @@ export function Bind(): JSX.Element {
           </p>
           <p>
             {bindScreen.agentFingerprint}:{' '}
-            <code data-testid="bind-agent-fingerprint">{review.agentFingerprint}</code>
+            <code data-testid="bind-agent-fingerprint" className="fingerprint">{review.agentFingerprint}</code>
           </p>
           <p>
-            {bindScreen.fingerprint}: <code data-testid="bind-fingerprint">{review.fingerprint}</code>
+            {bindScreen.fingerprint}: <code data-testid="bind-fingerprint" className="fingerprint">{review.fingerprint}</code>
           </p>
           <p>{bindScreen.checkAgentFingerprint}</p>
           <p data-testid="bind-lifetime">
