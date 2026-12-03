@@ -209,6 +209,7 @@ textarea {
 /* The update notice floats just above the tab bar, so "Update now" can always be tapped (wallet polish). */
 .update-banner {
   position: fixed;
+  top: auto;
   left: 0;
   right: 0;
   bottom: var(--tab-bar-height);

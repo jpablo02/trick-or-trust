@@ -775,6 +775,9 @@ describe('final polish: update notice, bottom room, dashed add button, host rows
     expect(banner).toMatch(/position\s*:\s*fixed\s*;/);
     expect(banner).toMatch(/bottom\s*:\s*var\(--tab-bar-height\)\s*;/);
   });
+  it('sets top to auto on the update notice, so a top offset cannot stretch it over the screen', () => {
+    expect(declsOf('.update-banner')).toMatch(/(^|[\s;])top\s*:\s*auto\s*;/);
+  });
   it('leaves bottom room for the tab bar in the shared screen container', () => {
     expect(declsOf('.shell')).toMatch(/padding\s*:\s*var\(--space-4\)\s+var\(--space-4\)\s+calc\(\s*var\(--tab-bar-height\)/);
   });
