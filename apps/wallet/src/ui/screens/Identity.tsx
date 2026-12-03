@@ -268,7 +268,18 @@ export function Identity(): JSX.Element {
               </div>
             </section>
           ) : null}
-          {state.hasPerson ? null : <p>{text.identity.noCredential}</p>}
+          {state.hasPerson ? null : (
+            <>
+              <p>{text.identity.noCredential}</p>
+              <ProgressButton
+                label={labels.scanTheQr}
+                variant="primary"
+                onClick={() => {
+                  window.location.hash = routeHash('scan');
+                }}
+              />
+            </>
+          )}
           {state.mode === 'policy' ? <PolicyNotice /> : null}
           <details data-testid="identity-technical-details" className="agent-details">
             <summary>{text.agents.technicalDetails}</summary>

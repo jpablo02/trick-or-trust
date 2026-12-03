@@ -14,7 +14,7 @@ import { useFlow, type FlowOutcome } from '../useFlow.js';
 import { ScreenFrame } from './ScreenFrame.js';
 
 /** Fingerprint line icon: three nested arcs. Decorative, so it is hidden from assistive technology. */
-function FingerprintIcon(): JSX.Element {
+export function FingerprintIcon(): JSX.Element {
   return (
     <svg
       className="welcome-fingerprint"

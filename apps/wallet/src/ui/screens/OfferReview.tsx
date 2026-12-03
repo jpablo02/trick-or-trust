@@ -8,6 +8,7 @@ import { ProgressButton } from '../ProgressButton.js';
 import { routeHash } from '../router.js';
 import { GhostSpeech } from '../SpeechBubble.js';
 import { useFlow, type FlowOutcome } from '../useFlow.js';
+import { FingerprintIcon } from './Onboarding.js';
 import { ScreenFrame } from './ScreenFrame.js';
 
 /** Maps a failed issuance to its message (Requirements 6, 7, 8). */
@@ -152,13 +153,34 @@ export function OfferReview(): JSX.Element {
         </>
       );
     }
+    // The issuer card names the Registry only when the offer comes from the configured Registry origin. Any
+    // other allowed issuer shows its origin alone.
+    const isRegistry = services.config.ok && loaded.issuer === services.config.value.registryOrigin;
     return (
       <>
-        <p>{text.offer.intro}</p>
-        <p>
-          <span>{text.offer.issuer}: </span>
-          <strong data-testid="offer-issuer">{loaded.issuer}</strong>
-        </p>
+        <GhostSpeech state="idle" bubble={text.offer.readyBubble} />
+        <p className="offer-intro">{text.offer.intro}</p>
+        <section className="card-v2 offer-card" aria-labelledby="offer-card-title">
+          <h2 id="offer-card-title" className="pocket-title">
+            {text.offer.cardTitle}
+          </h2>
+          <div className="offer-row">
+            <p className="muted-label">{text.offer.from}</p>
+            {isRegistry ? <p className="offer-name">{text.offer.registryName}</p> : null}
+            <code className="offer-origin" data-testid="offer-issuer">
+              {loaded.issuer}
+            </code>
+          </div>
+          {isRegistry ? (
+            <>
+              <hr className="offer-divider" />
+              <div className="offer-row">
+                <p className="muted-label">{text.offer.itSays}</p>
+                <p className="offer-name">{text.offer.claimName}</p>
+              </div>
+            </>
+          ) : null}
+        </section>
         {flow.status.state === 'running' && flow.status.progress !== undefined ? (
           <p role="status">{flow.status.progress}</p>
         ) : null}
@@ -169,9 +191,15 @@ export function OfferReview(): JSX.Element {
           busy={flow.running}
           disabled={!issuance.enabled}
           onClick={flow.start}
+          className="card-button"
+          icon={<FingerprintIcon />}
         />
+        <p className="offer-hint">{text.offer.fingerprintHint}</p>
         {flow.running ? (
-          <ProgressButton label={labels.cancel} variant="secondary" onClick={() => {
+          <ProgressButton
+            label={labels.cancel}
+            variant="secondary"
+            onClick={() => {
               answer(false);
               flow.cancel();
             }}

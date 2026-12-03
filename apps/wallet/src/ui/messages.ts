@@ -40,6 +40,8 @@ export const labels = {
   confirmReset: 'Yes, delete everything',
   getCredential: 'Get my credential',
   scanQr: 'Scan a QR code',
+  /** Home, when no person credential is stored. Separate from `scanQr`, which Credentials and Scan use. */
+  scanTheQr: 'Scan the QR',
   pasteLink: 'Paste a link',
   signMandate: 'Sign the mandate',
   addHost: 'Add another place',
@@ -159,12 +161,21 @@ export const text = {
     didLabel: 'Your DID (owner)',
     fingerprintLabel: 'Owner fingerprint',
     copied: 'Copied to the clipboard.',
-    noCredential: 'No credential yet. Get one from the Registry.',
+    noCredential: 'No credential yet. On a computer, open registry.pablodrum.xyz, sign in with GitHub and scan its QR.',
   },
   offer: {
     title: 'A credential is waiting',
-    intro: 'The Registry wants to give you a person credential.',
+    intro: 'It proves you are a real person, so shops can trust your agent.',
+    /** Speech bubble on the ready state, above the Ghost. */
+    readyBubble: 'Got something with your name on it, boss.',
     issuer: 'Issuer',
+    /** Label of the issuer row on the ready state card. */
+    from: 'From',
+    /** Label of the claims row on the ready state card, when the issuer is the configured Registry. */
+    itSays: 'It says',
+    claimName: 'Your name, from GitHub',
+    /** Muted line under the "Get my credential" button. */
+    fingerprintHint: 'Your fingerprint confirms it.',
     fetching: 'Opening the offer...',
     issuing: 'Getting your credential...',
     done: 'You are verified',
@@ -384,7 +395,7 @@ export const text = {
 export const explanations = {
   /** Requirement 2.14. At most 30 words. */
   prfLossNotice:
-    'Your passkey locks this key. If you lose it, get a new device or PRF support stops, the key cannot be unlocked. Reset the Wallet and redo each binding.',
+    'Your passkey locks this key. If you lose it, change phones or your phone stops supporting it, the key cannot be opened. Reset the Wallet and connect your agents again.',
   /** Requirement 2.11. At most 30 words. */
   policyModeNotice:
     'This device protects your key with a device check only, not with passkey encryption. Approve only things you recognize.',

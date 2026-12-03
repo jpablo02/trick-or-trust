@@ -114,7 +114,7 @@ describe('messages', () => {
     expect(words(s).length).toBeLessThanOrEqual(30);
     expect(s).toMatch(/passkey/i);
     expect(s).toMatch(/reset/i);
-    expect(s).toMatch(/binding/i);
+    expect(s).toMatch(/agents/i);
   });
 
   it('states in the Policy_Mode notice that only a device check protects the key', () => {
