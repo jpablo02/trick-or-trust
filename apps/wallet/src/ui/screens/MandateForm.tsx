@@ -315,7 +315,7 @@ export function MandateOffer({ onDelivered }: { onDelivered?: () => void }): JSX
   /** Validates the text and, when it is good, opens the form. Nothing is sent or unlocked here. */
   const check = async (raw: string): Promise<void> => {
     try {
-      const hosts = new Set(await services.store.getHosts());
+      const hosts = new Set(services.hostList?.() ?? (await services.store.getHosts()));
       const bindings = await services.store.listBindings();
       const prepared = prepareMandateOffer(raw, hosts, bindings, services.clock());
       if (!prepared.ok) {

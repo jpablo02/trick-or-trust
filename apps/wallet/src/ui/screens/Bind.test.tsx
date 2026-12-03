@@ -40,8 +40,9 @@ const OFFER_ID = 'A'.repeat(43);
 
 async function setup(
   mode: 'prf' | 'policy',
-  opts: { withOwner?: boolean; hosts?: string[]; withPerson?: boolean; personExpiresAt?: number } = {},
+  opts: { withOwner?: boolean; hosts?: string[]; withPerson?: boolean; personExpiresAt?: number; builtIn?: string[] } = {},
 ) {
+  const builtIn = opts.builtIn;
   const store = new MemoryKeyStore();
   const owner = await generateTestKey();
   const agent = await generateTestKey();
@@ -63,6 +64,7 @@ async function setup(
     fetch: fetchSpy as unknown as typeof fetch,
     config: loadWalletConfig({ VITE_REGISTRY_ORIGIN: ISSUER, VITE_REGISTRY_DID: key.did }),
     refreshHosts: async () => undefined,
+    ...(builtIn !== undefined ? { hostList: () => new Set([...builtIn, ...(opts.hosts ?? [RELAY])]) } : {}),
   };
   render(
     <AppProvider services={services}>
@@ -85,6 +87,22 @@ beforeEach(() => {
   camera.codes = undefined;
 });
 afterEach(() => cleanup());
+
+describe('Bind screen allowed hosts', () => {
+  // The services built by createServices expose the built-in and manual hosts through hostList().
+  it('accepts the built-in Relay when the manual host list is empty', async () => {
+    const { agent } = await setup('prf', { hosts: [], builtIn: [RELAY] });
+    await submit(payloadFor(agent.did));
+    expect(await screen.findByTestId('bind-confirm')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+  it('rejects a Relay that is neither built in nor on the manual list', async () => {
+    const { agent } = await setup('prf', { hosts: [], builtIn: [RELAY] });
+    await submit(payloadFor(agent.did, 'https://evil.example'));
+    expect((await screen.findByRole('alert')).textContent).toBe(guardUi.host_not_allowed);
+    expect(screen.queryByTestId('bind-confirm')).toBeNull();
+  });
+});
 
 describe('Bind screen', () => {
   it('shows the Agent_Did, the own Owner fingerprint and the 30-day lifetime', async () => {

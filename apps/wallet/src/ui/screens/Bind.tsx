@@ -86,7 +86,7 @@ export function Bind(): JSX.Element {
   /** Validates the payload and, when it is good, shows the confirmation. Nothing is sent or unlocked here. */
   const check = async (raw: string): Promise<boolean> => {
     const owner = await services.store.getOwner();
-    const hosts = new Set(await services.store.getHosts());
+    const hosts = new Set(services.hostList?.() ?? (await services.store.getHosts()));
     const hasPerson = await hasUnexpiredPerson(services.store, services.clock);
     const prepared = prepareBindOffer(raw.trim(), hosts, owner?.did as Did | undefined, hasPerson);
     if (!prepared.ok) {
