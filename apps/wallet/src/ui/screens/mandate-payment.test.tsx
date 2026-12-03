@@ -145,13 +145,16 @@ describe('toMandateInput for a payment mandate', () => {
     expect(toMandateInput({ ...v, maxPerPayment: 'x' })).toMatchObject({ maxAmountPerPayment: Number.NaN });
   });
 });
-async function offerScreen(opts: { relayStatus?: number; bound?: boolean; hostOk?: boolean } = {}) {
+async function offerScreen(
+  opts: { relayStatus?: number; bound?: boolean; hostOk?: boolean; builtIn?: string[] } = {},
+) {
   const rig = await paymentRig();
   const agent = await newAgentDid();
   if (opts.bound !== false) {
     await rig.store.putBinding({ id: 'b1', agentDid: agent, expiresAt: PAY_NOW + DAY_MS, credential: 'x', createdAt: 0 });
   }
   if (opts.hostOk !== false) await rig.store.setHosts([PAY_RELAY]);
+  const builtIn = opts.builtIn;
   const fetchFn = vi.fn(async () => new Response(null, { status: opts.relayStatus ?? 202 }));
   const services: AppServices = {
     store: rig.store,
@@ -162,6 +165,7 @@ async function offerScreen(opts: { relayStatus?: number; bound?: boolean; hostOk
     fetch: fetchFn as unknown as typeof fetch,
     config: loadWalletConfig({}),
     refreshHosts: async () => {},
+    ...(builtIn !== undefined ? { hostList: () => new Set(builtIn) } : {}),
   };
   setPendingMandate(encodeMandatePayload({ did: agent, relay: PAY_RELAY, id: PAY_OFFER_ID, payer: PAY_PAYER }));
   render(
@@ -181,6 +185,20 @@ async function fillAndConfirmAll(): Promise<void> {
   set('notAfter', toLocalInput(PAY_NOW + 7 * DAY_MS));
   for (const el of Array.from(document.querySelectorAll('input[type="checkbox"]'))) fireEvent.click(el);
 }
+describe('the allowed hosts of the mandate offer', () => {
+  // The services built by createServices expose the built-in and manual hosts through hostList().
+  it('accepts the built-in Relay when the manual host list is empty', async () => {
+    await offerScreen({ hostOk: false, builtIn: [PAY_RELAY] });
+    await screen.findByTestId('mandate-offer-review');
+    expect(screen.queryByText(paymentUi.hostNotAllowed)).toBeNull();
+  });
+  it('refuses a Relay that is neither built in nor on the manual list', async () => {
+    await offerScreen({ hostOk: false, builtIn: ['https://other.example'] });
+    await screen.findByText(paymentUi.hostNotAllowed);
+    expect(screen.queryByTestId('mandate-offer-review')).toBeNull();
+  });
+});
+
 describe('the mandate offer on the Mandate screen', () => {
   it('opens the form for a bound agent on an allowed host, with the payer from the offer', async () => {
     await offerScreen();

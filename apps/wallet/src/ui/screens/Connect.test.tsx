@@ -207,6 +207,24 @@ describe('Validity choice', () => {
   });
 });
 
+describe('Connect screen allowed hosts', () => {
+  // The services built by createServices expose the built-in and manual hosts through hostList().
+  it('accepts the built-in Relay when the manual host list is empty', async () => {
+    const rig = await connectRig({ hosts: [] });
+    rig.services.hostList = () => new Set([PAY_RELAY]);
+    renderConnect(rig, await connectText());
+    await screen.findByTestId('connect-limits');
+    expect(screen.queryByTestId('connect-blocked')).toBeNull();
+  });
+  it('rejects a Relay that is neither built in nor on the manual list', async () => {
+    const rig = await connectRig({ hosts: [] });
+    rig.services.hostList = () => new Set([PAY_RELAY]);
+    renderConnect(rig, await connectText({ relay: 'https://evil.example' }));
+    expect((await screen.findByTestId('connect-blocked')).textContent).toBe(paymentUi.hostNotAllowed);
+    expect(rig.fetchFn).not.toHaveBeenCalled();
+  });
+});
+
 describe('Connect screen blocked states', () => {
   const expectBlocked = (message: string, rig: Awaited<ReturnType<typeof connectRig>>): void => {
     expect(screen.getByTestId('connect-blocked').textContent).toBe(message);

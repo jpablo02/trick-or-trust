@@ -174,7 +174,7 @@ export function Connect({ payload, alerts }: { payload?: string; alerts?: AlertP
       const decoded = decodeConnectPayload(raw);
       if (!decoded.ok) return show({ kind: 'blocked', message: guardUi.qrNotValid });
       const owner = await services.store.getOwner();
-      const hosts = new Set(await services.store.getHosts());
+      const hosts = new Set(services.hostList?.() ?? (await services.store.getHosts()));
       const hasPerson = await hasUnexpiredPerson(services.store, services.clock);
       const now = services.clock();
       const prepared = prepareConnectOffer(raw, hosts, owner?.did as Did | undefined, hasPerson, now);
@@ -262,7 +262,7 @@ export function Connect({ payload, alerts }: { payload?: string; alerts?: AlertP
 
   const retryFlow = useFlow(async (): Promise<FlowOutcome> => {
     if (view.kind !== 'ready' || limits === undefined) return { ok: false, reason: guardUi.qrNotValid };
-    const hostSet = new Set(await services.store.getHosts());
+    const hostSet = new Set(services.hostList?.() ?? (await services.store.getHosts()));
     const result = await retryConnectMandate(view.offer, limits, {
       ...deps(parseDays(daysText)),
       hosts: () => hostSet,
