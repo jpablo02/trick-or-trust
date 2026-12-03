@@ -101,57 +101,59 @@ export function Scan(): JSX.Element {
         </div>
         <Ghost state="waiting" size="small" className="viewfinder-peek" />
       </div>
-      {cameraDenied ? (
-        <>
-          <GhostSpeech state="denied" bubble={text.scan.noCameraBubble} />
-          <div className="card-v2 scan-blocked" role="status" data-testid="camera-denied">
-            <h2>{text.scan.blockedTitle}</h2>
-            <p>{text.scan.blockedBody}</p>
-          </div>
-        </>
-      ) : (
-        <>
-          <p className="scan-status">
-            <span className="scan-dot" aria-hidden="true" />
-            {text.scan.looking}
-          </p>
-          <div className="card-v2 scan-where">
-            <h2>{text.scan.whereTitle}</h2>
-            <p>{text.scan.whereBody}</p>
-            <code className="mono">{text.scan.whereCommand}</code>
-          </div>
-          <button type="button" className="btn btn-secondary card-button" onClick={() => pasteRef.current?.focus()}>
-            {text.scan.pasteInstead}
-          </button>
-        </>
-      )}
-      <form
-        className="card-v2 scan-form"
-        onSubmit={(e) => {
-          e.preventDefault();
-          submit();
-        }}
-      >
-        <label className="field">
-          {labels.linkField}
-          <textarea
-            ref={pasteRef}
-            rows={3}
-            value={pasted}
-            maxLength={10_000}
-            onChange={(e) => setPasted(e.target.value)}
-            aria-describedby="scan-paste-help"
-          />
-        </label>
-        <p id="scan-paste-help">{text.scan.pasteHelp}</p>
-        <ProgressButton type="submit" label={labels.openOffer} className="card-button" disabled={pasted.trim() === ''} />
+      <div className="scan-stack">
         {cameraDenied ? (
-          <button type="button" className="btn btn-secondary card-button" onClick={retry}>
-            {text.scan.tryAgain}
-          </button>
-        ) : null}
-      </form>
-      {error !== undefined ? <p role="alert">{error}</p> : null}
+          <>
+            <GhostSpeech state="denied" bubble={text.scan.noCameraBubble} />
+            <div className="card-v2 scan-blocked" role="status" data-testid="camera-denied">
+              <h2>{text.scan.blockedTitle}</h2>
+              <p>{text.scan.blockedBody}</p>
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="scan-status">
+              <span className="scan-dot" aria-hidden="true" />
+              {text.scan.looking}
+            </p>
+            <div className="card-v2 scan-where">
+              <h2>{text.scan.whereTitle}</h2>
+              <p>{text.scan.whereBody}</p>
+              <code className="mono">{text.scan.whereCommand}</code>
+            </div>
+            <button type="button" className="btn btn-secondary card-button" onClick={() => pasteRef.current?.focus()}>
+              {text.scan.pasteInstead}
+            </button>
+          </>
+        )}
+        <form
+          className="card-v2 scan-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            submit();
+          }}
+        >
+          <label className="field">
+            {labels.linkField}
+            <textarea
+              ref={pasteRef}
+              rows={3}
+              value={pasted}
+              maxLength={10_000}
+              onChange={(e) => setPasted(e.target.value)}
+              aria-describedby="scan-paste-help"
+            />
+          </label>
+          <p id="scan-paste-help">{text.scan.pasteHelp}</p>
+          <ProgressButton type="submit" label={labels.openOffer} className="card-button" disabled={pasted.trim() === ''} />
+          {cameraDenied ? (
+            <button type="button" className="btn btn-secondary card-button" onClick={retry}>
+              {text.scan.tryAgain}
+            </button>
+          ) : null}
+        </form>
+        {error !== undefined ? <p role="alert">{error}</p> : null}
+      </div>
     </ScreenFrame>
   );
 }

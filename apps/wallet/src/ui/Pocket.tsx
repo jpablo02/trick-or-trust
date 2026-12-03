@@ -81,7 +81,7 @@ export function PocketCard(props: PocketCardProps): JSX.Element {
         </span>
         <span className="pocket-agent" data-testid="home-pocket-agent">
           <span className="pocket-dot" aria-hidden="true" />
-          {`${text.agents.agentWord} ${agentFingerprint ?? text.agents.unknownFingerprint}`}
+          {text.agents.agentWord} <span className="fingerprint">{agentFingerprint ?? text.agents.unknownFingerprint}</span>
         </span>
       </div>
     </section>

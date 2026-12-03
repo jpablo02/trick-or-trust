@@ -293,7 +293,7 @@ export function GuardApproval({ challenge, relay, random }: GuardApprovalProps):
             ) : null}
           </>
         }
-        sheetClassName={delivered ? 'sheet--thud' : ''}
+        sheetClassName={delivered ? 'sheet--ghost sheet--thud' : 'sheet--ghost'}
       >
       <h1 id="screen-approve-title" className="sheet-title">
         {payment === undefined ? guardApproval.heading : paymentUi.approvalHeading}
@@ -302,11 +302,18 @@ export function GuardApproval({ challenge, relay, random }: GuardApprovalProps):
         <div className="sheet-from">
           <p className="info-label">{guardApproval.from}</p>
           <p className="info-value" data-testid="approve-from">
-            {fingerprintDone
-              ? fingerprint !== undefined
-                ? `${guardApproval.yourAgent} · ${fingerprint}`
-                : `${guardApproval.yourAgent} · ${guardApproval.unknownFingerprint}`
-              : guardApproval.yourAgent}
+            {fingerprintDone ? (
+              <>
+                {`${guardApproval.yourAgent} · `}
+                {fingerprint !== undefined ? (
+                  <span className="fingerprint">{fingerprint}</span>
+                ) : (
+                  guardApproval.unknownFingerprint
+                )}
+              </>
+            ) : (
+              guardApproval.yourAgent
+            )}
           </p>
         </div>
         {live ? (

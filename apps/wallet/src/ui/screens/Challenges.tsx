@@ -258,7 +258,7 @@ function DecisionCard({
       {tag !== undefined ? <p className="request-tag">{tag}</p> : null}
       <div className="request-card-head">
         <p className="request-card-agent" data-testid="request-agent">
-          {`${text.agents.agentWord} ${agentFingerprint ?? text.agents.unknownFingerprint}`}
+          {text.agents.agentWord} <span className="fingerprint">{agentFingerprint ?? text.agents.unknownFingerprint}</span>
         </p>
         {expired ? null : (
           <span className="pill pill-muted" data-testid="request-time-left">

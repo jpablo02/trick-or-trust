@@ -337,6 +337,16 @@ textarea {
   border-radius: var(--radius-card) var(--radius-card) 0 0;
 }
 
+/* The approval sheet with the Ghost and its speech bubble above it. Its max height leaves room above the sheet for the top
+   safe area, the small Ghost (60 px, counted in full), an 8 px gap and a bubble of three lines (1.35 line height at 0.9rem,
+   8 px padding, 1 px border). So the whole Ghost and every bubble line stay on screen. The vh line is the fallback for
+   browsers without dvh. The sheet content scrolls inside the sheet. */
+.sheet--ghost {
+  --sheet-ghost-room: calc(env(safe-area-inset-top, 0px) + 60px + 8px + 3 * 1.35 * 0.9rem + 2 * var(--space-2) + 2px);
+  max-height: calc(100vh - var(--sheet-ghost-room));
+  max-height: calc(100dvh - var(--sheet-ghost-room));
+}
+
 @supports (backdrop-filter: blur(18px)) {
   .sheet {
     background: rgba(36, 31, 43, 0.85);
@@ -563,6 +573,15 @@ textarea {
   font-size: 1.25rem;
   text-align: center;
   overflow-wrap: anywhere;
+}
+
+/* A fingerprint is one unbroken unit: it never splits at its hyphen. The text before it wraps instead. Every place that
+   shows a fingerprint carries the .fingerprint class. */
+.fingerprint {
+  display: inline-block;
+  width: max-content;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 /* ---- Approve sheet ---- */
 .sheet-backdrop {
@@ -2552,6 +2571,13 @@ textarea {
   height: 64px;
   margin: 0;
 }
+/* The parts under the viewfinder keep the standard card gap between them (wallet polish, Scan). */
+.scan-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-card);
+}
+
 .scan-status {
   display: flex;
   align-items: center;

@@ -85,11 +85,10 @@ function loadWorker(windows: FakeWindow[]): Worker {
 }
 
 /**
- * Fires one push. Returns the worker and the promise the push handler gave to `waitUntil`. The caller decides when to
- * wait for it, so a test can move fake time first.
+ * Sends one push through an already loaded worker. Returns the promise the push handler gave to `waitUntil`. The caller
+ * decides when to wait for it, so a test can move fake time first.
  */
-function startPush(windows: FakeWindow[], text: string): { worker: Worker; done: Promise<unknown> } {
-  const worker = loadWorker(windows);
+function sendPush(worker: Worker, windows: FakeWindow[], text: string): Promise<unknown> {
   const pending: Promise<unknown>[] = [];
   for (const w of windows) {
     w.ackTarget = (id: string) => {
@@ -101,7 +100,13 @@ function startPush(windows: FakeWindow[], text: string): { worker: Worker; done:
     data: { text: () => text },
     waitUntil: (p: Promise<unknown>) => pending.push(p),
   });
-  return { worker, done: Promise.all(pending) };
+  return Promise.all(pending);
+}
+
+/** Loads a fresh worker and sends one push through it. */
+function startPush(windows: FakeWindow[], text: string): { worker: Worker; done: Promise<unknown> } {
+  const worker = loadWorker(windows);
+  return { worker, done: sendPush(worker, windows, text) };
 }
 
 /** One push, waited for in full. Only for pushes that do not wait for an acknowledgement. */
@@ -215,14 +220,14 @@ describe('push-sw.js: one push, one notification at most', () => {
   });
 
   it('gives each push its own request id', async () => {
+    // One worker sends both pushes. Each new worker counts from 1, so two workers could issue the same id.
     const a = makeWindow('visible', { acks: true });
-    const first = startPush([a], JSON.stringify({ url: LINK }));
-    await first.done;
-    const b = makeWindow('visible', { acks: true });
-    const second = startPush([b], JSON.stringify({ url: LINK }));
-    await second.done;
+    const worker = loadWorker([a]);
+    await sendPush(worker, [a], JSON.stringify({ url: LINK }));
+    await sendPush(worker, [a], JSON.stringify({ url: LINK }));
 
-    expect(a.posted[0]!.id).not.toBe(b.posted[0]!.id);
+    expect(a.posted).toHaveLength(2);
+    expect(a.posted[0]!.id).not.toBe(a.posted[1]!.id);
   });
 
   it('shows one notification, never one per window, when nothing acknowledges', async () => {

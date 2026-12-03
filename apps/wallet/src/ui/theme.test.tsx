@@ -179,6 +179,18 @@ describe('sheet frame CSS (Requirements 2.2, 2.13, 2.14)', () => {
     expect((keyframes?.[1] ?? '').match(/translateX\(-50%\)/g)?.length).toBe(2);
   });
 
+  it('leaves room above the approval sheet for the Ghost and a three-line bubble, and the top safe area', () => {
+    const sheet = bodiesOf('\\.sheet--ghost');
+    expect(sheet).toMatch(/--sheet-ghost-room\s*:\s*calc\(env\(safe-area-inset-top,\s*0px\)\s*\+\s*60px\s*\+\s*8px\s*\+\s*3\s*\*\s*1\.35\s*\*\s*0\.9rem\s*\+\s*2\s*\*\s*var\(--space-2\)\s*\+\s*2px\)/);
+    expect(sheet).toMatch(/max-height\s*:\s*calc\(100vh\s*-\s*var\(--sheet-ghost-room\)\)/);
+    expect(sheet).toMatch(/max-height\s*:\s*calc\(100dvh\s*-\s*var\(--sheet-ghost-room\)\)/);
+    // The room counts three lines at the bubble's own line height and font size.
+    const bubble = bodiesOf('\\.ghost-bubble');
+    expect(bubble).toMatch(/font-size\s*:\s*0\.9rem/);
+    expect(bubble).toMatch(/line-height\s*:\s*1\.35/);
+    // Other sheets keep the 90vh limit from .sheet.
+    expect(bodiesOf('\\.sheet')).toMatch(/max-height\s*:\s*90vh/);
+  });
   it('places the Shield just left of the centered Ghost with an 8 px gap at the same edge', () => {
     const shield = bodiesOf('\\.sheet-shield');
     expect(shield).toMatch(/right\s*:\s*calc\(50%\s*\+\s*30px\s*\+\s*var\(--space-2\)\)/);
@@ -382,6 +394,20 @@ describe('global form, pill, long-text and button rules at 360 px (wallet-ghost-
   });
 });
 
+describe('fingerprint layout (a fingerprint never splits at its hyphen)', () => {
+  /** Body of every rule whose selector is exactly `selector` (a regex source string). Comments are already stripped. */
+  function bodyOf(selector: string): string {
+    const rule = new RegExp(`(?:^|[{}])\\s*${selector}\\s*\\{([^}]*)\\}`, 'g');
+    return [...css.matchAll(rule)].map((m) => m[1] as string).join('\n');
+  }
+  it('shows a fingerprint as an inline box as wide as its text, so the text before it wraps instead', () => {
+    const body = bodyOf('\\.fingerprint');
+    expect(body).toMatch(/display\s*:\s*inline-block\s*;/);
+    expect(body).toMatch(/width\s*:\s*max-content\s*;/);
+    expect(body).toMatch(/overflow-wrap\s*:\s*normal\s*;/);
+  });
+});
+
 describe('Scan screen layout at 360 px (wallet-ghost-polish 10.3)', () => {
   /** Body of every rule whose selector is exactly `selector` (a regex source string). Comments are already stripped. */
   function bodyOf(selector: string): string {
@@ -389,6 +415,12 @@ describe('Scan screen layout at 360 px (wallet-ghost-polish 10.3)', () => {
     return [...css.matchAll(rule)].map((m) => m[1] as string).join('\n');
   }
 
+  it('stacks the parts under the viewfinder with the standard card gap', () => {
+    const stack = bodyOf('\\.scan-stack');
+    expect(stack).toMatch(/display\s*:\s*flex\s*;/);
+    expect(stack).toMatch(/flex-direction\s*:\s*column\s*;/);
+    expect(stack).toMatch(/gap\s*:\s*var\(--gap-card\)\s*;/);
+  });
   it('centers the idle Ghost as a full-width block above the title', () => {
     const block = bodyOf('\\.scan-ghost');
     expect(block).toMatch(/display\s*:\s*flex\s*;/);
